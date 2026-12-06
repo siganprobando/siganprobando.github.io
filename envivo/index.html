@@ -1,10 +1,15 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Sigan Probando · En vivo</title>
+<title>Gift · En vivo</title>
+<link rel="icon" href="logo.svg">
 <meta name="theme-color" content="#111">
 <style>
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:#111;color:#fff;font-family:Arial,Helvetica,sans-serif}
 .app{max-width:440px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;background:#1a1a1a;position:relative;overflow:hidden}
+.brand{display:flex;align-items:center;gap:8px;padding:10px 12px 0;font-weight:900;font-size:20px;letter-spacing:.5px}.brand img{width:30px;height:30px}.brand .shr{margin-left:auto}
+.ytb{background:#ff0033;color:#fff;font-weight:bold;padding:3px 8px;border-radius:6px;display:none}.endyt{display:none;border:0;background:#d6003a;color:#fff;font-weight:bold;padding:3px 10px;border-radius:6px;font-size:12px}
+.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.go.yt{background:#ff0033}
 .hdr{display:flex;align-items:center;gap:8px;padding:10px 12px}
 .av{width:38px;height:38px;border-radius:50%;background:#f5c518;color:#000;font-weight:bold;display:flex;align-items:center;justify-content:center;border:2px solid #fff;font-size:13px;flex:none}
 .nm{font-size:14px;font-weight:bold;line-height:1.2;min-width:0}.nm small{display:block;font-weight:normal;opacity:.8;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -47,13 +52,14 @@
 .err{color:#ff8a8a;font-size:13px;min-height:16px}
 </style></head><body>
 <div class="app">
- <div class="hdr"><div class="av">SP</div><div class="nm">Sigan Probando<small id="titulo">En vivo</small></div><button class="fol" id="fol">Seguir</button><button class="shr" id="shr">↗ Compartir</button></div>
- <div class="sub"><span class="live no" id="lv">SIN EN VIVO</span><span class="vw">👁 <span id="vw">1</span></span><span class="tot" id="tot">🎁 $0</span></div>
- <div class="vid"><video id="vv" playsinline autoplay muted></video><div class="off" id="off"><div style="font-size:44px">📡</div><p>Nadie está en vivo ahora.</p><button class="go" id="go">🔴 Iniciar en vivo</button></div><div class="ctl" id="ctl" style="display:none"></div><div class="fx" id="fx"><div id="fxe">🌹</div><span id="fxt"></span></div></div>
+ <div class="brand"><img src="logo.svg" alt="Gift">Gift<button class="shr" id="shr">↗ Compartir</button></div>
+ <div class="hdr"><div class="av" id="ini">SP</div><div class="nm"><span id="cnom">Sigan Probando</span><small id="titulo">En vivo</small></div><button class="fol" id="fol">Seguir</button></div>
+ <div class="sub"><span class="live no" id="lv">SIN EN VIVO</span><span class="vw">👁 <span id="vw">1</span></span><span class="ytb" id="ytb">▶ En vivo en YouTube</span><span class="tot" id="tot">🎁 $0</span></div>
+ <div class="vid"><iframe id="yt" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen style="display:none"></iframe><video id="vv" playsinline autoplay muted></video><div class="off" id="off"><div style="font-size:44px">📡</div><p id="offt">Sigan Probando no está en vivo ahora.<br>Cuando salga en vivo en YouTube, aparece aquí solo.</p><button class="go" id="go" style="font-size:14px;padding:10px 16px;background:#3a3a3c">🔴 Transmitir con mi cámara</button></div><div class="ctl" id="ctl" style="display:none"></div><div class="fx" id="fx"><div id="fxe">🌹</div><span id="fxt"></span></div></div>
  <div class="chat" id="chat"><div class="m sys">Bienvenido al en vivo. Sé respetuoso 🙌</div></div>
  <div class="bar"><input class="in" id="txt" maxlength="140" placeholder="Escribe un comentario…" enterkeyhint="send"><button class="snd" id="snd">➤</button><button class="gb" id="gbtn">🎁</button></div>
  <div class="ov" id="ov"></div>
- <div class="sheet" id="sheet"><h3>Envía un regalo a Sigan Probando</h3><p>Aparece en el en vivo con tu nombre, para todos</p>
+ <div class="sheet" id="sheet"><h3 id="gtit">Envía un regalo a Sigan Probando</h3><p>Aparece en el en vivo con tu nombre, para todos</p>
   <div class="grid" id="grid"></div>
   <button class="pay" id="pay">Enviar regalo</button>
   <div class="note">Modo prueba: no se cobra dinero real.</div></div>
@@ -79,7 +85,7 @@ function nextFx(){var x=fxq.shift();if(!x){fxOn=false;return}fxOn=true;$('fxe').
 function emo(x){var m=String(x).match(/(\p{Extended_Pictographic})\s*$/u);return m?m[1]:'🎁'}
 function poll(){if(busy)return;busy=true;api({ev:'estado',cid:cid,since:since}).then(function(r){if(!r.ok)return;
  onHost(r.host);
- if(!r.host&&!soyHost)$('titulo').textContent=r.cfg.titulo;$('vw').textContent=r.vw;$('tot').textContent='🎁 $'+r.total;
+ if(!r.host&&!soyHost&&!ytLive)$('titulo').textContent=r.cfg.titulo;$('vw').textContent=r.vw;$('tot').textContent='🎁 $'+r.total;
  r.msgs.forEach(function(m){if(m.id<=since)return;since=m.id;addMsg(m);if(m.k==='regalo'&&!primera)fx(emo(m.x),'¡'+m.n+' '+m.x.replace(/\s*\S+$/,'')+'!')});
  if(primera){$('chat').scrollTop=1e9}primera=false}).catch(function(){}).then(function(){busy=false})}
 function send(){var t=$('txt').value.trim();if(!t)return;if(!nombre){$('nmod').classList.add('on');return}$('txt').value='';
@@ -102,11 +108,10 @@ $('creset').onclick=function(){if(confirm('¿Borrar el chat y poner el total en 
 
 var ICE={config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]}};
 var stream=null,hpeer=null,hb=null,soyHost=false,vpeer=null,curHost=null,gotStream=false,retryT=null,facing='user';
-function setLive(on,n){$('lv').textContent=on?'EN VIVO':'SIN EN VIVO';$('lv').classList.toggle('no',!on);$('off').style.display=on?'none':'flex';if(on&&n)$('titulo').textContent='En vivo: '+n}
+function setLive(on,n){$('lv').textContent=on?'EN VIVO':'SIN EN VIVO';$('lv').classList.toggle('no',!on);$('off').style.display=on?'none':'flex';if(on&&n)$('titulo').textContent=n==='YouTube'?'En vivo ahora':'En vivo: '+n}
 function ctl(html){$('ctl').innerHTML=html;$('ctl').style.display=html?'flex':'none'}
-function onHost(h){if(soyHost)return;
- if(!h){if(curHost){curHost=null;$('vv').srcObject=null;ctl('')}setLive(false);return}
- setLive(true,h.n);if(curHost!==h.pid){curHost=h.pid;verHost()}}
+function showYt(id){$('yt').style.display=id?'block':'none';$('ytb').style.display=id?'inline-block':'none';$('vv').style.display=id?'none':'block';var src=id?'https://www.youtube.com/embed/'+id+'?autoplay=1&mute=1&playsinline=1':'';if($('yt').dataset.id!==(id||'')){$('yt').dataset.id=id||'';$('yt').src=src||'about:blank'}}
+function onHost(h){camHost=(h&&!h.yt)?h:null;pinta()}
 function verHost(){gotStream=false;ctl('<span style="background:rgba(0,0,0,.6);padding:8px 12px;border-radius:16px;font-size:13px">Conectando…</span>');
  function go(){var c=vpeer.connect(curHost,{reliable:true});clearTimeout(retryT);retryT=setTimeout(function(){if(!gotStream&&curHost&&!soyHost)verHost()},9000)}
  if(!vpeer||vpeer.destroyed){vpeer=new Peer(ICE);vpeer.on('call',function(call){call.answer();call.on('stream',function(s){gotStream=true;var v=$('vv');v.classList.remove('mir');v.srcObject=s;v.muted=true;v.play().catch(function(){});ctl('<button id="snd2">🔇 Toca para oír</button>');$('snd2').onclick=function(){v.muted=false;v.play();ctl('')}})});vpeer.on('open',go);vpeer.on('error',function(){})}
@@ -125,7 +130,14 @@ function girar(){facing=facing==='user'?'environment':'user';navigator.mediaDevi
  old.getTracks().forEach(function(t){t.stop()})}).catch(function(){})}
 window.addEventListener('pagehide',function(){if(soyHost&&hpeer&&hpeer.id){try{navigator.sendBeacon(API+'?ev=stop&pid='+encodeURIComponent(hpeer.id))}catch(e){}}});
 $('go').onclick=iniciar;
-$('shr').onclick=function(){var u=location.origin+location.pathname;var d={title:'Sigan Probando en vivo',text:'¡Estoy en vivo! Entra y mira 👇',url:u};
+var CRE=(new URLSearchParams(location.search).get('c')||'siganprobando').toLowerCase(),ytLive=null,camHost=null;
+fetch('creadores.json?t='+Date.now()).then(function(r){return r.json()}).then(function(l){var c=l.filter(function(x){return x.h===CRE})[0]||l[0];CRE=c.h;$('cnom').textContent=c.n;$('ini').textContent=c.ini;$('gtit').textContent='Envía un regalo a '+c.n;$('offt').innerHTML=esc(c.n)+' no está en vivo ahora.<br>Cuando salga en vivo en YouTube, aparece aquí solo.';chkYt()}).catch(function(){});
+function chkYt(){fetch('live.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){var e=d[CRE];var v=e&&e.live&&e.v?e.v:null;if(v!==ytLive){ytLive=v;pinta()}}).catch(function(){})}
+function pinta(){if(soyHost)return;if(ytLive){if(curHost){curHost=null;$('vv').srcObject=null;ctl('')}showYt(ytLive);setLive(true,'YouTube');return}
+ showYt('');var h=camHost;if(!h){if(curHost){curHost=null;$('vv').srcObject=null;ctl('')}setLive(false);return}
+ setLive(true,h.n);if(curHost!==h.pid){curHost=h.pid;verHost()}}
+setInterval(chkYt,20000);
+$('shr').onclick=function(){var u=location.origin+location.pathname+'?c='+CRE;var d={title:'Gift · En vivo',text:'¡Estoy en vivo en Gift! Entra y mándame un regalo 🎁',url:u};
  if(navigator.share)navigator.share(d).catch(function(){});else window.open('https://wa.me/?text='+encodeURIComponent(d.text+' '+u),'_blank')};
 poll();setInterval(poll,2500);
 </script></body></html>
