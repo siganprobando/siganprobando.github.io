@@ -8,6 +8,7 @@
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:#111;color:#fff;font-family:Arial,Helvetica,sans-serif}
 button{font-family:inherit;cursor:pointer}
 .app{max-width:440px;margin:0 auto;height:100dvh;position:relative;overflow:hidden;background:#1a1a1a}
+#vProf.mio .cover{height:120px}#pHome .brand{padding-bottom:4px}
 .view{position:absolute;inset:0;display:none;flex-direction:column;overflow-y:auto}.view.on{display:flex}
 .brand{display:flex;align-items:center;gap:8px;padding:12px;font-weight:900;font-size:22px}.brand img{width:32px;height:32px}.brand .r{margin-left:auto;display:flex;gap:8px}
 .pill{border:0;background:#3a3a3c;color:#fff;font-weight:bold;padding:8px 13px;border-radius:18px;font-size:13px}.pill.red{background:#d6003a}
@@ -24,7 +25,7 @@ h4{margin:14px 12px 8px;font-size:15px;opacity:.9}
 .dock{position:absolute;left:0;right:0;bottom:0;display:flex;gap:10px;padding:10px 12px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#111 40%)}
 .dock button{flex:1;border:0;border-radius:24px;padding:14px;font-weight:bold;font-size:15px;color:#fff;background:#3a3a3c}.dock .go{background:#d6003a}
 /* perfil */
-.cover{height:150px;background:#333 center/cover no-repeat;flex:none;position:relative}.cover .back{position:absolute;left:10px;top:10px}
+.cover{height:150px;background:#333 center/cover no-repeat;flex:none;position:relative}.cover .back{position:absolute;left:10px;top:10px;z-index:3}
 .pbody{padding:0 14px 100px;margin-top:-42px;position:relative}
 .pbody .av{width:88px;height:88px;border:4px solid #1a1a1a;font-size:26px}
 .pstats{display:flex;gap:6px;margin:10px 0 2px}.pstats button{flex:1;background:none;border:0;color:#fff;text-align:center;padding:4px}.pstats b{display:block;font-size:18px}.pstats small{opacity:.6;font-size:12px}.bush{display:flex;align-items:center;gap:10px;padding:12px}.bush input{flex:1;padding:12px 14px;border-radius:22px;border:1px solid rgba(255,255,255,.18);background:#15162a;color:#fff;font-size:15px}.bush b{font-size:17px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#2ee66b;margin-left:6px}.bub .av2{position:relative}.bub .on{position:absolute;right:4px;bottom:4px;width:14px;height:14px;border-radius:50%;background:#2ee66b;border:2px solid #05060f}.row small{display:block;opacity:.6;font-size:12px}.gt{position:relative}.gt .lk{position:absolute;left:5px;bottom:4px;font-size:12px;font-weight:700;text-shadow:0 1px 3px #000;pointer-events:none}.flk{position:absolute;right:16px;bottom:20px;background:rgba(0,0,0,.55);border:0;color:#fff;font-size:20px;padding:8px 14px;border-radius:22px}.bigh{position:absolute;left:50%;top:50%;font-size:110px;transform:translate(-50%,-50%) scale(0);opacity:0;transition:transform .25s,opacity .4s;pointer-events:none}.bigh.on{transform:translate(-50%,-50%) scale(1);opacity:1}.minih{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:44px;pointer-events:none;animation:mh .7s ease-out forwards}@keyframes mh{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}30%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}.galw{opacity:.6;font-size:13px;padding:8px 0}
@@ -133,13 +134,22 @@ h4{letter-spacing:1.5px;text-transform:uppercase;font-size:12px;color:var(--c1);
 
 /* LIGERO: sin desenfoques ni animaciones costosas */
 *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.ring{animation:none!important}.sheet{background:#0e0f1e!important}.chat .m{background:rgba(20,22,40,.85)!important}.ctl button,.ctl span,.pill,.x,.snd,.hand,.dock button{background:rgba(20,22,40,.9)!important}
+
+.nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:15;display:none;align-items:center;justify-content:space-around;height:62px;border-radius:24px;background:rgba(14,15,32,.92);border:1px solid var(--line);box-shadow:0 8px 30px rgba(0,0,0,.6),0 0 22px rgba(124,92,255,.25)}
+.nav.on{display:flex}.nav button{flex:1;background:none;border:0;color:rgba(255,255,255,.55);font-size:10.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;position:relative;transition:color .2s,transform .15s}
+.nav button i{font-style:normal;font-size:21px;line-height:1;filter:grayscale(.6)}.nav button.on{color:#fff}.nav button.on i{filter:none;transform:scale(1.12)}
+.nav button.on:after{content:"";position:absolute;bottom:0;width:18px;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--c1),var(--c2))}
+.nav button:active{transform:scale(.9)}.nav .plus{flex:none;width:58px;height:40px;margin:0 4px;border-radius:14px;padding:0;color:#fff;font-size:26px;font-weight:900;background:linear-gradient(90deg,var(--c1),var(--c2) 55%,var(--c3));box-shadow:0 0 18px rgba(255,43,214,.55);justify-content:center}
+.nav .dot{position:absolute;top:2px;left:calc(50% + 6px);min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#ff2d55;color:#fff;font-size:10px;line-height:16px;display:none}
+body.hasnav .view:not(#vSala){padding-bottom:84px}body.hasnav #vHome .dock{display:none}
+.dl{position:fixed;inset:0;z-index:90;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;background:radial-gradient(circle at 50% 30%,#2a1250,var(--bg) 70%)}.dl.on{display:flex}.dl img{width:120px;height:120px;border-radius:28px;box-shadow:0 0 40px rgba(255,43,214,.6)}.dl h2{font-size:34px;margin:16px 0 6px}.dl p{opacity:.85;max-width:300px;line-height:1.4}.dl .big{width:100%;max-width:320px;margin-top:22px;padding:16px;border-radius:18px;font-size:18px;font-weight:900;color:#fff}.dl small{display:block;margin-top:12px;opacity:.7;max-width:300px;line-height:1.4}.dl .dlx{margin-top:26px;background:none;border:0;color:rgba(255,255,255,.45);font-size:13px;text-decoration:underline}
 </style></head><body>
 <div class="app">
  <!-- INICIO -->
  <div class="view" id="vHome">
-  <div class="brand"><img src="logo.svg" alt="">Gift<div class="r"><button class="pill red" id="inst" style="display:none">📲 Instalar</button><button class="pill" id="hBus">🔍</button><button class="pill" id="hShare">↗</button></div></div>
+  <div id="hSlot"><div id="hTop"><div class="brand"><img src="logo.svg" alt="">Gift<div class="r"><button class="pill red" id="inst" style="display:none">📲 Instalar</button><button class="pill" id="hBus">🔍</button><button class="pill" id="hShare">↗</button></div></div>
   <h4>🔴 En vivo ahora</h4><div class="bubbles" id="bubbles"></div><div class="empty" id="noLive">Nadie está en vivo ahora.</div>
-  <h4>🟢 En línea</h4><div class="bubbles" id="onB"></div><div class="empty" id="noOn">Nadie más en línea ahora.</div>
+  <h4>🟢 En línea</h4><div class="bubbles" id="onB"></div><div class="empty" id="noOn">Nadie más en línea ahora.</div></div></div>
   <div class="list" id="plist"></div>
   <div class="dock"><button id="dMe">👤 Mi perfil</button><button class="go" id="dGo">🔴 Transmitir</button></div>
  </div>
@@ -149,6 +159,7 @@ h4{letter-spacing:1.5px;text-transform:uppercase;font-size:12px;color:var(--c1);
  <div class="view" id="vLista"><div class="bush"><button class="x" id="lisBack">←</button><b id="lisT">Seguidores</b></div><div class="list" id="lisL"></div></div>
  <!-- PERFIL -->
  <div class="view" id="vProf">
+  <div id="pHome"></div>
   <div class="cover" id="pCover"><button class="x back" id="pBack">←</button></div>
   <div class="pbody"><div class="av" id="pAv"></div><div class="pname" id="pName"></div><div class="phandle" id="pHandle"></div><div class="pstats"><button id="pSg"><b id="pSgN">0</b><small>Seguidores</small></button><button id="pSd"><b id="pSdN">0</b><small>Siguiendo</small></button><button id="pLkT"><b id="pLkN">0</b><small>Me gusta</small></button></div><div class="pdesc" id="pDesc"></div><div class="pbio" id="pBio" style="display:none"><h4>Bio</h4><div id="pBioT"></div></div>
    <button class="livecard" id="pLive" style="display:none"><div class="ring"><div class="av" id="pLiveAv"></div><div class="tag">LIVE</div></div><div>EN VIVO ahora<br><small style="font-weight:normal">Toca para entrar</small></div></button>
@@ -169,12 +180,13 @@ h4{letter-spacing:1.5px;text-transform:uppercase;font-size:12px;color:var(--c1);
   <div class="bar"><input class="in" id="txt" maxlength="140" placeholder="Escribe un comentario…" enterkeyhint="send"><button class="snd" id="snd">➤</button><button class="hand" id="hand" title="Pedir casilla">✋</button><button class="gb" id="gbtn">🎁</button></div>
  </div></div>
 
- <div class="ov" id="ov"></div>
+ <nav class="nav" id="nav"><button data-n="vivo"><i>📡</i>En vivo<span class="dot" id="nDot"></span></button><button data-n="bus"><i>🔍</i>Buscar</button><button class="plus" data-n="go">＋</button><button data-n="amg"><i>👥</i>Amigos</button><button data-n="yo"><i>👤</i>Perfil</button></nav>
+<div class="ov" id="ov"></div>
  <div class="sheet" id="gSheet"><h3 id="gTit">Envía un regalo</h3><p>Aparece en el en vivo con tu nombre, para todos</p><div class="parasel" id="parasel"><button data-p="a" class="on" id="paraA">Anfitrión</button><button data-p="b" id="paraB">Rival</button></div><div class="grid" id="grid"></div><button class="big" id="pay">Enviar regalo</button><div class="note">Modo prueba: no se cobra dinero real.</div></div>
- <div class="sheet" id="shSheet"><h3>Compartir</h3><p id="shTxt"></p><div class="shg">
+ <div class="sheet" id="shSheet"><h3>Invita a descargar Gift</h3><p id="shTxt"></p><div class="shg">
   <button data-s="wa"><i style="background:#25d366">✆</i>WhatsApp</button><button data-s="fb"><i style="background:#1877f2">f</i>Facebook</button><button data-s="tt"><i style="background:#000;border:1px solid #444">♪</i>TikTok</button>
   <button data-s="ig"><i style="background:linear-gradient(45deg,#f58529,#dd2a7b,#8134af)">◎</i>Instagram</button><button data-s="yt"><i style="background:#ff0033">▶</i>YouTube</button><button data-s="more"><i style="background:#3a3a3c">⋯</i>Más</button>
- </div><button class="big" style="background:#3a3a3c" data-s="copy" id="shCopy">🔗 Copiar enlace</button></div>
+ </div><button class="big" style="background:#3a3a3c" data-s="copy" id="shCopy">🔗 Copiar invitación</button></div>
  <div class="sheet" id="tlSheet"><h3>Efectos del en vivo</h3><div class="tabs" id="tabs"><button data-t="fil" class="on">✨ Filtros</button><button data-t="bg">🖼 Fondo</button><button data-t="snd">🔊 Sonidos</button><button data-t="poll">📊 Encuesta</button><button data-t="bat">⚔️ Batalla</button></div>
  <div class="tpane on" id="tp_fil"><div class="tgrid" id="filGrid"></div></div>
  <div class="tpane" id="tp_bg"><p>Cambia lo que se ve detrás de ti. En teléfonos sencillos puede ir un poco más lento.</p><div class="tgrid" id="bgGrid"></div><input type="file" id="bgFile" accept="image/*" style="display:none"></div>
@@ -193,7 +205,8 @@ h4{letter-spacing:1.5px;text-transform:uppercase;font-size:12px;color:var(--c1);
   <div class="pics"><button id="eAvB">📷 Tu logo o foto</button><button id="eFoB">🖼 Foto de fondo</button></div>
   <input type="file" id="eAvF" accept="image/*" style="display:none"><input type="file" id="eFoF" accept="image/*" style="display:none">
   <div class="err" id="eErr"></div><button id="eOk">Guardar perfil</button><button class="sec" id="eCl">Cancelar</button></div></div>
- <div class="toast" id="toast"></div>
+ <div class="dl" id="dl"><img src="icon-512.png" alt=""><h2>Gift</h2><p id="dlT">Te invitaron a Gift: en vivos con chat, casillas y regalos.</p><button class="big" id="dlB">📲 Descargar Gift</button><small id="dlH"></small><button class="dlx" id="dlX">Ver sin descargar</button></div>
+<div class="toast" id="toast"></div>
 </div>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script><script src="fx.js"></script>
 <script>
@@ -219,7 +232,7 @@ function avatar(el,p){el.style.backgroundImage=p&&p.a?'url("'+p.a+'")':'';el.tex
 function toast(t){var x=$('toast');x.textContent=t;x.style.display='block';clearTimeout(x._t);x._t=setTimeout(function(){x.style.display='none'},2600)}
 function needName(cb){if(nombre){cb();return}$('nmod').classList.add('on');$('nok').onclick=function(){var n=$('nin').value.trim();if(!n)return;nombre=n.slice(0,20);ls('ev_nombre',nombre);$('nmod').classList.remove('on');cb()}}
 var PERF={},VIVOS={},YTL={};
-function show(v){['vHome','vProf','vSala','vBus','vLista'].forEach(function(x){$(x).classList.toggle('on',x===v)})}
+function show(v){['vHome','vProf','vSala','vBus','vLista'].forEach(function(x){$(x).classList.toggle('on',x===v)});setTimeout(function(){if(window.pintaNav)pintaNav()},0)}
 
 /* ---------- INICIO ---------- */
 var CRE={};fetch('creadores.json').then(function(r){return r.json()}).then(function(l){l.forEach(function(c){CRE[c.h]=c})}).catch(function(){});
@@ -234,17 +247,18 @@ function pintaInicio(){var b=$('bubbles');b.innerHTML='';var hs=Object.keys(VIVO
  if(cur.v==='perfil')pintaPerfil()}
 $('dMe').onclick=function(){if(MP)ir('perfil',MP.h);else editar()};
 $('dGo').onclick=function(){if(MP)ir('sala',MP.h,true);else editar(true)};
-$('hShare').onclick=function(){compartir(BASE,'Mira los en vivo en Gift 🎁')};
+$('hShare').onclick=function(){compartir(BASE+'?d=1','📲 Descarga Gift y mira los en vivo con regalos 🎁')};
 
 /* ---------- PERFIL ---------- */
-function pintaPerfil(){var h=cur.h;miPerfil();var p=PERF[h]||{h:h,n:h};
+function ponTop(){var mio=cur.v==='perfil'&&cur.h===myH;var t=$('hTop'),d=mio?$('pHome'):$('hSlot');if(t.parentNode!==d)d.appendChild(t);$('pBack').style.display=mio?'none':'';$('vProf').classList.toggle('mio',mio)}
+function pintaPerfil(){var h=cur.h;miPerfil();ponTop();var p=PERF[h]||{h:h,n:h};
  $('pCover').style.backgroundImage=p.f?'url("'+p.f+'")':'linear-gradient(135deg,#d6003a,#ff9500)';avatar($('pAv'),p);avatar($('pLiveAv'),p);
  $('pName').textContent=p.n;$('pHandle').textContent='@'+h;$('pDesc').textContent=p.d||(VIVOS[h]||h===myH?'':'No está en vivo ahora. Cuando salga en vivo, lo verás aquí.');
  $('pBio').style.display=p.b?'block':'none';$('pBioT').textContent=p.b||'';
  $('pLive').style.display=VIVOS[h]?'flex':'none';$('pMine').style.display=h===myH?'flex':'none';$('pAddF').style.display=h===myH?'inline-block':'none';$('pOther').style.display=h!==myH?'flex':'none';pintaGal(h,p);stats(h);
  if(cur._ver!==h){cur._ver=h;if(h!==myH){$('pGal').innerHTML='';$('pGalN').textContent=''}verPerfil(h).then(function(v){if(cur.v!=='perfil'||cur.h!==h)return;if(v){var q=PERF[h];$('pName').textContent=q.n;$('pDesc').textContent=q.d||'';$('pBio').style.display=q.b?'block':'none';$('pBioT').textContent=q.b||'';avatar($('pAv'),q)}stats(h);pintaLikes(h);if(h!==myH)fotosRemotas(h,v&&v.pid)})}}
 $('pBack').onclick=function(){ir('inicio')};$('pLive').onclick=function(){ir('sala',cur.h)};$('pEdit').onclick=function(){editar()};$('pGo').onclick=function(){ir('sala',myH,true)};
-$('pShare').onclick=function(){var p=PERF[cur.h]||{};compartir(BASE+'?p='+cur.h,'Sígueme en Gift: '+(p.n||cur.h)+' 🎁')};
+$('pShare').onclick=function(){var p=PERF[cur.h]||{};compartir(BASE+'?p='+cur.h+'&d=1','📲 Descarga Gift y sígueme: '+(p.n||cur.h)+' 🎁')};
 
 /* ---------- GALERIA (solo en este telefono: IndexedDB) ---------- */
 var GDB=null,GALT=[],FVK=null;
@@ -329,12 +343,12 @@ $('eOk').onclick=function(){var n=$('eNom').value.trim().slice(0,30);if(!n){$('e
  $('emod').classList.remove('on');publicarPerfil().then(presencia);delete VER[h];cur._ver=null;pintaInicio();if(soyHost)difundePerfil();if(eThenGo)ir('sala',h,true);else ir('perfil',h)};
 /* ---------- COMPARTIR ---------- */
 var shU='',shT='';
-function compartir(u,t){shU=u;shT=t;$('shTxt').textContent=u;sheet('shSheet',true)}
+function compartir(u,t){shU=u;shT=t;$('shTxt').textContent=t;sheet('shSheet',true)}
 document.querySelectorAll('#shSheet [data-s]').forEach(function(b){b.onclick=function(){var s=b.dataset.s,full=shT+' '+shU;
  if(s==='wa')window.open('https://wa.me/?text='+encodeURIComponent(full),'_blank');
  else if(s==='fb')window.open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(shU),'_blank');
  else if(s==='more'){if(navigator.share)navigator.share({title:'Gift',text:shT,url:shU}).catch(function(){});else copiar(full,'Enlace copiado')}
- else if(s==='copy')copiar(shU,'Enlace copiado');
+ else if(s==='copy')copiar(full,'Invitación copiada');
  else{var app={tt:['TikTok','https://www.tiktok.com/'],ig:['Instagram','https://www.instagram.com/'],yt:['YouTube','https://www.youtube.com/']}[s];
   if(navigator.share){navigator.share({title:'Gift',text:shT,url:shU}).catch(function(){})}else{copiar(full,'Enlace copiado. Pégalo en '+app[0]);setTimeout(function(){window.open(app[1],'_blank')},900)}}
  sheet('shSheet',false)}});
@@ -344,13 +358,26 @@ $('ov').onclick=function(){sheet('',false)};
 
 /* ---------- NAVEGACIÓN ---------- */
 var cur={v:'inicio'};
-function ir(v,h,go){if(cur.v==='sala'&&!(v==='sala'&&h===cur.h))salirSala();cur={v:v,h:h};
- var u=v==='inicio'?BASE:v==='buscar'?BASE+'?buscar=1':v==='perfil'?BASE+'?p='+h:BASE+'?vivo='+h;if(location.href!==u)history.pushState(null,'',u);
- if(v==='buscar'){show('vBus');$('busQ').focus();buscar()}else if(v==='inicio'){show('vHome');cargarInicio();cargarOnline()}else if(v==='perfil'){show('vProf');pintaPerfil();cargarInicio()}else{show('vSala');entrarSala(h,go)}}
+function ir(v,h,go){if(v==='inicio'&&MP){v='perfil';h=MP.h}if(cur.v==='sala'&&!(v==='sala'&&h===cur.h))salirSala();cur={v:v,h:h};
+ var u=(v==='inicio'||(v==='perfil'&&MP&&h===MP.h))?BASE:v==='buscar'?BASE+'?buscar=1':v==='perfil'?BASE+'?p='+h:BASE+'?vivo='+h;if(location.href!==u)history.pushState(null,'',u);
+ if(v==='buscar'){show('vBus');$('busQ').focus();buscar()}else if(v==='inicio'){show('vHome');cargarInicio();cargarOnline()}else if(v==='perfil'){show('vProf');pintaPerfil();cargarInicio();if(h===myH)cargarOnline()}else{show('vSala');entrarSala(h,go)}}
 window.onpopstate=function(){rutear()};
 function rutear(){var q=new URLSearchParams(location.search);var c=q.get('c'),p=q.get('p'),s=q.get('vivo');
  if(q.get('buscar')){cur={v:''};ir('buscar')}else if(p&&q.get('l')){cur={v:'perfil',h:p.toLowerCase()};show('vProf');pintaPerfil();abrirLista(q.get('l'))}else if(s||c){cur={v:''};ir('sala',(s||c).toLowerCase())}else if(p){cur={v:''};ir('perfil',p.toLowerCase())}else{cur={v:''};ir('inicio')}}
 
+
+/* ---------- BARRA ABAJO ---------- */
+function pintaNav(){var on=cur.v!=='sala';$('nav').classList.toggle('on',on);document.body.classList.toggle('hasnav',on);
+ var a=cur.v==='buscar'?'bus':cur.v==='lista'&&cur.h===myH?'amg':cur.v==='perfil'&&cur.h===myH?'yo':'';
+ document.querySelectorAll('#nav button').forEach(function(b){b.classList.toggle('on',b.dataset.n===a)});
+ var n=Object.keys(VIVOS).length;$('nDot').style.display=n?'block':'none';$('nDot').textContent=n}
+document.querySelectorAll('#nav button').forEach(function(b){b.onclick=function(){var n=b.dataset.n;
+ if(n==='go'){if(MP)ir('sala',MP.h,true);else editar(true)}
+ else if(n==='bus')ir('buscar');
+ else if(n==='yo'){if(!MP)return editar();if(cur.v==='perfil'&&cur.h===myH)$('vProf').scrollTo({top:$('pCover').offsetTop,behavior:'smooth'});else ir('perfil',MP.h)}
+ else if(n==='amg'){if(!MP)return editar();if(cur.h!==myH||cur.v!=='perfil')ir('perfil',MP.h);abrirLista('sig')}
+ else if(n==='vivo'){if(MP){if(!(cur.v==='perfil'&&cur.h===myH))ir('perfil',MP.h);setTimeout(function(){$('vProf').scrollTo({top:0,behavior:'smooth'})},50)}else ir('inicio')}}});
+setInterval(pintaNav,1500);
 /* ---------- SALA ---------- */
 var S=null,since=0,busy=false,primera=true,pollT=null,ytLive=null,camHost=null,soyHost=false;
 function entrarSala(h,go){S=h;since=0;primera=true;ytLive=null;camHost=null;$('chat').innerHTML='<div class="m sys">Bienvenido al en vivo. Sé respetuoso 🙌</div>';
@@ -361,7 +388,7 @@ function entrarSala(h,go){S=h;since=0;primera=true;ytLive=null;camHost=null;$('c
  if(go&&h===myH)setTimeout(function(){iniciar()},300)}
 function salirSala(){clearInterval(pollT);if(soyHost)terminar();cerrarViewer();S=null}
 $('sBack').onclick=function(){ir(PERF[S]?'perfil':'inicio',S)};
-$('sShare').onclick=function(){var p=PERF[S]||{};compartir(BASE+'?vivo='+S,'¡'+(p.n||S)+' está en vivo en Gift! Entra y manda un regalo 🎁')};
+$('sShare').onclick=function(){var p=PERF[S]||{};compartir(BASE+'?vivo='+S+'&d=1','¡'+(p.n||S)+' está en vivo! 📲 Descarga Gift para entrar y mandar regalos 🎁')};
 $('offGo').onclick=function(){iniciar()};
 var lastSys='';function addMsg(m){if(m.k==='sys'){var ks=m.n+m.x;if(ks===lastSys)return;lastSys=ks}else lastSys='';var d=document.createElement('div');if(m.k==='sys'){d.className='m sys';d.textContent=m.n+' '+m.x}else if(m.k==='regalo'){d.className='m g';d.innerHTML='🎁 '+esc(m.n)+' '+esc(m.x)+' ($'+esc(m.m)+')'}else{d.className='m';d.innerHTML='<b>'+esc(m.n)+':</b> '+esc(m.x)}
  var c=$('chat');var abajo=c.scrollHeight-c.scrollTop-c.clientHeight<80;c.appendChild(d);while(c.children.length>120)c.removeChild(c.children[1]);if(abajo||m.n===nombre)c.scrollTop=c.scrollHeight}
@@ -549,5 +576,13 @@ window.addEventListener('appinstalled',function(){$('inst').style.display='none'
 if(!matchMedia('(display-mode: standalone)').matches){setTimeout(function(){if(!deferred){$('inst').style.display='inline-block';$('inst').onclick=function(){if(deferred){deferred.prompt()}else alert('Para instalar Gift: toca los 3 puntos ⋮ de Chrome y elige «Instalar aplicación» o «Agregar a pantalla principal».')}}},4000)}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
 if(MP){publicarPerfil().then(presencia)}setInterval(function(){if(cur.v==='inicio')cargarOnline()},30000);
+(function(){var q=new URLSearchParams(location.search),inst=matchMedia('(display-mode: standalone)').matches;
+ if(inst){var pend=ls('gift_pend');if(pend){ls('gift_pend','');if(!location.search)history.replaceState(null,'',BASE+pend)}return}
+ if(!q.get('d'))return;var r=location.search.replace(/[?&]d=1/,'').replace(/^&/,'?');ls('gift_pend',r);history.replaceState(null,'',BASE+r);
+ var who=q.get('p')||q.get('vivo');if(who)$('dlT').textContent=(q.get('vivo')?'@'+who+' está en vivo. ':'@'+who+' te invitó. ')+'Descarga Gift para verlo, seguirlo y mandar regalos.';
+ $('dl').classList.add('on');
+ $('dlB').onclick=function(){if(deferred){deferred.prompt();deferred.userChoice.then(function(c){if(c.outcome==='accepted'){$('dlH').textContent='Instalando… ábrela desde tu pantalla de inicio.'}})}else $('dlH').textContent='Toca los 3 puntos ⋮ de Chrome y elige «Instalar aplicación». En iPhone: Compartir ⬆ y «Agregar a inicio».'};
+ $('dlX').onclick=function(){$('dl').classList.remove('on')};
+ window.addEventListener('appinstalled',function(){$('dlH').textContent='¡Listo! Abre Gift desde tu pantalla de inicio.'})})();
 rutear();
 </script></body></html>
