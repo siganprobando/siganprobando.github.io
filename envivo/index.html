@@ -13,8 +13,15 @@
 .sub{display:flex;gap:8px;padding:0 12px 8px;font-size:12px;align-items:center}
 .live{background:#d6003a;font-weight:bold;padding:3px 8px;border-radius:6px}.vw{background:#3a3a3c;padding:3px 8px;border-radius:6px}
 .tot{margin-left:auto;background:#3d300a;color:#f5c518;padding:3px 8px;border-radius:6px;font-weight:bold}
-.vid{position:relative;width:100%;aspect-ratio:16/9;background:#000;flex:none}
-.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vid{position:relative;width:100%;height:56dvh;background:#000;flex:none}
+.vid video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.vid video.mir{transform:scaleX(-1)}
+.off{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px;background:radial-gradient(#2a2a2a,#000)}
+.off p{margin:0;opacity:.8;font-size:14px}
+.go{border:0;background:#d6003a;color:#fff;font-weight:bold;font-size:17px;padding:14px 22px;border-radius:28px}
+.ctl{position:absolute;left:10px;bottom:10px;display:flex;gap:8px;z-index:2}.ctl button{border:0;background:rgba(0,0,0,.6);color:#fff;font-weight:bold;padding:8px 12px;border-radius:16px;font-size:13px}
+.ctl .end{background:#d6003a}
+.shr{background:#3a3a3c;border:0;color:#fff;font-weight:bold;padding:7px 12px;border-radius:16px;font-size:13px}
+.live.no{background:#3a3a3c}
 .fx{position:absolute;right:8px;bottom:8px;text-align:center;font-weight:bold;font-size:13px;text-shadow:0 1px 4px #000;pointer-events:none;opacity:0;transform:scale(.4);transition:all .35s}
 .fx.show{opacity:1;transform:scale(1)}.fx div{font-size:54px}
 .chat{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
@@ -40,9 +47,9 @@
 .err{color:#ff8a8a;font-size:13px;min-height:16px}
 </style></head><body>
 <div class="app">
- <div class="hdr"><div class="av">SP</div><div class="nm">Sigan Probando<small id="titulo">En vivo</small></div><button class="fol" id="fol">Seguir</button><button class="snd" id="cfgb" title="Panel del creador" style="width:36px;height:36px;font-size:16px">⚙️</button></div>
- <div class="sub"><span class="live">EN VIVO</span><span class="vw">👁 <span id="vw">1</span></span><span class="tot" id="tot">🎁 $0</span></div>
- <div class="vid"><iframe id="yt" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe><div class="fx" id="fx"><div id="fxe">🌹</div><span id="fxt"></span></div></div>
+ <div class="hdr"><div class="av">SP</div><div class="nm">Sigan Probando<small id="titulo">En vivo</small></div><button class="fol" id="fol">Seguir</button><button class="shr" id="shr">↗ Compartir</button></div>
+ <div class="sub"><span class="live no" id="lv">SIN EN VIVO</span><span class="vw">👁 <span id="vw">1</span></span><span class="tot" id="tot">🎁 $0</span></div>
+ <div class="vid"><video id="vv" playsinline autoplay muted></video><div class="off" id="off"><div style="font-size:44px">📡</div><p>Nadie está en vivo ahora.</p><button class="go" id="go">🔴 Iniciar en vivo</button></div><div class="ctl" id="ctl" style="display:none"></div><div class="fx" id="fx"><div id="fxe">🌹</div><span id="fxt"></span></div></div>
  <div class="chat" id="chat"><div class="m sys">Bienvenido al en vivo. Sé respetuoso 🙌</div></div>
  <div class="bar"><input class="in" id="txt" maxlength="140" placeholder="Escribe un comentario…" enterkeyhint="send"><button class="snd" id="snd">➤</button><button class="gb" id="gbtn">🎁</button></div>
  <div class="ov" id="ov"></div>
@@ -51,27 +58,28 @@
   <button class="pay" id="pay">Enviar regalo</button>
   <div class="note">Modo prueba: no se cobra dinero real.</div></div>
  <div class="modal" id="nmod"><div class="card"><h3>¿Cómo te llamas?</h3><p>Tu nombre aparece en el chat y en tus regalos.</p><input id="nin" maxlength="20" placeholder="Tu nombre"><button id="nok">Entrar al en vivo</button></div></div>
- <div class="modal" id="cmod"><div class="card"><h3>Panel del creador</h3><p>Pega el enlace de tu en vivo de YouTube.</p>
-  <input id="ckey" placeholder="Clave del creador" type="password"><input id="cyt" placeholder="https://youtube.com/live/..."><input id="cti" maxlength="60" placeholder="Título del en vivo (opcional)">
+ <div class="modal" id="cmod"><div class="card"><h3>Panel del creador</h3><p>Opciones del creador.</p>
+  <input id="ckey" placeholder="Clave del creador" type="password"><input id="cti" maxlength="60" placeholder="Título (opcional)">
   <div class="err" id="cerr"></div><button id="cok">Guardar</button><button class="sec" id="creset">Borrar chat y total</button><button class="sec" id="ccl">Cerrar</button></div></div>
 </div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 var API='https://script.google.com/macros/s/AKfycbwksbyXc7Z2eqo-fGCNHBwM9z4w8bHnhcr59MUOVI3JsViEIlyIopwzCIm5CGqZvFM/exec';
 var G=[['rosa','🌹','Rosa',1],['perro','🌭','Perro caliente',2],['fuego','🔥','Fuego',5],['guitarra','🎸','Guitarra',10],['corona','👑','Corona',20],['cohete','🚀','Cohete',50]];
 var $=function(i){return document.getElementById(i)};
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}}
 var cid=ls('ev_cid');if(!cid){cid=Math.random().toString(36).slice(2,12);ls('ev_cid',cid)}
-var nombre=ls('ev_nombre')||'',since=0,ytId='',sel='perro',primera=true,busy=false;
+var nombre=ls('ev_nombre')||'',since=0,sel='perro',primera=true,busy=false;
 function api(p){var q=Object.keys(p).map(function(k){return k+'='+encodeURIComponent(p[k])}).join('&');return fetch(API+'?'+q).then(function(r){return r.json()})}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-function addMsg(m){var d=document.createElement('div');if(m.k==='regalo'){d.className='m g';d.innerHTML='🎁 '+esc(m.n)+' '+esc(m.x)+' ($'+esc(m.m)+')'}else{d.className='m';d.innerHTML='<b>'+esc(m.n)+':</b> '+esc(m.x)}
+function addMsg(m){var d=document.createElement('div');if(m.k==='sys'){d.className='m sys';d.textContent=m.n+' '+m.x}else if(m.k==='regalo'){d.className='m g';d.innerHTML='🎁 '+esc(m.n)+' '+esc(m.x)+' ($'+esc(m.m)+')'}else{d.className='m';d.innerHTML='<b>'+esc(m.n)+':</b> '+esc(m.x)}
  var c=$('chat');var abajo=c.scrollHeight-c.scrollTop-c.clientHeight<80;c.appendChild(d);while(c.children.length>120)c.removeChild(c.children[1]);if(abajo||m.n===nombre)c.scrollTop=c.scrollHeight}
 var fxq=[],fxOn=false;function fx(e,t){fxq.push([e,t]);if(!fxOn)nextFx()}
 function nextFx(){var x=fxq.shift();if(!x){fxOn=false;return}fxOn=true;$('fxe').textContent=x[0];$('fxt').textContent=x[1];$('fx').classList.add('show');setTimeout(function(){$('fx').classList.remove('show');setTimeout(nextFx,400)},3000)}
 function emo(x){var m=String(x).match(/(\p{Extended_Pictographic})\s*$/u);return m?m[1]:'🎁'}
 function poll(){if(busy)return;busy=true;api({ev:'estado',cid:cid,since:since}).then(function(r){if(!r.ok)return;
- if(r.cfg.youtube!==ytId){ytId=r.cfg.youtube;$('yt').src='https://www.youtube.com/embed/'+ytId+'?autoplay=1&mute=1&playsinline=1'}
- $('titulo').textContent=r.cfg.titulo;$('vw').textContent=r.vw;$('tot').textContent='🎁 $'+r.total;
+ onHost(r.host);
+ if(!r.host&&!soyHost)$('titulo').textContent=r.cfg.titulo;$('vw').textContent=r.vw;$('tot').textContent='🎁 $'+r.total;
  r.msgs.forEach(function(m){if(m.id<=since)return;since=m.id;addMsg(m);if(m.k==='regalo'&&!primera)fx(emo(m.x),'¡'+m.n+' '+m.x.replace(/\s*\S+$/,'')+'!')});
  if(primera){$('chat').scrollTop=1e9}primera=false}).catch(function(){}).then(function(){busy=false})}
 function send(){var t=$('txt').value.trim();if(!t)return;if(!nombre){$('nmod').classList.add('on');return}$('txt').value='';
@@ -86,11 +94,38 @@ $('pay').onclick=function(){var b=this;b.disabled=true;b.textContent='Enviando�
 $('nok').onclick=function(){var n=$('nin').value.trim();if(!n)return;nombre=n.slice(0,20);ls('ev_nombre',nombre);$('nmod').classList.remove('on')};
 if(!nombre)$('nmod').classList.add('on');
 if(location.hash==='#creador'){$('nmod').classList.remove('on');$('cmod').classList.add('on')}
-$('cfgb').onclick=function(){$('nmod').classList.remove('on');$('cmod').classList.add('on')};
 $('ccl').onclick=function(){$('cmod').classList.remove('on');if(!nombre)$('nmod').classList.add('on')};
 function cfgSave(extra){var p={ev:'config',k:$('ckey').value.trim()};for(var k in extra)p[k]=extra[k];$('cerr').textContent='Guardando…';
  api(p).then(function(r){$('cerr').textContent=r.ok?'✅ Listo':(r.error||'Error');if(r.ok){since=0;$('chat').innerHTML='<div class="m sys">Bienvenido al en vivo. Sé respetuoso 🙌</div>';poll()}}).catch(function(){$('cerr').textContent='Sin conexión'})}
-$('cok').onclick=function(){var x={};if($('cyt').value.trim())x.yt=$('cyt').value.trim();if($('cti').value.trim())x.ti=$('cti').value.trim();cfgSave(x)};
+$('cok').onclick=function(){var x={};if($('cti').value.trim())x.ti=$('cti').value.trim();cfgSave(x)};
 $('creset').onclick=function(){if(confirm('¿Borrar el chat y poner el total en $0?'))cfgSave({reset:'1'})};
+
+var ICE={config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]}};
+var stream=null,hpeer=null,hb=null,soyHost=false,vpeer=null,curHost=null,gotStream=false,retryT=null,facing='user';
+function setLive(on,n){$('lv').textContent=on?'EN VIVO':'SIN EN VIVO';$('lv').classList.toggle('no',!on);$('off').style.display=on?'none':'flex';if(on&&n)$('titulo').textContent='En vivo: '+n}
+function ctl(html){$('ctl').innerHTML=html;$('ctl').style.display=html?'flex':'none'}
+function onHost(h){if(soyHost)return;
+ if(!h){if(curHost){curHost=null;$('vv').srcObject=null;ctl('')}setLive(false);return}
+ setLive(true,h.n);if(curHost!==h.pid){curHost=h.pid;verHost()}}
+function verHost(){gotStream=false;ctl('<span style="background:rgba(0,0,0,.6);padding:8px 12px;border-radius:16px;font-size:13px">Conectando…</span>');
+ function go(){var c=vpeer.connect(curHost,{reliable:true});clearTimeout(retryT);retryT=setTimeout(function(){if(!gotStream&&curHost&&!soyHost)verHost()},9000)}
+ if(!vpeer||vpeer.destroyed){vpeer=new Peer(ICE);vpeer.on('call',function(call){call.answer();call.on('stream',function(s){gotStream=true;var v=$('vv');v.classList.remove('mir');v.srcObject=s;v.muted=true;v.play().catch(function(){});ctl('<button id="snd2">🔇 Toca para oír</button>');$('snd2').onclick=function(){v.muted=false;v.play();ctl('')}})});vpeer.on('open',go);vpeer.on('error',function(){})}
+ else if(vpeer.open)go()}
+function iniciar(){if(!nombre){$('nmod').classList.add('on');return}
+ navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:720},height:{ideal:1280}},audio:true}).then(function(s){stream=s;soyHost=true;var v=$('vv');v.srcObject=s;v.muted=true;v.classList.toggle('mir',facing==='user');v.play().catch(function(){});
+  setLive(true,nombre);ctl('<button class="end" id="end">■ Terminar</button><button id="flip">🔄 Girar</button>');$('end').onclick=terminar;$('flip').onclick=girar;
+  hpeer=new Peer(ICE);hpeer.on('open',function(id){latir();hb=setInterval(latir,5000)});
+  hpeer.on('connection',function(conn){hpeer.call(conn.peer,stream)});hpeer.on('error',function(){})
+ }).catch(function(){alert('Necesito permiso de cámara y micrófono para iniciar el en vivo.')})}
+function latir(){if(!hpeer||!hpeer.id)return;api({ev:'host',pid:hpeer.id,n:nombre}).then(function(r){if(!r.ok){alert(r.error||'No se pudo iniciar');terminar(true)}})}
+function terminar(silencio){clearInterval(hb);if(hpeer){var pid=hpeer.id;if(pid)api({ev:'stop',pid:pid});hpeer.destroy();hpeer=null}
+ if(stream)stream.getTracks().forEach(function(t){t.stop()});stream=null;soyHost=false;$('vv').srcObject=null;ctl('');setLive(false);curHost=null;poll()}
+function girar(){facing=facing==='user'?'environment':'user';navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:true}).then(function(ns){var old=stream;stream=ns;$('vv').srcObject=ns;$('vv').classList.toggle('mir',facing==='user');
+ if(hpeer)Object.values(hpeer.connections).forEach(function(arr){arr.forEach(function(c){if(c.peerConnection&&c.type==='media'){c.peerConnection.getSenders().forEach(function(sd){var t=ns.getTracks().find(function(x){return x.kind===(sd.track&&sd.track.kind)});if(t)sd.replaceTrack(t)})}})});
+ old.getTracks().forEach(function(t){t.stop()})}).catch(function(){})}
+window.addEventListener('pagehide',function(){if(soyHost&&hpeer&&hpeer.id){try{navigator.sendBeacon(API+'?ev=stop&pid='+encodeURIComponent(hpeer.id))}catch(e){}}});
+$('go').onclick=iniciar;
+$('shr').onclick=function(){var u=location.origin+location.pathname;var d={title:'Sigan Probando en vivo',text:'¡Estoy en vivo! Entra y mira 👇',url:u};
+ if(navigator.share)navigator.share(d).catch(function(){});else window.open('https://wa.me/?text='+encodeURIComponent(d.text+' '+u),'_blank')};
 poll();setInterval(poll,2500);
 </script></body></html>
