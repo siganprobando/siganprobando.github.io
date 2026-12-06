@@ -27,6 +27,7 @@ h4{margin:14px 12px 8px;font-size:15px;opacity:.9}
 .cover{height:150px;background:#333 center/cover no-repeat;flex:none;position:relative}.cover .back{position:absolute;left:10px;top:10px}
 .pbody{padding:0 14px 100px;margin-top:-42px;position:relative}
 .pbody .av{width:88px;height:88px;border:4px solid #1a1a1a;font-size:26px}
+.pstats{display:flex;gap:6px;margin:10px 0 2px}.pstats button{flex:1;background:none;border:0;color:#fff;text-align:center;padding:4px}.pstats b{display:block;font-size:18px}.pstats small{opacity:.6;font-size:12px}.bush{display:flex;align-items:center;gap:10px;padding:12px}.bush input{flex:1;padding:12px 14px;border-radius:22px;border:1px solid rgba(255,255,255,.18);background:#15162a;color:#fff;font-size:15px}.bush b{font-size:17px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#2ee66b;margin-left:6px}.bub .av2{position:relative}.bub .on{position:absolute;right:4px;bottom:4px;width:14px;height:14px;border-radius:50%;background:#2ee66b;border:2px solid #05060f}.row small{display:block;opacity:.6;font-size:12px}.gt{position:relative}.gt .lk{position:absolute;left:5px;bottom:4px;font-size:12px;font-weight:700;text-shadow:0 1px 3px #000;pointer-events:none}.flk{position:absolute;right:16px;bottom:20px;background:rgba(0,0,0,.55);border:0;color:#fff;font-size:20px;padding:8px 14px;border-radius:22px}.bigh{position:absolute;left:50%;top:50%;font-size:110px;transform:translate(-50%,-50%) scale(0);opacity:0;transition:transform .25s,opacity .4s;pointer-events:none}.bigh.on{transform:translate(-50%,-50%) scale(1);opacity:1}.minih{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:44px;pointer-events:none;animation:mh .7s ease-out forwards}@keyframes mh{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}30%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}.galw{opacity:.6;font-size:13px;padding:8px 0}
 .pbio{margin:8px 0 4px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);font-size:14px;line-height:1.45;white-space:pre-wrap}.pbio h4,.gal h4{margin:0 0 6px;font-size:13px;letter-spacing:.5px;opacity:.7;text-transform:uppercase}.gal{margin-top:14px}.galh{display:flex;align-items:center;justify-content:space-between;gap:8px}.galh .pill{padding:6px 12px;font-size:13px}.galg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:8px}.galg img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}.galn{display:block;opacity:.5;font-size:11px;margin-top:6px}.fview{display:none;position:fixed;inset:0;z-index:80;background:#000;align-items:center;justify-content:center}.fview.on{display:flex}.fview img{max-width:100%;max-height:100%}.fview .x{position:absolute;top:12px;right:12px}.fview .pill{position:absolute;bottom:20px;left:50%;transform:translateX(-50%)}
 .pname{font-size:20px;font-weight:bold;margin-top:6px}.phandle{opacity:.6;font-size:13px}.pdesc{margin:10px 0;font-size:14px;line-height:1.4;white-space:pre-wrap}
 .livecard{display:flex;align-items:center;gap:12px;background:linear-gradient(90deg,#d6003a,#c46a00);border:0;color:#fff;border-radius:16px;padding:12px;width:100%;font-weight:bold;font-size:15px;margin:8px 0}
@@ -136,21 +137,26 @@ h4{letter-spacing:1.5px;text-transform:uppercase;font-size:12px;color:var(--c1);
 <div class="app">
  <!-- INICIO -->
  <div class="view" id="vHome">
-  <div class="brand"><img src="logo.svg" alt="">Gift<div class="r"><button class="pill red" id="inst" style="display:none">📲 Instalar</button><button class="pill" id="hShare">↗</button></div></div>
+  <div class="brand"><img src="logo.svg" alt="">Gift<div class="r"><button class="pill red" id="inst" style="display:none">📲 Instalar</button><button class="pill" id="hBus">🔍</button><button class="pill" id="hShare">↗</button></div></div>
   <h4>🔴 En vivo ahora</h4><div class="bubbles" id="bubbles"></div><div class="empty" id="noLive">Nadie está en vivo ahora.</div>
+  <h4>🟢 En línea</h4><div class="bubbles" id="onB"></div><div class="empty" id="noOn">Nadie más en línea ahora.</div>
   <div class="list" id="plist"></div>
   <div class="dock"><button id="dMe">👤 Mi perfil</button><button class="go" id="dGo">🔴 Transmitir</button></div>
  </div>
+ <!-- BUSCAR -->
+ <div class="view" id="vBus"><div class="bush"><button class="x" id="busBack">←</button><input id="busQ" placeholder="Buscar perfiles o @usuario" autocomplete="off"></div><div class="list" id="busL"></div></div>
+ <!-- LISTA SEGUIDORES -->
+ <div class="view" id="vLista"><div class="bush"><button class="x" id="lisBack">←</button><b id="lisT">Seguidores</b></div><div class="list" id="lisL"></div></div>
  <!-- PERFIL -->
  <div class="view" id="vProf">
   <div class="cover" id="pCover"><button class="x back" id="pBack">←</button></div>
-  <div class="pbody"><div class="av" id="pAv"></div><div class="pname" id="pName"></div><div class="phandle" id="pHandle"></div><div class="pdesc" id="pDesc"></div><div class="pbio" id="pBio" style="display:none"><h4>Bio</h4><div id="pBioT"></div></div>
+  <div class="pbody"><div class="av" id="pAv"></div><div class="pname" id="pName"></div><div class="phandle" id="pHandle"></div><div class="pstats"><button id="pSg"><b id="pSgN">0</b><small>Seguidores</small></button><button id="pSd"><b id="pSdN">0</b><small>Siguiendo</small></button><button id="pLkT"><b id="pLkN">0</b><small>Me gusta</small></button></div><div class="pdesc" id="pDesc"></div><div class="pbio" id="pBio" style="display:none"><h4>Bio</h4><div id="pBioT"></div></div>
    <button class="livecard" id="pLive" style="display:none"><div class="ring"><div class="av" id="pLiveAv"></div><div class="tag">LIVE</div></div><div>EN VIVO ahora<br><small style="font-weight:normal">Toca para entrar</small></div></button>
    <div class="pbtns" id="pMine" style="display:none"><button class="pill" id="pEdit">✏️ Editar perfil</button><button class="pill red" id="pGo">🔴 Transmitir</button></div>
-   <div class="pbtns"><button class="pill" id="pShare">↗ Compartir perfil</button></div>
+   <div class="pbtns" id="pOther" style="display:none"><button class="pill red" id="pFol">＋ Seguir</button></div><div class="pbtns"><button class="pill" id="pShare">↗ Compartir perfil</button></div>
    <div class="gal" id="pGalW"><div class="galh"><h4>Fotos</h4><button class="pill" id="pAddF" style="display:none">＋ Agregar fotos</button><input type="file" id="pFotF" accept="image/*" multiple hidden></div><div class="galg" id="pGal"></div><small class="galn" id="pGalN"></small></div>
   </div>
-  <div class="fview" id="fview"><img id="fviewI"><button class="x" id="fviewX">✕</button><button class="pill" id="fviewD">🗑 Borrar</button></div>
+  <div class="fview" id="fview"><img id="fviewI"><button class="x" id="fviewX">✕</button><button class="pill" id="fviewD">🗑 Borrar</button><button class="flk" id="fviewL">🤍 <span id="fviewN">0</span></button><div class="bigh" id="bigh">❤️</div></div>
  </div>
  <!-- SALA -->
  <div class="view" id="vSala"><div class="sala">
@@ -213,7 +219,7 @@ function avatar(el,p){el.style.backgroundImage=p&&p.a?'url("'+p.a+'")':'';el.tex
 function toast(t){var x=$('toast');x.textContent=t;x.style.display='block';clearTimeout(x._t);x._t=setTimeout(function(){x.style.display='none'},2600)}
 function needName(cb){if(nombre){cb();return}$('nmod').classList.add('on');$('nok').onclick=function(){var n=$('nin').value.trim();if(!n)return;nombre=n.slice(0,20);ls('ev_nombre',nombre);$('nmod').classList.remove('on');cb()}}
 var PERF={},VIVOS={},YTL={};
-function show(v){['vHome','vProf','vSala'].forEach(function(x){$(x).classList.toggle('on',x===v)})}
+function show(v){['vHome','vProf','vSala','vBus','vLista'].forEach(function(x){$(x).classList.toggle('on',x===v)})}
 
 /* ---------- INICIO ---------- */
 var CRE={};fetch('creadores.json').then(function(r){return r.json()}).then(function(l){l.forEach(function(c){CRE[c.h]=c})}).catch(function(){});
@@ -235,7 +241,8 @@ function pintaPerfil(){var h=cur.h;miPerfil();var p=PERF[h]||{h:h,n:h};
  $('pCover').style.backgroundImage=p.f?'url("'+p.f+'")':'linear-gradient(135deg,#d6003a,#ff9500)';avatar($('pAv'),p);avatar($('pLiveAv'),p);
  $('pName').textContent=p.n;$('pHandle').textContent='@'+h;$('pDesc').textContent=p.d||(VIVOS[h]||h===myH?'':'No está en vivo ahora. Cuando salga en vivo, lo verás aquí.');
  $('pBio').style.display=p.b?'block':'none';$('pBioT').textContent=p.b||'';
- $('pLive').style.display=VIVOS[h]?'flex':'none';$('pMine').style.display=h===myH?'flex':'none';$('pAddF').style.display=h===myH?'inline-block':'none';pintaGal(h,p)}
+ $('pLive').style.display=VIVOS[h]?'flex':'none';$('pMine').style.display=h===myH?'flex':'none';$('pAddF').style.display=h===myH?'inline-block':'none';$('pOther').style.display=h!==myH?'flex':'none';pintaGal(h,p);stats(h);
+ if(cur._ver!==h){cur._ver=h;if(h!==myH){$('pGal').innerHTML='';$('pGalN').textContent=''}verPerfil(h).then(function(v){if(cur.v!=='perfil'||cur.h!==h)return;if(v){var q=PERF[h];$('pName').textContent=q.n;$('pDesc').textContent=q.d||'';$('pBio').style.display=q.b?'block':'none';$('pBioT').textContent=q.b||'';avatar($('pAv'),q)}stats(h);pintaLikes(h);if(h!==myH)fotosRemotas(h,v&&v.pid)})}}
 $('pBack').onclick=function(){ir('inicio')};$('pLive').onclick=function(){ir('sala',cur.h)};$('pEdit').onclick=function(){editar()};$('pGo').onclick=function(){ir('sala',myH,true)};
 $('pShare').onclick=function(){var p=PERF[cur.h]||{};compartir(BASE+'?p='+cur.h,'Sígueme en Gift: '+(p.n||cur.h)+' 🎁')};
 
@@ -244,10 +251,10 @@ var GDB=null,GALT=[],FVK=null;
 function gdb(cb){if(GDB){cb(GDB);return}try{var r=indexedDB.open('gift_fotos',1);r.onupgradeneeded=function(){r.result.createObjectStore('f',{keyPath:'k'})};r.onsuccess=function(){GDB=r.result;cb(GDB)};r.onerror=function(){cb(null)}}catch(e){cb(null)}}
 function gTodas(cb){gdb(function(db){if(!db){cb([]);return}var out=[];var c=db.transaction('f').objectStore('f').openCursor();c.onsuccess=function(){var x=c.result;if(x){out.push(x.value);x.continue()}else cb(out.sort(function(a,b){return b.k-a.k}))};c.onerror=function(){cb([])}})}
 function gMini(){gTodas(function(a){GALT=a.slice(0,6).map(function(x){return x.t})})}
-function pintaGal(h,p){var g=$('pGal');g.innerHTML='';
- if(h===myH){gTodas(function(a){a.forEach(function(x){var im=new Image();im.loading='lazy';im.src=x.t;im.onclick=function(){FVK=x.k;$('fviewI').src=x.d;$('fviewD').style.display='block';$('fview').classList.add('on')};g.appendChild(im)});
+function pintaGal(h,p){var g=$('pGal');if(h!==myH)return;g.innerHTML='';
+ if(h===myH){gTodas(function(a){a.forEach(function(x){g.appendChild(tile(h,x.k,x.t,function(){abrirFoto(h,x.k,x.d,true)}))});pintaLikes(h);
    $('pGalN').textContent=a.length?'Tus fotos se guardan solo en este teléfono.':'Aún no tienes fotos. Se guardan solo en este teléfono.'})}
- else{var t=(p&&p.g)||[];t.forEach(function(src){var im=new Image();im.src=src;im.onclick=function(){FVK=null;$('fviewI').src=src;$('fviewD').style.display='none';$('fview').classList.add('on')};g.appendChild(im)});$('pGalN').textContent='';$('pGalW').style.display=t.length?'block':'none';return}
+ else{return}
  $('pGalW').style.display='block'}
 $('pAddF').onclick=function(){$('pFotF').click()};
 $('pFotF').onchange=function(){var fs=Array.prototype.slice.call(this.files||[]);this.value='';if(!fs.length)return;toast('Guardando fotos…');var n=0;
@@ -255,6 +262,54 @@ $('pFotF').onchange=function(){var fs=Array.prototype.slice.call(this.files||[])
 $('fviewX').onclick=function(){$('fview').classList.remove('on')};
 $('fviewD').onclick=function(){if(FVK==null)return;gdb(function(db){var tx=db.transaction('f','readwrite');tx.objectStore('f').delete(FVK);tx.oncomplete=function(){$('fview').classList.remove('on');gMini();pintaPerfil()}})};
 gMini();
+
+/* ---------- SOCIAL: directorio, en línea, seguidores, likes ---------- */
+var ONL={},PRES=null,presT=null,REMOTE=null,VER={};
+function publicarPerfil(){if(!MP)return Promise.resolve();return post({ev:'perfil',h:MP.h,n:MP.n,d:MP.d||'',b:MP.b||'',a:MP.as||'',tk:myTk}).then(function(r){if(r&&!r.ok&&r.error)toast(r.error)}).catch(function(){})}
+function presencia(){if(!MP||PRES||typeof Peer==='undefined')return;try{PRES=new Peer(ICE)}catch(e){return}
+ PRES.on('open',function(id){hola();clearInterval(presT);presT=setInterval(hola,30000)});
+ PRES.on('connection',function(c){c.on('data',function(m){if(!m||!m.q)return;
+  if(m.q==='perfil'){gTodas(function(a){c.send({r:'perfil',f:MP.f||'',a:MP.a||'',fotos:a.map(function(x){return {k:String(x.k),t:x.t}})})})}
+  else if(m.q==='foto'){gdb(function(db){if(!db)return;var g=db.transaction('f').objectStore('f').get(Number(m.k));g.onsuccess=function(){if(g.result)c.send({r:'foto',k:String(m.k),d:g.result.d})}})}})});
+ PRES.on('disconnected',function(){try{PRES.reconnect()}catch(e){}});PRES.on('error',function(){})}
+function hola(){if(MP&&PRES&&PRES.id&&!document.hidden)api({ev:'hola',h:MP.h,tk:myTk,pid:PRES.id}).then(function(r){if(r&&!r.ok&&r.error==='perfil')publicarPerfil()}).catch(function(){})}
+document.addEventListener('visibilitychange',function(){if(!document.hidden)hola()});
+window.addEventListener('pagehide',function(){if(MP)try{navigator.sendBeacon(API+'?ev=chao&h='+encodeURIComponent(MP.h)+'&tk='+encodeURIComponent(myTk))}catch(e){}});
+function cargarOnline(){return api({ev:'enlinea'}).then(function(r){ONL={};(r.on||[]).forEach(function(p){if(MP&&p.h===MP.h)return;ONL[p.h]=p;PERF[p.h]=Object.assign(PERF[p.h]||{},p)});pintaOnline()}).catch(function(){})}
+function burbuja(p,onclick,verde){var x=document.createElement('button');x.className='bub';x.innerHTML='<div class="av2"><div class="av" style="width:64px;height:64px;margin:0 auto"></div>'+(verde?'<i class="on"></i>':'')+'</div><span>'+esc(p.n||p.h)+'</span>';avatar(x.querySelector('.av'),p);x.onclick=onclick;return x}
+function pintaOnline(){var b=$('onB');b.innerHTML='';var hs=Object.keys(ONL);$('noOn').style.display=hs.length?'none':'block';hs.forEach(function(h){b.appendChild(burbuja(ONL[h],function(){ir('perfil',h)},true))})}
+function filaPerfil(p){var x=document.createElement('button');x.className='row';x.innerHTML='<div class="av"></div><div><b>'+esc(p.n||p.h)+'</b>'+(p.on?'<span class="dot"></span>':'')+'<small>@'+esc(p.h)+' · '+(p.sg||0)+' seguidores</small></div>';avatar(x.querySelector('.av'),p);x.onclick=function(){ir('perfil',p.h)};return x}
+var busT=null;function buscar(){var t=$('busQ').value.trim();var l=$('busL');api({ev:'buscar',q:t}).then(function(r){if($('busQ').value.trim()!==t)return;l.innerHTML='';(r.r||[]).forEach(function(p){if(MP&&p.h===MP.h)return;PERF[p.h]=Object.assign(PERF[p.h]||{},p);l.appendChild(filaPerfil(p))});if(!l.children.length)l.innerHTML='<div class="empty">No encontré perfiles con ese nombre.</div>'}).catch(function(){l.innerHTML='<div class="empty">Sin conexión. Intenta otra vez.</div>'})}
+$('hBus').onclick=function(){ir('buscar')};$('busBack').onclick=function(){history.back()};$('lisBack').onclick=function(){history.back()};
+$('busQ').oninput=function(){clearTimeout(busT);busT=setTimeout(buscar,350)};
+function abrirLista(tipo){var h=cur.h;$('lisT').textContent=tipo==='sig'?'Siguiendo':'Seguidores';var l=$('lisL');l.innerHTML='<div class="empty">Cargando…</div>';cur={v:'lista',h:h};history.pushState(null,'',BASE+'?p='+h+'&l='+tipo);show('vLista');
+ api({ev:'lista',h:h,tipo:tipo}).then(function(r){l.innerHTML='';(r.r||[]).forEach(function(p){l.appendChild(filaPerfil(p))});if(!l.children.length)l.innerHTML='<div class="empty">'+(tipo==='sig'?'Todavía no sigue a nadie.':'Todavía no tiene seguidores.')+'</div>'})}
+$('pSg').onclick=function(){abrirLista('seg')};$('pSd').onclick=function(){abrirLista('sig')};
+function verPerfil(h){return api({ev:'ver',h:h,yo:MP?MP.h:''}).then(function(r){if(!r.ok)return null;VER[h]=r.p;PERF[h]=Object.assign(PERF[h]||{},r.p,{full:1});return r.p}).catch(function(){return null})}
+function stats(h){var v=VER[h]||{};$('pSgN').textContent=v.sg||0;$('pSdN').textContent=v.sd||0;var t=0;Object.keys(v.lk||{}).forEach(function(k){t+=v.lk[k].n});$('pLkN').textContent=t;
+ var f=$('pFol');f.textContent=v.losigo?'✓ Siguiendo':'＋ Seguir';f.classList.toggle('red',!v.losigo)}
+$('pFol').onclick=function(){var h=cur.h;if(!MP){editar();toast('Crea tu perfil para seguir');return}var v=VER[h]||{};var on=!v.losigo;v.losigo=on;v.sg=Math.max(0,(v.sg||0)+(on?1:-1));VER[h]=v;stats(h);
+ api({ev:'seguir',yo:MP.h,tk:myTk,h:h,on:on?1:0}).then(function(r){if(!r.ok){toast(r.error||'No se pudo');v.losigo=!on;v.sg=Math.max(0,v.sg+(on?-1:1));stats(h);return}v.sg=r.sg;stats(h)})};
+function lkDe(h,k){var v=VER[h]||{};return (v.lk||{})[k]||{n:0,yo:false}}
+function darLike(h,k,forzar){if(!MP){editar();toast('Crea tu perfil para dar like');return}var v=VER[h]=VER[h]||{};v.lk=v.lk||{};var x=v.lk[k]=v.lk[k]||{n:0,yo:false};
+ if(forzar&&x.yo)return;var on=!x.yo;x.yo=on;x.n=Math.max(0,x.n+(on?1:-1));pintaLikes(h);
+ api({ev:'like',yo:MP.h,tk:myTk,o:h,k:k,on:on?1:0}).then(function(r){if(r.ok){x.n=r.n;x.yo=r.yo}else toast(r.error||'No se pudo');pintaLikes(h)})}
+function pintaLikes(h){document.querySelectorAll('#pGal .gt').forEach(function(t){var l=lkDe(h,t.dataset.k);t.querySelector('.lk').textContent=(l.yo?'❤️ ':'🤍 ')+l.n});
+ if(FVK!=null&&FVO===h){var l=lkDe(h,String(FVK));$('fviewL').firstChild.nodeValue=(l.yo?'❤️ ':'🤍 ');$('fviewN').textContent=l.n}stats(h)}
+var FVO=null,lastTap=0;
+function abrirFoto(h,k,src,mia){FVK=k;FVO=h;$('fviewI').src=src;$('fviewD').style.display=mia?'block':'none';$('fview').classList.add('on');pintaLikes(h)}
+$('fviewL').onclick=function(){if(FVK!=null)darLike(FVO,String(FVK))};
+$('fviewI').onclick=function(){var n=Date.now();if(n-lastTap<350&&FVK!=null){darLike(FVO,String(FVK),true);var b=$('bigh');b.classList.add('on');setTimeout(function(){b.classList.remove('on')},600)}lastTap=n};
+function fotosRemotas(h,pid){var g=$('pGal');$('pGalN').textContent='';if(!pid){g.innerHTML='';$('pGalW').style.display='block';$('pGalN').textContent='Sus fotos se ven cuando esté en línea 🟢';return}
+ $('pGalW').style.display='block';g.innerHTML='<div class="galw">Cargando fotos…</div>';if(!PRES&&typeof Peer!=='undefined'){try{PRES=PRES||null}catch(e){}}
+ var pe=PRES&&PRES.open?PRES:null;function con(peer){if(REMOTE)try{REMOTE.close()}catch(e){}var c=peer.connect(pid,{reliable:true});REMOTE=c;var to=setTimeout(function(){if(cur.h===h)g.innerHTML='<div class="galw">No pude traer sus fotos ahora.</div>'},12000);
+  c.on('open',function(){c.send({q:'perfil'})});
+  c.on('data',function(m){if(cur.v!=='perfil'||cur.h!==h)return;if(m.r==='perfil'){clearTimeout(to);if(m.f)$('pCover').style.backgroundImage='url("'+m.f+'")';if(m.a){PERF[h].a=m.a;avatar($('pAv'),PERF[h])}
+    g.innerHTML='';(m.fotos||[]).forEach(function(x){g.appendChild(tile(h,x.k,x.t,function(){$('fviewI').src=x.t;abrirFoto(h,x.k,x.t,false);c.send({q:'foto',k:x.k})}))});if(!g.children.length)g.innerHTML='<div class="galw">Aún no tiene fotos.</div>';pintaLikes(h)}
+   else if(m.r==='foto'&&String(FVK)===m.k){$('fviewI').src=m.d}})}
+ if(pe)con(pe);else{var tmp=new Peer(ICE);tmp.on('open',function(){con(tmp)});tmp.on('error',function(){g.innerHTML='<div class="galw">No pude traer sus fotos ahora.</div>'})}}
+function tile(h,k,src,onclick){var d=document.createElement('div');d.className='gt';d.dataset.k=String(k);var im=new Image();im.loading='lazy';im.src=src;d.appendChild(im);var l=document.createElement('span');l.className='lk';d.appendChild(l);
+ var t0=0;im.onclick=function(){var n=Date.now();if(n-t0<350){t0=0;darLike(h,String(k),true);var hb=document.createElement('b');hb.className='minih';hb.textContent='❤️';d.appendChild(hb);setTimeout(function(){hb.remove()},700);return}t0=n;setTimeout(function(){if(t0===n)onclick()},360)};return d}
 
 /* ---------- EDITAR PERFIL ---------- */
 var eAv=null,eFo=null,eThenGo=false;
@@ -271,7 +326,7 @@ $('eOk').onclick=function(){var n=$('eNom').value.trim().slice(0,30);if(!n){$('e
  var p={h:h,n:n,d:$('eDesc').value.trim().slice(0,150),b:$('eBio').value.trim().slice(0,500),a:eAv||(MP&&MP.a)||'',as:eAs||(MP&&MP.as)||'',f:eFo||(MP&&MP.f)||'',full:1};
  try{localStorage.setItem('gift_perfil',JSON.stringify(p))}catch(e){$('eErr').textContent='Tu teléfono no tiene espacio para las fotos. Usa fotos más pequeñas.';return}
  MP=p;myH=h;ls('gift_h',h);PERF[h]=p;if(!nombre){nombre=n.slice(0,20);ls('ev_nombre',nombre)}
- $('emod').classList.remove('on');pintaInicio();if(soyHost)difundePerfil();if(eThenGo)ir('sala',h,true);else ir('perfil',h)};
+ $('emod').classList.remove('on');publicarPerfil().then(presencia);delete VER[h];cur._ver=null;pintaInicio();if(soyHost)difundePerfil();if(eThenGo)ir('sala',h,true);else ir('perfil',h)};
 /* ---------- COMPARTIR ---------- */
 var shU='',shT='';
 function compartir(u,t){shU=u;shT=t;$('shTxt').textContent=u;sheet('shSheet',true)}
@@ -290,11 +345,11 @@ $('ov').onclick=function(){sheet('',false)};
 /* ---------- NAVEGACIÓN ---------- */
 var cur={v:'inicio'};
 function ir(v,h,go){if(cur.v==='sala'&&!(v==='sala'&&h===cur.h))salirSala();cur={v:v,h:h};
- var u=v==='inicio'?BASE:v==='perfil'?BASE+'?p='+h:BASE+'?vivo='+h;if(location.href!==u)history.pushState(null,'',u);
- if(v==='inicio'){show('vHome');cargarInicio()}else if(v==='perfil'){show('vProf');pintaPerfil();cargarInicio()}else{show('vSala');entrarSala(h,go)}}
+ var u=v==='inicio'?BASE:v==='buscar'?BASE+'?buscar=1':v==='perfil'?BASE+'?p='+h:BASE+'?vivo='+h;if(location.href!==u)history.pushState(null,'',u);
+ if(v==='buscar'){show('vBus');$('busQ').focus();buscar()}else if(v==='inicio'){show('vHome');cargarInicio();cargarOnline()}else if(v==='perfil'){show('vProf');pintaPerfil();cargarInicio()}else{show('vSala');entrarSala(h,go)}}
 window.onpopstate=function(){rutear()};
 function rutear(){var q=new URLSearchParams(location.search);var c=q.get('c'),p=q.get('p'),s=q.get('vivo');
- if(s||c){cur={v:''};ir('sala',(s||c).toLowerCase())}else if(p){cur={v:''};ir('perfil',p.toLowerCase())}else{cur={v:''};ir('inicio')}}
+ if(q.get('buscar')){cur={v:''};ir('buscar')}else if(p&&q.get('l')){cur={v:'perfil',h:p.toLowerCase()};show('vProf');pintaPerfil();abrirLista(q.get('l'))}else if(s||c){cur={v:''};ir('sala',(s||c).toLowerCase())}else if(p){cur={v:''};ir('perfil',p.toLowerCase())}else{cur={v:''};ir('inicio')}}
 
 /* ---------- SALA ---------- */
 var S=null,since=0,busy=false,primera=true,pollT=null,ytLive=null,camHost=null,soyHost=false;
@@ -493,5 +548,6 @@ $('inst').onclick=function(){if(deferred){deferred.prompt();deferred.userChoice.
 window.addEventListener('appinstalled',function(){$('inst').style.display='none';toast('¡Gift quedó instalada en tu teléfono!')});
 if(!matchMedia('(display-mode: standalone)').matches){setTimeout(function(){if(!deferred){$('inst').style.display='inline-block';$('inst').onclick=function(){if(deferred){deferred.prompt()}else alert('Para instalar Gift: toca los 3 puntos ⋮ de Chrome y elige «Instalar aplicación» o «Agregar a pantalla principal».')}}},4000)}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+if(MP){publicarPerfil().then(presencia)}setInterval(function(){if(cur.v==='inicio')cargarOnline()},30000);
 rutear();
 </script></body></html>
