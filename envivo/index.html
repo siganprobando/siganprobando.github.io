@@ -190,7 +190,7 @@ body.hasnav .view:not(#vSala){padding-bottom:84px}body.hasnav #vHome .dock{displ
   <div class="bar"><input class="in" id="txt" maxlength="140" placeholder="Escribe un comentario…" enterkeyhint="send"><button class="snd" id="snd">➤</button><button class="hand" id="hand" title="Pedir casilla">✋</button><button class="gb" id="gbtn">🎁</button></div>
  </div></div>
 
- <nav class="nav" id="nav"><button data-n="vivo"><i>📡</i>En vivo<span class="dot" id="nDot"></span></button><button data-n="bus"><i>🔍</i>Buscar</button><button class="plus" data-n="go">＋</button><button data-n="amg"><i>👥</i>Amigos</button><button data-n="yo"><i>👤</i>Perfil</button></nav>
+ <nav class="nav" id="nav"><button data-n="vivo"><i>📡</i>En vivo<span class="dot" id="nDot"></span></button><button data-n="pt"><i>🏠</i>Para ti</button><button class="plus" data-n="go">＋</button><button data-n="amg"><i>👥</i>Amigos</button><button data-n="yo"><i>👤</i>Perfil</button></nav>
 <div class="ov" id="ov"></div>
  <div class="sheet" id="gSheet"><h3 id="gTit">Envía un regalo</h3><p>Aparece en el en vivo con tu nombre, para todos</p><div class="parasel" id="parasel"><button data-p="a" class="on" id="paraA">Anfitrión</button><button data-p="b" id="paraB">Rival</button></div><div class="grid" id="grid"></div><button class="big" id="pay">Enviar regalo</button><div class="note">Modo prueba: no se cobra dinero real.</div></div>
  <div class="sheet" id="shSheet"><h3>Invita a descargar Gift</h3><p id="shTxt"></p><div class="shg">
@@ -218,7 +218,7 @@ body.hasnav .view:not(#vSala){padding-bottom:84px}body.hasnav #vHome .dock{displ
  <div class="dl" id="dl"><img src="icon-512.png" alt=""><h2>Gift</h2><p id="dlT">Te invitaron a Gift: en vivos con chat, casillas y regalos.</p><button class="big" id="dlB">📲 Descargar Gift</button><small id="dlH"></small><button class="dlx" id="dlX">Ver sin descargar</button></div>
 <div class="toast" id="toast"></div>
 </div>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script><script src="fx.js"></script><script src="crear.js?v=2"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script><script src="fx.js"></script><script src="crear.js?v=3"></script><script src="parati.js?v=1"></script>
 <script>
 var API='https://script.google.com/macros/s/AKfycbwksbyXc7Z2eqo-fGCNHBwM9z4w8bHnhcr59MUOVI3JsViEIlyIopwzCIm5CGqZvFM/exec';
 var BASE=location.origin+location.pathname;
@@ -242,7 +242,7 @@ function avatar(el,p){el.style.backgroundImage=p&&p.a?'url("'+p.a+'")':'';el.tex
 function toast(t){var x=$('toast');x.textContent=t;x.style.display='block';clearTimeout(x._t);x._t=setTimeout(function(){x.style.display='none'},2600)}
 function needName(cb){if(nombre){cb();return}$('nmod').classList.add('on');$('nok').onclick=function(){var n=$('nin').value.trim();if(!n)return;nombre=n.slice(0,20);ls('ev_nombre',nombre);$('nmod').classList.remove('on');cb()}}
 var PERF={},VIVOS={},YTL={};
-function show(v){['vHome','vProf','vSala','vBus','vLista'].forEach(function(x){$(x).classList.toggle('on',x===v)});setTimeout(function(){if(window.pintaNav)pintaNav()},0)}
+function show(v){if(v!=='vFeed'&&window.feedSalir)feedSalir();['vHome','vProf','vSala','vBus','vLista','vFeed'].forEach(function(x){$(x).classList.toggle('on',x===v)});setTimeout(function(){if(window.pintaNav)pintaNav()},0)}
 
 /* ---------- INICIO ---------- */
 var CRE={};fetch('creadores.json').then(function(r){return r.json()}).then(function(l){l.forEach(function(c){CRE[c.h]=c})}).catch(function(){});
@@ -381,24 +381,24 @@ $('ov').onclick=function(){sheet('',false)};
 /* ---------- NAVEGACIÓN ---------- */
 var cur={v:'inicio'};
 function ir(v,h,go){if(v==='inicio'&&MP){v='perfil';h=MP.h}if(v==='envivo'&&!MP)v='inicio';if(cur.v==='sala'&&!(v==='sala'&&h===cur.h))salirSala();cur={v:v,h:h};
- var u=v==='envivo'?BASE+'?envivo=1':(v==='inicio'||(v==='perfil'&&MP&&h===MP.h))?BASE:v==='buscar'?BASE+'?buscar=1':v==='perfil'?BASE+'?p='+h:BASE+'?vivo='+h;if(location.href!==u)history.pushState(null,'',u);
- if(v==='buscar'){show('vBus');$('busQ').focus();buscar()}else if(v==='inicio'||v==='envivo'){ponTop();show('vHome');_sigI='';_sigO='';cargarInicio();cargarOnline()}else if(v==='perfil'){show('vProf');pintaPerfil();cargarInicio();if(h===myH)cargarOnline()}else{show('vSala');entrarSala(h,go)}}
+ var u=v==='parati'?BASE+'?pt=1':v==='envivo'?BASE+'?envivo=1':(v==='inicio'||(v==='perfil'&&MP&&h===MP.h))?BASE:v==='buscar'?BASE+'?buscar=1':v==='perfil'?BASE+'?p='+h:BASE+'?vivo='+h;if(location.href!==u)history.pushState(null,'',u);
+ if(v==='parati'){show('vFeed');if(window.feedAbrir)feedAbrir()}else if(v==='buscar'){show('vBus');$('busQ').focus();buscar()}else if(v==='inicio'||v==='envivo'){ponTop();show('vHome');_sigI='';_sigO='';cargarInicio();cargarOnline()}else if(v==='perfil'){show('vProf');pintaPerfil();cargarInicio();if(h===myH)cargarOnline()}else{show('vSala');entrarSala(h,go)}}
 window.onpopstate=function(){rutear()};
 function rutear(){var q=new URLSearchParams(location.search);var c=q.get('c'),p=q.get('p'),s=q.get('vivo');
- if(q.get('buscar')){cur={v:''};ir('buscar')}else if(q.get('envivo')){cur={v:''};ir('envivo')}else if(p&&q.get('l')){cur={v:'perfil',h:p.toLowerCase()};show('vProf');pintaPerfil();abrirLista(q.get('l'))}else if(s||c){cur={v:''};ir('sala',(s||c).toLowerCase())}else if(p){cur={v:''};ir('perfil',p.toLowerCase())}else{cur={v:''};ir('inicio')}}
+ if(q.get('buscar')){cur={v:''};ir('buscar')}else if(q.get('envivo')){cur={v:''};ir('envivo')}else if(q.get('pt')){cur={v:''};ir('parati')}else if(p&&q.get('l')){cur={v:'perfil',h:p.toLowerCase()};show('vProf');pintaPerfil();abrirLista(q.get('l'))}else if(s||c){cur={v:''};ir('sala',(s||c).toLowerCase())}else if(p){cur={v:''};ir('perfil',p.toLowerCase())}else{cur={v:''};ir('inicio')}}
 
 
 /* ---------- BARRA ABAJO ---------- */
-(function(){if(!window.ico)return;var m={vivo:'live',bus:'search',amg:'users',yo:'user'};document.querySelectorAll('#nav button').forEach(function(b){var n=b.dataset.n;if(n==='go')b.innerHTML=ico('plus',26);else b.querySelector('i').outerHTML=ico(m[n],23)});
+(function(){if(!window.ico)return;var m={vivo:'live',pt:'home',amg:'users',yo:'user'};document.querySelectorAll('#nav button').forEach(function(b){var n=b.dataset.n;if(n==='go')b.innerHTML=ico('plus',26);else b.querySelector('i').outerHTML=ico(m[n],23)});
  function set(id,ic,t){var e=$(id);if(e)e.innerHTML=ico(ic,18)+(t||'')}
  set('pEdit','edit','Editar perfil');set('pGo','live','Transmitir');set('pShare','share','Compartir perfil');set('pAddF','plus','Crear');set('hBus','search','');set('hShare','share','');set('hGo','live','Transmitir ahora')})();
 function pintaNav(){var on=cur.v!=='sala';$('nav').classList.toggle('on',on);document.body.classList.toggle('hasnav',on);
- var a=cur.v==='envivo'?'vivo':cur.v==='buscar'?'bus':cur.v==='lista'&&cur.h===myH?'amg':cur.v==='perfil'&&cur.h===myH?'yo':'';
+ var a=cur.v==='envivo'?'vivo':cur.v==='parati'?'pt':cur.v==='lista'&&cur.h===myH?'amg':cur.v==='perfil'&&cur.h===myH?'yo':'';
  document.querySelectorAll('#nav button').forEach(function(b){b.classList.toggle('on',b.dataset.n===a)});
  var n=Object.keys(VIVOS).length;$('nDot').style.display=n?'block':'none';$('nDot').textContent=n}
 document.querySelectorAll('#nav button').forEach(function(b){b.onclick=function(){var n=b.dataset.n;
  if(n==='go'){if(MP)crearAbrir();else editar(true)}
- else if(n==='bus')ir('buscar');
+ else if(n==='pt')ir('parati');
  else if(n==='yo'){if(!MP)return editar();if(cur.v==='perfil'&&cur.h===myH)$('vProf').scrollTo({top:$('pCover').offsetTop,behavior:'smooth'});else ir('perfil',MP.h)}
  else if(n==='amg'){if(!MP)return editar();if(cur.h!==myH||cur.v!=='perfil')ir('perfil',MP.h);abrirLista('sig')}
  else if(n==='vivo'){ir(MP?'envivo':'inicio')}}});
