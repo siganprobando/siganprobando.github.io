@@ -40,7 +40,7 @@
 .err{color:#ff8a8a;font-size:13px;min-height:16px}
 </style></head><body>
 <div class="app">
- <div class="hdr"><div class="av">SP</div><div class="nm">Sigan Probando<small id="titulo">En vivo</small></div><button class="fol" id="fol">Seguir</button></div>
+ <div class="hdr"><div class="av">SP</div><div class="nm">Sigan Probando<small id="titulo">En vivo</small></div><button class="fol" id="fol">Seguir</button><button class="snd" id="cfgb" title="Panel del creador" style="width:36px;height:36px;font-size:16px">⚙️</button></div>
  <div class="sub"><span class="live">EN VIVO</span><span class="vw">👁 <span id="vw">1</span></span><span class="tot" id="tot">🎁 $0</span></div>
  <div class="vid"><iframe id="yt" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe><div class="fx" id="fx"><div id="fxe">🌹</div><span id="fxt"></span></div></div>
  <div class="chat" id="chat"><div class="m sys">Bienvenido al en vivo. Sé respetuoso 🙌</div></div>
@@ -86,6 +86,7 @@ $('pay').onclick=function(){var b=this;b.disabled=true;b.textContent='Enviando�
 $('nok').onclick=function(){var n=$('nin').value.trim();if(!n)return;nombre=n.slice(0,20);ls('ev_nombre',nombre);$('nmod').classList.remove('on')};
 if(!nombre)$('nmod').classList.add('on');
 if(location.hash==='#creador'){$('nmod').classList.remove('on');$('cmod').classList.add('on')}
+$('cfgb').onclick=function(){$('nmod').classList.remove('on');$('cmod').classList.add('on')};
 $('ccl').onclick=function(){$('cmod').classList.remove('on');if(!nombre)$('nmod').classList.add('on')};
 function cfgSave(extra){var p={ev:'config',k:$('ckey').value.trim()};for(var k in extra)p[k]=extra[k];$('cerr').textContent='Guardando…';
  api(p).then(function(r){$('cerr').textContent=r.ok?'✅ Listo':(r.error||'Error');if(r.ok){since=0;$('chat').innerHTML='<div class="m sys">Bienvenido al en vivo. Sé respetuoso 🙌</div>';poll()}}).catch(function(){$('cerr').textContent='Sin conexión'})}
