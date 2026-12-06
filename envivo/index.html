@@ -166,6 +166,33 @@ body.hasnav .view:not(#vSala){padding-bottom:84px}body.hasnav #vHome .dock{displ
 #vProf.mio #pEdit,#vProf.mio #pShareW{display:none!important}#vProf.mio #pGo{flex:1}
 .eHw{display:flex;align-items:center;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding-left:12px}.eHw span{opacity:.6;font-weight:700}.eHw input{flex:1;border:0!important;background:none!important;margin:0!important}.eHm{display:block;font-size:12px;min-height:16px;margin:4px 2px 6px;opacity:.75}.eHm.si{color:#3ddc84;opacity:1}.eHm.no{color:#ff5a7a;opacity:1}
 .gBox{text-align:center;margin:4px 0 12px;padding:12px;border-radius:14px;background:rgba(255,255,255,.04)}#gBtn{display:flex;justify-content:center;min-height:0}#gBtn:not(:empty){min-height:44px;margin-bottom:6px}#gMsg{display:block;font-size:12px;opacity:.7;line-height:1.4}
+
+/* ===== Sala estilo pantalla completa ===== */
+#vSala .sala{position:relative;height:100%;background:#000}
+#vSala .vid{position:absolute;inset:0;height:100%;border-radius:0;box-shadow:none;z-index:0}
+#vSala .hdr{position:absolute;top:0;left:0;right:0;z-index:6;padding:calc(10px + env(safe-area-inset-top)) 10px 26px;background:linear-gradient(rgba(0,0,0,.55),transparent);gap:8px}
+#vSala .hcard{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.35);border-radius:30px;padding:3px 4px 3px 3px;max-width:68%}
+#vSala .hdr .av{width:40px;height:40px;border:0;flex:none}
+#vSala .hdr .nm{min-width:0;line-height:1.15}#vSala .hdr .nm span{display:block;font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px rgba(0,0,0,.6)}#vSala .hdr .nm small{font-size:12px;opacity:.85}
+.sFol{flex:none;border:0;border-radius:20px;padding:8px 14px;font:800 14px Inter,system-ui,sans-serif;color:#fff;background:#fe2c55}
+.hsp{flex:1}.vw2{font-size:13px;font-weight:700;background:rgba(0,0,0,.35);padding:6px 10px;border-radius:16px}
+.sx{border:0;background:none;color:#fff;font-size:24px;width:38px;height:38px;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+#vSala .sub{position:absolute;top:calc(64px + env(safe-area-inset-top));left:0;right:0;z-index:6;padding:0 12px;background:none}
+#vSala .sub .vw{display:none}#vSala .sub .live.no{display:none}
+#vSala .sub .live,#vSala .sub .tot,#vSala .sub .ytb{font-size:11px;padding:3px 9px;border-radius:12px;background:rgba(0,0,0,.35)!important;border:0;box-shadow:none}#vSala .sub .live{background:#fe2c55!important}#vSala .sub .tot{margin-left:0}
+#vSala .chat{position:absolute;left:0;bottom:calc(64px + env(safe-area-inset-bottom));width:78%;max-height:36%;z-index:5;padding:8px 10px;gap:10px;-webkit-mask-image:linear-gradient(transparent,#000 22%);mask-image:linear-gradient(transparent,#000 22%)}
+#vSala .chat .m{display:flex;align-items:flex-start;gap:8px;background:none!important;border:0!important;backdrop-filter:none;box-shadow:none;padding:0;font-size:14px;line-height:1.3;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+#vSala .chat .m b{display:block;color:rgba(255,255,255,.72);font-weight:600;font-size:13px}#vSala .chat .m span{color:#fff;font-weight:600}
+#vSala .chat .m.g span{color:#ffd76a}#vSala .chat .m.sys{font-size:13px;opacity:.75;padding-left:2px}
+.cav{flex:none;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:14px;color:#fff;text-shadow:none}
+#vSala .bar{position:absolute;left:0;right:0;bottom:0;z-index:6;background:linear-gradient(transparent,rgba(0,0,0,.45))!important;border:0;padding:8px 10px calc(10px + env(safe-area-inset-bottom));gap:10px}
+#vSala .in{background:rgba(255,255,255,.14)!important;border:0!important;border-radius:22px;padding:12px 16px;backdrop-filter:blur(10px)}#vSala .in:focus{outline:none;box-shadow:none!important}#vSala .in::placeholder{color:rgba(255,255,255,.75)}
+#vSala .snd{display:none}#vSala.typing .snd{display:flex;align-items:center;justify-content:center;background:#fe2c55!important;border:0!important}#vSala.typing .bi{display:none}
+.bi{flex:none;width:42px;height:42px;border:0;border-radius:50%;background:rgba(255,255,255,.14);backdrop-filter:blur(10px);color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center}
+#vSala .ctl{left:auto;right:10px;bottom:calc(76px + env(safe-area-inset-bottom));flex-direction:column;align-items:flex-end;gap:8px;z-index:6}
+#vSala .ctl button,#vSala .ctl span{background:rgba(0,0,0,.45)!important;border:0;border-radius:20px;padding:9px 13px;font-size:13px;backdrop-filter:blur(10px)}#vSala .ctl .end{background:#fe2c55!important}
+#vSala .slots{top:calc(100px + env(safe-area-inset-top))}
+#vSala .off{z-index:1}
 </style></head><body>
 <div class="app">
  <!-- INICIO -->
@@ -197,13 +224,13 @@ body.hasnav .view:not(#vSala){padding-bottom:84px}body.hasnav #vHome .dock{displ
  </div>
  <!-- SALA -->
  <div class="view" id="vSala"><div class="sala">
-  <div class="hdr"><button class="x" id="sBack">←</button><div class="av" id="sAv"></div><div class="nm"><span id="sName"></span><small id="sTit">En vivo</small></div><button class="pill" id="sShare">↗</button></div>
+  <div class="hdr"><div class="hcard"><div class="av" id="sAv"></div><div class="nm"><span id="sName"></span><small id="sTit">En vivo</small></div><button class="sFol" id="sFol">+ Seguir</button></div><div class="hsp"></div><span class="vw2" id="vw2">👁 <b id="vw2n">1</b></span><button class="sx" id="sBack" aria-label="Cerrar">✕</button></div>
   <div class="sub"><span class="live no" id="lv">SIN EN VIVO</span><span class="vw">👁 <span id="vw">1</span></span><span class="ytb" id="ytb">▶ YouTube</span><span class="tot" id="tot">🎁 $0</span></div>
   <div class="vid"><iframe id="yt" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe><video class="main" id="vv" playsinline autoplay muted></video>
    <div class="off" id="off"><div style="font-size:44px">📡</div><p id="offt">No está en vivo ahora.</p><button class="pill red" id="offGo" style="display:none">🔴 Empezar mi en vivo</button></div>
    <div class="bat" id="bat"><div class="batbar"><div class="ba" id="batA">0</div><div class="bb" id="batB">0</div></div><div class="vsb">⚔️</div><div class="batt" id="batT"></div></div><div class="pollc" id="pollc"></div><div class="sfxpop" id="sfxpop"></div><div class="slots" id="slots"></div><div class="ctl" id="ctl"></div><div class="fx" id="fx"><div id="fxe">🌹</div><span id="fxt"></span></div></div>
   <div class="chat" id="chat"></div>
-  <div class="bar"><input class="in" id="txt" maxlength="140" placeholder="Escribe un comentario…" enterkeyhint="send"><button class="snd" id="snd">➤</button><button class="hand" id="hand" title="Pedir casilla">✋</button><button class="gb" id="gbtn">🎁</button></div>
+  <div class="bar"><input class="in" id="txt" maxlength="140" placeholder="Escribe algo…" enterkeyhint="send"><button class="snd" id="snd">➤</button><button class="bi" id="hand" title="Pedir casilla">👥</button><button class="bi" id="gbtn" title="Regalo">🎁</button><button class="bi" id="sShare" title="Compartir">↪</button></div>
  </div></div>
 
  <nav class="nav" id="nav"><button data-n="vivo"><i>📡</i>En vivo<span class="dot" id="nDot"></span></button><button data-n="pt"><i>🏠</i>Para ti</button><button class="plus" data-n="go">＋</button><button data-n="amg"><i>👥</i>Amigos</button><button data-n="yo"><i>👤</i>Perfil</button></nav>
@@ -329,6 +356,8 @@ $('pSg').onclick=function(){abrirLista('seg')};$('pSd').onclick=function(){abrir
 function verPerfil(h){return api({ev:'ver',h:h,yo:MP?MP.h:''}).then(function(r){if(!r.ok)return null;VER[h]=r.p;PERF[h]=Object.assign(PERF[h]||{},r.p,{full:1});return r.p}).catch(function(){return null})}
 function stats(h){var v=VER[h]||{};$('pSgN').textContent=v.sg||0;$('pSdN').textContent=v.sd||0;var t=0;Object.keys(v.lk||{}).forEach(function(k){t+=v.lk[k].n});$('pLkN').textContent=t;
  var f=$('pFol');f.textContent=v.losigo?'✓ Siguiendo':'＋ Seguir';f.classList.toggle('red',!v.losigo)}
+$('sFol').onclick=function(){if(!MP){editar();toast('Crea tu perfil para seguir');return}var h=S;$('sFol').style.display='none';api({ev:'seguir',yo:MP.h,tk:myTk,h:h,on:1}).then(function(r){if(!r.ok){toast(r.error||'No se pudo');$('sFol').style.display=''}else{toast('Ahora sigues a '+((PERF[h]||{}).n||h));var v=VER[h]||{};v.losigo=true;v.sg=r.sg;VER[h]=v}})};
+$('txt').addEventListener('input',function(){$('vSala').classList.toggle('typing',!!this.value.trim())});
 $('pFol').onclick=function(){var h=cur.h;if(!MP){editar();toast('Crea tu perfil para seguir');return}var v=VER[h]||{};var on=!v.losigo;v.losigo=on;v.sg=Math.max(0,(v.sg||0)+(on?1:-1));VER[h]=v;stats(h);
  api({ev:'seguir',yo:MP.h,tk:myTk,h:h,on:on?1:0}).then(function(r){if(!r.ok){toast(r.error||'No se pudo');v.losigo=!on;v.sg=Math.max(0,v.sg+(on?-1:1));stats(h);return}v.sg=r.sg;stats(h)})};
 function lkDe(h,k){var v=VER[h]||{};return (v.lk||{})[k]||{n:0,yo:false}}
@@ -447,7 +476,7 @@ document.querySelectorAll('#nav button').forEach(function(b){b.onclick=function(
 setInterval(pintaNav,1500);
 /* ---------- SALA ---------- */
 var S=null,since=0,busy=false,primera=true,pollT=null,ytLive=null,camHost=null,soyHost=false;
-function entrarSala(h,go){S=h;since=0;primera=true;ytLive=null;camHost=null;$('chat').innerHTML='<div class="m sys">Bienvenido al en vivo. Sé respetuoso 🙌</div>';
+function entrarSala(h,go){S=h;$('sFol').style.display=(h===myH||(VER[h]&&VER[h].losigo))?'none':'';if(h!==myH&&MP&&!VER[h])api({ev:'ver',h:h,yo:MP.h}).then(function(r){if(r&&r.ok&&r.losigo&&S===h)$('sFol').style.display='none'}).catch(function(){});since=0;primera=true;ytLive=null;camHost=null;$('chat').innerHTML='<div class="m sys">Bienvenido al en vivo. Sé respetuoso 🙌</div>';
  var p=PERF[h];function pinta(){p=PERF[h]||{h:h,n:h};avatar($('sAv'),p);$('sName').textContent=p.n||h;$('gTit').textContent='Envía un regalo a '+(p.n||h);$('offt').textContent=(p.n||h)+' no está en vivo ahora.';$('offGo').style.display=h===myH?'inline-block':'none'}
  pinta();if(!p)cargarInicio().then(pinta);
  setLive(false);showYt('');ctl('');limpiaSlots();$('hand').style.display='none';
@@ -457,13 +486,14 @@ function salirSala(){clearInterval(pollT);if(soyHost)terminar();cerrarViewer();S
 $('sBack').onclick=function(){ir(PERF[S]?'perfil':'inicio',S)};
 $('sShare').onclick=function(){var p=PERF[S]||{};compartir(BASE+'?vivo='+S+'&d=1','¡'+(p.n||S)+' está en vivo! 📲 Descarga Gift para entrar y mandar regalos 🎁')};
 $('offGo').onclick=function(){iniciar()};
-var lastSys='';function addMsg(m){if(m.k==='sys'){var ks=m.n+m.x;if(ks===lastSys)return;lastSys=ks}else lastSys='';var d=document.createElement('div');if(m.k==='sys'){d.className='m sys';d.textContent=m.n+' '+m.x}else if(m.k==='regalo'){d.className='m g';d.innerHTML='🎁 '+esc(m.n)+' '+esc(m.x)+' ($'+esc(m.m)+')'}else{d.className='m';d.innerHTML='<b>'+esc(m.n)+':</b> '+esc(m.x)}
+var lastSys='';function chatAv(n){var c=['#ff2d55','#7c5cff','#00b3ff','#ff9500','#34c759','#ff2bd6','#5ac8fa'],h=0;for(var i=0;i<n.length;i++)h=(h*31+n.charCodeAt(i))|0;return '<i class="cav" style="background:'+c[Math.abs(h)%c.length]+'">'+esc((n.trim()[0]||'?').toUpperCase())+'</i>'}
+function addMsg(m){if(m.k==='sys'&&primera&&/inici|termin/.test(m.x))return;if(m.k==='sys'){var ks=m.n+m.x;if(ks===lastSys)return;lastSys=ks}else lastSys='';var d=document.createElement('div');if(m.k==='sys'){d.className='m sys';d.textContent=m.n+' '+m.x}else if(m.k==='regalo'){d.className='m g';d.innerHTML=chatAv(m.n)+'<div><b>'+esc(m.n)+'</b><span>'+esc(m.x)+' ($'+esc(m.m)+')</span></div>'}else{d.className='m';d.innerHTML=chatAv(m.n)+'<div><b>'+esc(m.n)+'</b><span>'+esc(m.x)+'</span></div>'}
  var c=$('chat');var abajo=c.scrollHeight-c.scrollTop-c.clientHeight<80;c.appendChild(d);while(c.children.length>120)c.removeChild(c.children[1]);if(abajo||m.n===nombre)c.scrollTop=c.scrollHeight}
 var fxq=[],fxOn=false;function fx(e,t){fxq.push([e,t]);if(!fxOn)nextFx()}
 function nextFx(){var x=fxq.shift();if(!x){fxOn=false;return}fxOn=true;$('fxe').textContent=x[0];$('fxt').textContent=x[1];$('fx').classList.add('show');setTimeout(function(){$('fx').classList.remove('show');setTimeout(nextFx,400)},3000)}
 function emo(x){var m=String(x).match(/(\p{Extended_Pictographic})\s*$/u);return m?m[1]:'🎁'}
 function poll(){if(busy||!S)return;busy=true;var s=S;api({ev:'estado',s:s,cid:cid,since:since}).then(function(r){if(!r.ok||s!==S)return;
- camHost=r.host;pintaVivo();$('vw').textContent=r.vw;$('tot').textContent='🎁 $'+r.total;
+ camHost=r.host;pintaVivo();$('vw').textContent=r.vw;$('vw2n').textContent=r.vw;$('tot').textContent='🎁 $'+r.total;
  r.msgs.forEach(function(m){if(m.id<=since)return;since=m.id;addMsg(m);if(m.k==='regalo'&&!primera&&m.id!==miRegalo)giftFx(emo(m.x),m.n+' '+m.x.replace(/\s*\S+$/,''),Number(m.m)||1);if(m.k==='regalo'&&soyHost&&BAT&&m.t>=BAT.ini)batSuma(m)});
  if(primera)$('chat').scrollTop=1e9;primera=false}).catch(function(){}).then(function(){busy=false})}
 function chkYt(){if(!S||!CRE[S]){ytLive=null;return}var s=S;fetch('live.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){if(s!==S)return;var e=d[s];var v=e&&e.live&&e.v?e.v:null;if(v!==ytLive){ytLive=v;pintaVivo()}}).catch(function(){})}
