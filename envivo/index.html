@@ -164,6 +164,7 @@ body.hasnav .view:not(#vSala){padding-bottom:84px}body.hasnav #vHome .dock{displ
 .mnu [data-m]{display:flex;align-items:center;gap:14px;border:0;background:none;color:#fff;font:600 15px Inter,system-ui,sans-serif;padding:14px 12px;border-radius:12px;text-align:left}.mnu [data-m]:active{background:rgba(255,255,255,.07)}.mnu [data-m] .ico{opacity:.85}
 .mnuF{margin-top:auto;padding:12px;opacity:.45;font-size:12px;line-height:1.4}
 #vProf.mio #pEdit,#vProf.mio #pShareW{display:none!important}#vProf.mio #pGo{flex:1}
+.eHw{display:flex;align-items:center;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding-left:12px}.eHw span{opacity:.6;font-weight:700}.eHw input{flex:1;border:0!important;background:none!important;margin:0!important}.eHm{display:block;font-size:12px;min-height:16px;margin:4px 2px 6px;opacity:.75}.eHm.si{color:#3ddc84;opacity:1}.eHm.no{color:#ff5a7a;opacity:1}
 </style></head><body>
 <div class="app">
  <!-- INICIO -->
@@ -222,7 +223,7 @@ body.hasnav .view:not(#vSala){padding-bottom:84px}body.hasnav #vHome .dock{displ
 
  <div class="modal" id="nmod"><div class="card"><h3>¿Cómo te llamas?</h3><p>Tu nombre aparece en el chat y en tus regalos.</p><input id="nin" maxlength="20" placeholder="Tu nombre"><button id="nok">Entrar</button></div></div>
  <div class="modal" id="emod"><div class="card"><h3 id="eTit">Crea tu perfil</h3><p>Tu perfil se guarda solo en tu teléfono. Los demás lo ven cuando estás en vivo.</p>
-  <label>Tu nombre</label><input id="eNom" maxlength="30" placeholder="Ej: Sigan Probando">
+  <label>Tu nombre</label><input id="eNom" maxlength="30" placeholder="Ej: Sigan Probando"><label>Tu usuario</label><div class="eHw"><span>@</span><input id="eH" maxlength="24" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="siganprobando"></div><small id="eHm" class="eHm"></small>
   <input id="eH" type="hidden">
   <label>Descripción</label><textarea id="eDesc" maxlength="150" rows="2" placeholder="De qué tratan tus en vivos"></textarea>
   <label>Bio</label><textarea id="eBio" maxlength="500" rows="4" placeholder="Cuéntale a la gente quién eres, qué haces, horarios de tus en vivos…"></textarea>
@@ -364,19 +365,28 @@ function tile(h,k,src,onclick,vid){var d=document.createElement('div');d.classNa
 /* ---------- EDITAR PERFIL ---------- */
 var eAv=null,eFo=null,eThenGo=false;
 function editar(go){eThenGo=!!go;var p=MP;$('eTit').textContent=p?'Editar perfil':'Crea tu perfil';$('eNom').value=p?p.n:(nombre||'');$('eDesc').value=p?p.d||'':'';$('eBio').value=p?p.b||'':'';
- eAv=eFo=eAs=null;$('eAvB').style.backgroundImage=p&&p.a?'url("'+p.a+'")':'';$('eFoB').style.backgroundImage=p&&p.f?'url("'+p.f+'")':'';$('eErr').textContent='';$('emod').classList.add('on')}
+ eAv=eFo=eAs=null;$('eAvB').style.backgroundImage=p&&p.a?'url("'+p.a+'")':'';$('eFoB').style.backgroundImage=p&&p.f?'url("'+p.f+'")':'';$('eH').value=p?p.h:'';$('eHm').textContent='';$('eHm').className='eHm';$('eErr').textContent='';$('emod').classList.add('on')}
 function slug(n){return String(n).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'').slice(0,14)||'gift'}
 function achica(file,max,cb){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var s=Math.min(1,max/Math.max(im.width,im.height));var c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.82))};im.src=r.result};r.readAsDataURL(file)}
 $('eAvB').onclick=function(){$('eAvF').click()};$('eFoB').onclick=function(){$('eFoF').click()};
 $('eAvF').onchange=function(){var f=this.files[0];if(f)achica(f,360,function(d){eAv=d;$('eAvB').style.backgroundImage='url("'+d+'")';achica(f,96,function(m){eAs=m})})};var eAs=null;
 $('eFoF').onchange=function(){if(this.files[0])achica(this.files[0],1000,function(d){eFo=d;$('eFoB').style.backgroundImage='url("'+d+'")'})};
+var eHt=0,eHok=true;function limpiaH(v){return String(v).toLowerCase().replace(/^@/,'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9_.]/g,'').slice(0,24)}
+$('eH').oninput=function(){var v=limpiaH(this.value);if(v!==this.value)this.value=v;clearTimeout(eHt);var m=$('eHm');
+ if(MP&&v===MP.h){m.textContent='';eHok=true;return}if(v.length<3){m.textContent='Mínimo 3 letras o números';m.className='eHm no';eHok=false;return}
+ m.textContent='Revisando…';m.className='eHm';eHok=false;eHt=setTimeout(function(){api({ev:'libre',h:v,yo:MP?MP.h:''}).then(function(r){if($('eH').value!==v)return;eHok=!!r.libre;m.textContent=r.libre?'✓ @'+v+' está disponible':'✗ @'+v+' ya lo tiene otra persona';m.className='eHm '+(r.libre?'si':'no')}).catch(function(){m.textContent='Sin conexión';eHok=false})},450)};
 $('eCl').onclick=function(){$('emod').classList.remove('on')};
 $('eOk').onclick=function(){var n=$('eNom').value.trim().slice(0,30);if(!n){$('eErr').textContent='Escribe tu nombre';return}
- var h=MP?MP.h:(ls('gift_h')||(slug(n)+'.'+rnd(3)));
+ var nh=limpiaH($('eH').value);if(!nh)nh=MP?MP.h:(ls('gift_h')||(slug(n)+'.'+rnd(3)));if(nh.length<3){$('eErr').textContent='Tu usuario debe tener mínimo 3 letras';return}
+ if(MP&&nh!==MP.h){if(!eHok){$('eErr').textContent='Elige un usuario disponible';return}$('eOk').disabled=true;$('eErr').textContent='Cambiando tu usuario…';
+  api({ev:'renombrar',h:MP.h,tk:myTk,nuevo:nh}).then(function(r){$('eOk').disabled=false;if(!r.ok){$('eErr').textContent=r.error||'No se pudo cambiar';return}var vie=MP.h;MP.h=r.h;delete PERF[vie];myH=r.h;ls('gift_h',r.h);try{localStorage.setItem('gift_perfil',JSON.stringify(MP))}catch(e){}guardaPerfil(n)}).catch(function(){$('eOk').disabled=false;$('eErr').textContent='Sin conexión'});return}
+ if(!MP&&nh!==ls('gift_h')){$('eOk').disabled=true;api({ev:'libre',h:nh}).then(function(r){$('eOk').disabled=false;if(!r.libre){$('eErr').textContent='Ese usuario ya lo tiene otra persona';return}ls('gift_h',nh);guardaPerfil(n)}).catch(function(){$('eOk').disabled=false;$('eErr').textContent='Sin conexión'});return}
+ guardaPerfil(n)};
+function guardaPerfil(n){$('eErr').textContent='';var h=MP?MP.h:ls('gift_h');
  var p={h:h,n:n,d:$('eDesc').value.trim().slice(0,150),b:$('eBio').value.trim().slice(0,500),a:eAv||(MP&&MP.a)||'',as:eAs||(MP&&MP.as)||'',f:eFo||(MP&&MP.f)||'',full:1};
  try{localStorage.setItem('gift_perfil',JSON.stringify(p))}catch(e){$('eErr').textContent='Tu teléfono no tiene espacio para las fotos. Usa fotos más pequeñas.';return}
  MP=p;myH=h;ls('gift_h',h);PERF[h]=p;if(!nombre){nombre=n.slice(0,20);ls('ev_nombre',nombre)}
- $('emod').classList.remove('on');publicarPerfil().then(presencia);delete VER[h];cur._ver=null;pintaInicio();if(soyHost)difundePerfil();if(eThenGo)ir('sala',h,true);else ir('perfil',h)};
+ $('emod').classList.remove('on');publicarPerfil().then(presencia);delete VER[h];cur._ver=null;pintaInicio();if(soyHost)difundePerfil();if(eThenGo)ir('sala',h,true);else ir('perfil',h)}
 /* ---------- COMPARTIR ---------- */
 var shU='',shT='';
 function compartir(u,t){shU=u;shT=t;$('shTxt').textContent=t;sheet('shSheet',true)}
