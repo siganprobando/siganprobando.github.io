@@ -1,0 +1,122 @@
+/* Alo Chinito · estilos base de las apps del personal (antes en cada HTML + moderno.css + chinito.css) */
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,Roboto,sans-serif;background:#0f0a0a;color:#fff;min-height:100vh}
+header{background:#b71c1c;padding:12px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+header h1{font-size:1.3rem;flex:1}
+header button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:16px;padding:7px 12px;font-weight:600;cursor:pointer}
+#estado{font-size:.8rem;opacity:.85;width:100%}
+#ventas{width:100%;font-weight:800;color:#ffd38a}
+#lista{padding:12px;display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.card{background:#fff8ef;color:#2b1d14;border-radius:14px;padding:14px;border-left:8px solid #d99a3d}
+.card.alerta{border-left-color:#e74c3c;animation:pulso 1.2s ease-in-out 3}
+@keyframes pulso{50%{box-shadow:0 0 0 6px rgba(231,76,60,.5)}}
+.top{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:8px}
+.top b{font-size:1.15rem}.top span{font-size:.8rem;color:#6b5a4d;white-space:nowrap}
+.items{font-size:1.1rem;line-height:1.5;font-weight:600}
+.dir{background:#e3f1ff;border-radius:8px;padding:6px 8px;margin-top:8px}.dir a,.sub a{color:#1a5fa8;font-weight:700}
+.dist{background:#eaf7ee;border-radius:8px;padding:6px 8px;margin-top:8px;color:#1e6b3a}
+.nota{background:#fff1c9;border-radius:8px;padding:6px 8px;margin-top:8px}
+.sub{margin-top:6px;color:#6b5a4d}.tot{margin-top:8px;font-size:1.2rem;font-weight:800;color:#b71c1c}
+.est{margin-top:8px;font-size:.8rem;color:#6b5a4d;text-transform:capitalize}
+.bts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.bts button{flex:1;min-width:120px;background:#27ae60;color:#fff;border:0;border-radius:12px;padding:12px;font-size:1rem;font-weight:800;cursor:pointer}
+.bts button.no{background:#c0392b;flex:0 0 auto}
+.vacio{opacity:.7;padding:30px 10px;text-align:center;grid-column:1/-1}
+.capa{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:20;padding:20px}
+.caja{background:#fff8ef;color:#2b1d14;border-radius:18px;padding:22px;width:100%;max-width:340px;text-align:center}
+.caja h2{font-family:Georgia,serif;color:#b71c1c;margin-bottom:12px}
+.caja input{width:100%;font-size:1.2rem;padding:12px;border:1.5px solid #d9c6b0;border-radius:12px;margin-bottom:10px;text-align:center}
+.caja button{width:100%;background:#b71c1c;color:#fff;border:0;border-radius:12px;padding:13px;font-size:1.05rem;font-weight:800;cursor:pointer}
+#login-msg{color:#c0392b;min-height:1.2em;margin-bottom:6px}
+/* Estilo moderno, fondo blanco, para todas las pantallas del personal y la pantalla de números */
+:root{--oro:linear-gradient(110deg,#f5a300 0%,#ffd23f 25%,#fff3b0 50%,#ffd23f 75%,#f5a300 100%);--tinta:#ffffff;--gris:#a3a3b0;--linea:#262631;--suave:#14141b}
+@keyframes brillo{to{background-position:200% center}}
+html body{font-family:Poppins,system-ui,Roboto,sans-serif;background:var(--suave);color:var(--tinta)}
+html header{background:#fff;color:var(--tinta);border-bottom:3px solid #ffd23f;box-shadow:0 6px 20px rgba(20,20,40,.05)}
+html header h1{font-weight:800;letter-spacing:-.3px}
+html header button{background:var(--suave);color:var(--tinta);border:1px solid var(--linea);border-radius:999px}
+html #estado,html .vacio{color:var(--gris);opacity:1}
+html #ventas{color:#b07800}
+html .card{background:#fff;color:var(--tinta);border:1px solid var(--linea);border-left:6px solid #ffc93c;border-radius:20px;box-shadow:0 10px 28px rgba(20,20,40,.06)}
+html .nota{background:#fff7d6;border-radius:12px}
+html .dir{background:#eef5ff;border-radius:12px}html .dist{background:#eaf8ef;border-radius:12px}
+html .bts button{border-radius:999px;background:linear-gradient(135deg,#22c55e,#16a34a);box-shadow:0 6px 18px rgba(22,163,74,.3)}
+html .bts button.no{background:linear-gradient(135deg,#ff5a6e,#e11d48);box-shadow:0 6px 18px rgba(225,29,72,.25)}
+html .capa{background:rgba(15,15,25,.55);backdrop-filter:blur(6px)}
+html .caja{background:#fff;color:var(--tinta);border-radius:26px;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+html .caja button{background:var(--oro);background-size:200% auto;color:#1a1200;border-radius:999px;animation:brillo 5s linear infinite}
+html .caja input{border:1.5px solid var(--linea)!important;border-radius:14px!important;background:var(--suave)!important}
+html .mesa-cuadro{background:#fff;color:var(--tinta);border:1.5px solid var(--linea);border-radius:20px;box-shadow:0 8px 22px rgba(20,20,40,.06)}
+html .mesa-cuadro.mesa-alerta{color:#fff;border-color:#ff6b5b}
+html .mesa-bloq{background:#ececf1;color:var(--gris)}
+html .mesa-detalle{background:#fff;border:1px solid var(--linea);border-radius:22px;box-shadow:0 10px 28px rgba(20,20,40,.06)}
+html .md-top{color:var(--tinta)}
+html .md-cerrar{background:var(--suave);color:var(--tinta);border:1px solid var(--linea)}
+html .mesa-cerrar,html .pos-big,html .ac-caja button{border-radius:999px}
+html .num-ped,html .pos-mini{background:var(--tinta)}
+html .pos-pagos button{border-color:var(--linea);color:var(--tinta);border-radius:14px}
+html .pos-pagos button.sel{background:var(--oro);background-size:200% auto;color:#1a1200;border-color:transparent}
+html .pos-caja,html .ac-caja{border-radius:26px}
+/* Pantalla de números */
+html main section h2{border-radius:999px;color:#fff}
+html #prep h2{background:linear-gradient(135deg,#f59e0b,#d97706)}html #list h2{background:linear-gradient(135deg,#22c55e,#16a34a)}
+html .n{background:#fff;color:var(--tinta);border:1.5px solid var(--linea);border-radius:22px;box-shadow:0 10px 28px rgba(20,20,40,.07)}
+html #list .n b{background:var(--oro);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:brillo 4s linear infinite}
+html #blq{background:rgba(255,255,255,.97);color:var(--tinta)}
+
+/* Fondo negro, igual a la tienda */
+html body{background:#0a0a0f;color:#fff}
+html header{background:#0f0f15;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+html header button{background:#1c1c25;color:#fff;border-color:#2e2e3a}
+html #ventas{color:#ffd23f}
+html .card{background:linear-gradient(180deg,#17171f,#101016);color:#fff;border-color:#262631;border-left-color:#ffc93c;box-shadow:0 14px 34px rgba(0,0,0,.45)}
+html .card *{border-color:#2e2e3a}
+html .nota{background:#2a2310;color:#ffe9a6}html .dir{background:#10223a;color:#cfe3ff}html .dist{background:#0f2a1a;color:#a8f0c2}
+html .caja{background:#121218;color:#fff;border:1px solid #262631}
+html .caja input{background:#1a1a22!important;color:#fff!important;border-color:#2e2e3a!important}
+html .mesa-cuadro{background:linear-gradient(180deg,#17171f,#101016);color:#fff;border-color:#262631;box-shadow:0 10px 26px rgba(0,0,0,.45)}
+html .mesa-bloq{background:#1c1c25;color:#a3a3b0}
+html .mesa-detalle{background:#121218;border-color:#262631}
+html .md-cerrar{background:#1c1c25;color:#fff;border-color:#2e2e3a}
+html .num-ped,html .pos-mini{background:#ffd23f;color:#1a1200}
+html .pos-caja,html .ac-caja{background:#121218;color:#fff}
+html .pos-top button,html .pos-ed{background:#1c1c25;color:#fff}
+html .pos-tot{background:#1a1a22}html .pos-cam{background:#2a2310;color:#ffe9a6}
+html .pos-q button{background:#1c1c25;color:#fff;border-color:#2e2e3a}
+html .pos-pagos button{background:#1c1c25;color:#fff;border-color:#2e2e3a}
+html .pos-pagos button.sel{color:#1a1200}
+html .n{background:linear-gradient(180deg,#17171f,#101016);color:#fff;border-color:#262631;box-shadow:0 14px 34px rgba(0,0,0,.5)}
+html #blq{background:rgba(10,10,15,.97);color:#fff}
+html input,html select,html textarea{background:#1a1a22;color:#fff;border-color:#2e2e3a}
+
+/* Alo Chinito: rojo profundo y dorado (como el flyer) */
+:root{--rojo:#d62828;--oro2:#f4b400}
+html header{background:linear-gradient(135deg,#7a0d0d,#b71c1c)!important;border-bottom:3px solid var(--oro2)!important}
+html header h1{color:#fff}
+html header button{background:rgba(0,0,0,.25)!important;border-color:rgba(255,255,255,.25)!important}
+html #ventas{color:#ffd76a!important}
+html .card{border-left-color:var(--oro2)!important}
+html .card.alerta{border-left-color:var(--rojo)!important}
+html body{background:#3a0507 radial-gradient(circle at 50% 0,#6d0a0c 0,#3a0507 60%,#250304 100%) fixed!important}
+.marca{font-size:.75rem;letter-spacing:2px;text-transform:uppercase;color:#ffd76a;display:flex;align-items:center;gap:6px;font-weight:700}
+.marca img{width:28px;height:28px;border-radius:50%;box-shadow:0 0 0 1.5px #e9b949}
+/* Resumen de motorizados (caja) */
+.moto{grid-column:1/-1;background:linear-gradient(180deg,#5c0a0c,#3a0507);border:1px solid rgba(233,185,73,.45);border-radius:20px;padding:14px;margin-bottom:12px}
+.moto-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.moto-top b{font-size:1.1rem}.moto-top{flex-wrap:wrap}.moto-top button{background:var(--oro2);color:#1a1200;border:0;border-radius:999px;padding:8px 12px;font:inherit;font-weight:800;white-space:nowrap;flex-shrink:0;font-size:.85rem}
+.moto-fila{border-top:1px dashed #3a2a2a;padding:8px 0}
+.moto-fila summary{display:flex;justify-content:space-between;gap:8px;cursor:pointer;list-style:none;font-weight:700}
+.moto-fila summary::-webkit-details-marker{display:none}
+.moto-n{background:var(--oro2);color:#1a1200;border-radius:999px;padding:1px 10px;font-weight:800;white-space:nowrap}
+.moto-sub{font-size:.85rem;color:#d9b8b8}
+.moto-cam{color:#ffb4a8;font-weight:700}
+.moto-l{font-size:.9rem;margin:6px 0 0 4px;line-height:1.6}
+.moto-vacio{color:#b9a0a0;font-size:.9rem}
+/* Reporte de cierre */
+.rep{background:#fff;color:#1a1a1a;border-radius:22px;padding:18px;max-width:520px;width:100%;margin:auto;font-family:Poppins,system-ui,sans-serif}
+.rep h3{margin:0 0 2px;color:#b71c1c}.rep h4{margin:14px 0 6px;border-bottom:2px solid #f4b400;padding-bottom:3px}
+.rep table{width:100%;border-collapse:collapse;font-size:.9rem}.rep td,.rep th{padding:4px 3px;border-bottom:1px solid #eee;text-align:left}
+.rep .r{text-align:right}.rep .falta{color:#c62828;font-weight:700}
+.rep-bts{display:grid;gap:8px;margin-top:14px}.rep-bts a,.rep-bts button{display:block;text-align:center;padding:13px;border-radius:999px;border:0;font:inherit;font-weight:800;text-decoration:none;color:#fff;background:#25a244}
+.rep-bts .gris{background:#777}.rep-bts .azul{background:#1a5fa8}
+@media print{body>*:not(.alerta-cierre){display:none!important}.alerta-cierre{position:static!important;background:#fff!important}.rep-bts{display:none}}

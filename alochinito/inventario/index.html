@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>📦 Inventario · Alo Chinito</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="../icono-192.png" type="image/png"><link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#7a0d0d"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Inventario AC">
+<link rel="preconnect" href="https://fonts.gstatic.com"><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../comun/panel.css?v3"><link rel="stylesheet" href="../comun/alo3d.css?v3">
+<style>
+body.app header{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+main{max-width:860px;margin:0 auto;padding:12px 12px 90px}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
+@media(min-width:700px){.kpis{grid-template-columns:repeat(4,1fr)}}
+.kpi{padding:12px 14px;border-radius:var(--r-m);cursor:pointer;text-align:left;font:inherit;color:var(--txt);transition:transform .1s}
+.kpi:active{transform:scale(.97)}
+.kpi small{display:block;color:var(--txt-2);font-weight:600;font-size:.78rem;letter-spacing:.3px;text-transform:uppercase}
+.kpi b{display:block;font-size:1.65rem;font-weight:800;line-height:1.15;margin-top:2px;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.kpi.k-bajo b{color:#ffd76a}.kpi.k-agot b{color:#ff8a80}.kpi.k-val b{color:#86efac;font-size:1.35rem}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:5px;border-radius:20px;margin-bottom:12px}
+.tabs button{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;border:0;background:transparent;color:var(--txt-2);font:inherit;font-weight:700;font-size:.76rem;padding:7px 2px;border-radius:15px;cursor:pointer;white-space:nowrap}
+.tabs button i{font-style:normal;font-size:1.15rem;line-height:1.2}
+.tabs button.on{background:var(--g-oro);color:var(--tinta);box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 3px 0 #a86c00}
+.tabs .cnt{position:absolute;top:2px;right:6px;display:inline-block;min-width:18px;padding:0 5px;border-radius:999px;background:#e53935;color:#fff;font-size:.75rem}
+.barra-h{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.buscar{flex:1;position:relative}
+.buscar input{width:100%;padding:12px 14px 12px 40px;font:inherit;font-size:1rem}
+.buscar:before{content:"🔍";position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:1rem;opacity:.8}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--borde-oro);background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(0,0,0,.25));color:var(--crema);border-radius:999px;padding:7px 13px;font:inherit;font-weight:700;font-size:.85rem;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.chip.on{background:var(--g-oro);color:var(--tinta);border-color:transparent;box-shadow:0 3px 0 #a86c00}
+.chip.ch-bajo.on{background:linear-gradient(180deg,#ffe08a,#f4b400)}.chip.ch-agot.on{background:var(--g-rojo);color:#fff;box-shadow:0 3px 0 #6d0a0c}
+.lista{display:grid;gap:10px}
+@media(min-width:700px){.lista.prod{grid-template-columns:1fr 1fr}}
+body.app .prod-c{position:relative;padding:12px 14px;border-left:6px solid var(--verde)!important;animation:a3Entra .3s ease both}
+body.app .prod-c.bajo{border-left-color:var(--oro-2)!important}body.app .prod-c.agotado{border-left-color:#ff5a4e!important;background:linear-gradient(165deg,rgba(120,14,16,.85),rgba(50,4,6,.9))}
+.p-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.p-top h3{font-size:1.05rem;font-weight:800;line-height:1.25}
+.p-meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}
+.p-stock{text-align:right;white-space:nowrap}
+.p-stock b{display:block;font-size:1.7rem;font-weight:800;line-height:1;text-shadow:0 2px 0 rgba(0,0,0,.4)}
+.p-stock span{font-size:.82rem;color:var(--txt-2);font-weight:600}
+.prod-c.bajo .p-stock b{color:#ffd76a}.prod-c.agotado .p-stock b{color:#ff8a80}
+.p-bar{height:8px;border-radius:8px;background:rgba(0,0,0,.35);margin:10px 0 4px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.4) inset}
+.p-bar i{display:block;height:100%;border-radius:8px;background:var(--g-verde)}
+.prod-c.bajo .p-bar i{background:linear-gradient(90deg,#f4b400,#ffd76a)}.prod-c.agotado .p-bar i{background:var(--g-rojo)}
+.p-sub{display:flex;justify-content:space-between;gap:8px;font-size:.8rem;color:var(--txt-2);flex-wrap:wrap}
+.p-bts{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:7px;margin-top:10px}
+.p-bts .b3d{padding:9px 6px;font-size:.85rem}
+.vacio{text-align:center;padding:28px 10px;color:var(--txt-2)}
+.fab{position:fixed;right:16px;bottom:18px;z-index:30;padding:15px 20px;font-size:1rem}
+/* recetas */
+.rec-c{padding:12px 14px}
+.rec-c h3{font-size:1rem;font-weight:800}
+.rec-c .rec-l{margin-top:6px;font-size:.9rem;color:var(--txt-2);line-height:1.5}
+.rec-c .rec-l b{color:var(--crema)}
+.rec-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.rec-c .b3d{padding:8px 12px;font-size:.85rem;flex:none}
+/* movimientos */
+.mov{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;padding:10px 12px}
+.mov .m-i{grid-column:2}.mov .m-q{text-align:right;font-weight:800;font-size:1.05rem;white-space:nowrap}
+.mov .m-q.neg{color:#ff8a80}.mov .m-q.pos{color:#86efac}
+.mov .m-h{font-size:.78rem;color:var(--txt-3);text-align:center;line-height:1.2;min-width:46px}
+.mov .m-n{grid-column:2/4;font-size:.8rem;color:var(--txt-2)}
+.badge.venta{background:rgba(90,160,255,.18);color:#bcd8ff;box-shadow:0 0 0 1px rgba(120,170,255,.5) inset}
+.badge.entrada{background:rgba(34,197,94,.16);color:#86efac;box-shadow:0 0 0 1px rgba(34,197,94,.45) inset}
+.badge.salida{background:rgba(229,57,53,.2);color:#ffb4ab;box-shadow:0 0 0 1px rgba(255,107,91,.55) inset}
+.badge.ajuste{background:rgba(255,190,0,.16);color:#ffd76a;box-shadow:0 0 0 1px rgba(255,190,0,.55) inset}
+/* compras */
+.cmp{display:flex;justify-content:space-between;gap:10px;padding:11px 14px;align-items:center}
+.cmp b{font-size:1rem}.cmp .c-q{font-weight:800;color:#ffd76a;white-space:nowrap;font-size:1.05rem}
+.cmp-bts{display:grid;gap:8px;margin-top:12px}
+/* ventana */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(20,2,3,.78);display:flex;align-items:flex-end;justify-content:center}
+@media(min-width:600px){.modal{align-items:center}}
+.hoja{width:100%;max-width:520px;max-height:92vh;overflow:auto;padding:18px 16px 20px;border-radius:24px 24px 0 0;background:linear-gradient(170deg,rgba(110,14,18,.98),rgba(45,4,6,.99));border:1px solid var(--borde-oro-f);box-shadow:var(--sombra-2);animation:a3Entra .3s ease both}
+@media(min-width:600px){.hoja{border-radius:24px}}
+.hoja h3{font-size:1.2rem;font-weight:800;color:var(--oro);margin-bottom:4px}
+.hoja p{color:var(--txt-2);font-size:.92rem;margin-bottom:10px}
+.hoja label{display:block;font-size:.8rem;font-weight:700;color:var(--txt-2);margin:10px 0 4px;text-transform:uppercase;letter-spacing:.3px}
+.hoja input,.hoja select,.hoja textarea{width:100%;padding:11px 12px;font:inherit;font-size:1rem}
+.fila2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hoja .acc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.hoja .acc .b3d{width:100%}
+.motivos{display:flex;flex-wrap:wrap;gap:6px}
+.modo{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:6px 0}
+.modo button{padding:9px 4px;font-size:.8rem}
+.r-fila{display:grid;grid-template-columns:1fr 92px 40px;gap:6px;margin-bottom:6px;align-items:center}
+.r-fila button{height:40px;border-radius:12px;border:0;background:rgba(255,255,255,.1);color:#fff;font-size:1rem;cursor:pointer}
+.aviso-m{color:#ffb4ab;min-height:1.2em;font-weight:700;margin-top:8px}
+.prev{font-size:.95rem;margin-top:8px;padding:8px 10px;border-radius:12px;background:rgba(0,0,0,.25)}
+</style>
+</head><body class="app app-inventario">
+<header><h1><span class="marca"><img src="../logo.png" alt="">Alo Chinito</span>📦 Inventario</h1><button id="recargar">⟳</button><button id="salir">Salir</button>
+<div id="estado" style="width:100%">Conectando…</div></header>
+<main>
+  <section class="kpis">
+    <button class="kpi vidrio" data-ir="todos"><small>Productos</small><b id="k-total">–</b></button>
+    <button class="kpi vidrio k-bajo" data-ir="bajo"><small>Bajo mínimo</small><b id="k-bajo">–</b></button>
+    <button class="kpi vidrio k-agot" data-ir="agotado"><small>Agotados</small><b id="k-agot">–</b></button>
+    <button class="kpi vidrio k-val" data-ir="todos"><small>Valor en stock</small><b id="k-val">–</b></button>
+  </section>
+  <nav class="tabs vidrio" id="tabs">
+    <button data-t="prod" class="on"><i>📦</i>Productos</button><button data-t="rec"><i>🍱</i>Recetas</button><button data-t="mov"><i>🕘</i>Historial</button><button data-t="cmp"><i>🛒</i>Comprar<span class="cnt" id="t-cmp" style="display:none"></span></button>
+  </nav>
+  <section id="v-prod">
+    <div class="barra-h"><div class="buscar"><input id="q" type="search" placeholder="Buscar producto o insumo…" autocomplete="off"></div></div>
+    <div class="chips" id="chips"></div>
+    <div class="lista prod" id="l-prod"></div>
+  </section>
+  <section id="v-rec" style="display:none">
+    <p class="vidrio" style="padding:12px 14px;margin-bottom:10px;color:var(--txt-2);font-size:.9rem">Cuando la <b style="color:var(--crema)">caja aprueba</b> un pedido, el sistema descuenta solo lo que diga aquí. <b style="color:var(--crema)">Stock propio</b>: el producto se descuenta 1 a 1 (refrescos, galletas…). <b style="color:var(--crema)">Receta</b>: el combo consume varios insumos.</p>
+    <div class="lista" id="l-rec"></div>
+  </section>
+  <section id="v-mov" style="display:none">
+    <div class="chips" id="chips-mov"></div>
+    <div class="lista" id="l-mov"></div>
+  </section>
+  <section id="v-cmp" style="display:none">
+    <div class="lista" id="l-cmp"></div>
+    <div class="cmp-bts" id="cmp-bts"></div>
+  </section>
+</main>
+<button class="b3d fab" id="nuevo">➕ Nuevo</button>
+<div class="capa" id="login" style="display:none"><div class="caja"><img class="logo-login" src="../logo.png" alt=""><h2>📦 Inventario</h2><p style="margin-bottom:10px">Solo el encargado.</p><div id="login-msg"></div>
+<input id="nombre" placeholder="Tu nombre"><input id="pin" type="password" inputmode="numeric" placeholder="PIN" style="margin-top:8px"><button id="entrar" style="margin-top:6px">🔓 Entrar</button></div></div>
+<script src="../config.js?v3"></script><script src="inventario.js?v3"></script>
+</body></html>

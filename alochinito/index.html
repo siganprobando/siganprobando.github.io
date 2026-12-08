@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="icono-192.png" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#7a0d0d">
 <meta property="og:title" content="Alo Chinito · Delivery"><meta property="og:image" content="logo.png">
-<script src="config.js?v=2"></script>
+<script src="config.js?v3"></script>
 <title>Alo Chinito · Delivery de comida china en Mérida</title>
 <style>
 :root{--cafe:#5a3825;--crema:#fff8ef;--dorado:#d99a3d;--verde:#25d366}
@@ -252,9 +252,16 @@ footer{color:#e9b98a}
 #carro .hoja{background:#3a0507;border-top:2px solid #e9b949}
 #seguimiento{background:#4e080a;border-color:rgba(233,185,73,.5)}.sg-info{background:#3a0507}.sg-paso.ahora{background:#5c3a08}.sg-bar{background:#2a0304}
 #bot{background:#3a0507}#bot .top{background:#2a0304}#bot .msgs{background:#2f0406}.m.b{background:#5c0a0c}
+#pago-box{margin:10px 0 6px;padding:12px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,210,63,.35)}
+.pago-t{display:block;margin-bottom:6px}#pago-ops{display:flex;flex-wrap:wrap;gap:6px}
+#pago-ops button{border:2px solid #ddd;background:#fff;border-radius:999px;padding:7px 12px;font:inherit;font-size:.9rem;color:#222}
+#pago-ops button.on{border-color:var(--verde,#2a8);background:var(--verde,#2a8);color:#fff;font-weight:700}
+#pago-datos{margin:8px 0;font-size:.92rem;line-height:1.45}#pago-datos:empty{display:none}
+.wa-btn{display:flex;justify-content:center;width:100%;margin-top:10px;background:#25D366!important;color:#fff!important}
 </style>
+<link rel="stylesheet" href="comun/alo3d.css?v3">
 </head>
-<body>
+<body class="menu">
 <div id="tasa-bar" style="display:none"><span class="tb-dot"></span><span id="tasa-txt"></span></div>
 <header class="hero"><img class="hero-logo" src="logo.png" alt="Alo Chinito · Delivery"><div class="hero-in">
   <span class="tag" id="tag">🛵 Delivery en Mérida</span>
@@ -277,11 +284,11 @@ footer{color:#e9b98a}
   </ol>
 
   <h2>Horario y contacto</h2>
-  <div class="info"><span id="horario">🕗 Todos los días · 11:00 am – 9:00 pm</span><br>📍 Mérida, Venezuela · solo delivery<br>💬 WhatsApp: <a href="https://wa.me/584122722188" target="_blank" rel="noopener">0412-2722188</a><br>📸 Instagram: <a href="https://instagram.com/Alochinitomerida" target="_blank" rel="noopener">@Alochinitomerida</a></div>
+  <div class="info"><span id="horario">🕗 Todos los días · 11:00 am – 9:00 pm</span><br>📍 Mérida, Venezuela · delivery y en el local<br>💬 WhatsApp: <a href="https://wa.me/584122722188" target="_blank" rel="noopener">0412-2722188</a><br>📸 Instagram: <a href="https://instagram.com/Alochinitomerida" target="_blank" rel="noopener">@Alochinitomerida</a></div>
 </main>
 
 <footer>
-  Alo Chinito · Delivery · Mérida — sistema de pedidos por Sigan Probando
+  Alo Chinito · Delivery y en el local · Mérida — sistema de pedidos por Sigan Probando
   <small>Versión de demostración del sistema de pedidos.</small>
 </footer>
 
@@ -292,7 +299,7 @@ footer{color:#e9b98a}
   <div id="carro-items"></div>
   <textarea id="nota" placeholder="Nota (ej: salsa agridulce aparte…)"></textarea>
   <div class="tot" id="carro-tot"></div>
-  <div id="datos" style="display:none"><input id="cli-nombre" placeholder="Tu nombre" class="campo"><input id="cli-tel" placeholder="Tu teléfono" inputmode="tel" class="campo"><button type="button" class="btn sec" id="gps-btn">📍 Marcar mi ubicación (GPS)</button><div id="gps-ok" style="margin:6px 0 8px;font-size:.9rem"></div><input id="cli-ref" placeholder="Referencia opcional (ej: casa azul, piso 2)" class="campo"></div>
+  <div id="datos" style="display:none"><input id="cli-nombre" placeholder="Tu nombre" class="campo"><input id="cli-tel" placeholder="Tu teléfono" inputmode="tel" class="campo"><button type="button" class="btn sec" id="gps-btn">📍 Marcar mi ubicación (GPS)</button><div id="gps-ok" style="margin:6px 0 8px;font-size:.9rem"></div><input id="cli-ref" placeholder="Referencia opcional (ej: casa azul, piso 2)" class="campo"><div id="pago-box"><b class="pago-t">💳 ¿Cómo vas a pagar?</b><div id="pago-ops"></div><div id="pago-datos"></div><input id="pago-ref" class="campo" placeholder="N.º de referencia del pago" inputmode="numeric" style="display:none"><input id="pago-vuelto" class="campo" placeholder="¿Con cuánto pagas? (ej: $20)" style="display:none"></div></div>
   <button class="btn" id="enviar">✅ Enviar pedido</button>
   <div id="seguimiento" style="display:none"></div>
   <div id="acum" style="display:none"></div>
@@ -431,7 +438,7 @@ function pintarCarro(){
   $("carro-items").innerHTML=ks.length?ks.map(k=>`<div class="it"><span>${esc(k)}</span><button data-k="${esc(k)}" data-d="-1">−</button><b>${carro[k]}</b><button data-k="${esc(k)}" data-d="1">+</button></div>`).join(""):"<p>Tu pedido está vacío.</p>";
   $("carro-items").querySelectorAll("button").forEach(b=>b.onclick=()=>{carro[b.dataset.k]=Math.max(0,(carro[b.dataset.k]||0)+ +b.dataset.d);pintarCarro()});
   $("carro-tot").innerHTML="Total: $"+tot.toFixed(2).replace(/\.00$/,"")+(bsDe(tot)?`<small class="bs-tot">≈ ${bsDe(tot)}<br>${tasaTxt()}</small>`:"");
-  ultimo={ks,tot};
+  ultimo={ks,tot}; if(typeof pintarPagos=="function") pintarPagos();
   $("enviar").disabled=!ks.length;
   const vacio=!ks.length;
   $("nota").style.display=sigue?"none":"";
@@ -441,6 +448,17 @@ function pintarCarro(){
   if(sigue&&vacio) $("carro-items").innerHTML="";
 }
 let ultimo={ks:[],tot:0}, seguir=null;
+// ===== PAGO (solo delivery) =====
+let PAGO=null;
+function pintarPagos(){const L=(window.LC&&LC.PAGOS)||[];const box=$("pago-ops");if(!box)return;
+  box.innerHTML=L.map(m=>`<button type="button" data-p="${m.id}" class="${PAGO&&PAGO.id==m.id?"on":""}">${esc(m.nombre)}</button>`).join("");
+  box.querySelectorAll("button").forEach(b=>b.onclick=()=>{PAGO=L.find(m=>m.id==b.dataset.p);pintarPagos();});
+  $("pago-datos").innerHTML=PAGO?PAGO.datos+(PAGO.bs&&bsDe(ultimo.tot)?`<br><b>Monto: ${bsDe(ultimo.tot)}</b>`:(PAGO.ref?`<br><b>Monto: $${ultimo.tot.toFixed(2).replace(/\.00$/,"")}</b>`:"")):"";
+  $("pago-ref").style.display=PAGO&&PAGO.ref?"block":"none"; $("pago-vuelto").style.display=PAGO&&PAGO.vuelto?"block":"none";}
+setTimeout(pintarPagos,0);
+function textoWA(q,num){return "🥡 *Pedido Alo Chinito*"+(num?" N.º "+num:"")+"\n\n"+q.pedido+"\n\n*Total: $"+q.total.replace(/\.00$/,"")+"*"+(bsDe(q.total)?" (≈ "+bsDe(q.total)+")":"")+
+  "\n\n👤 "+q.cliente+" · "+q.tel+"\n📍 https://maps.google.com/?q="+String(GPS||"").replace(/\s/g,"")+(q._ref?" ("+q._ref+")":"")+"\n💳 "+(q._pago||"")+(q._nota?"\n📝 "+q._nota:"");}
+
 const PASOS=[
  ["nuevo","📥 Recibido en caja","La caja está revisando tu pedido. En un momento pasa a cocina."],
  ["en cocina","👨‍🍳 Preparando en cocina","Tu pedido ya se está preparando. No necesitas hacer nada."],
@@ -460,11 +478,13 @@ function pintarSeguimiento(estado){
    <div class="sg-bar"><i style="width:${pct}%"></i></div>`+
    PASOS.map((p,j)=>`<div class="sg-paso ${j<i||fin?"hecho":j==i?"ahora":""}"><span class="pt">${j<i||fin?"✓":""}</span><div><b>${p[1]}</b>${j==i?"<small>"+p[2]+"</small>":""}</div></div>`).join("")+
    `<div class="sg-info"><b>Pediste:</b><br>${SG.items.map(esc).join("<br>")}<br><b>Total: $${SG.total}</b>${bsDe(SG.total)?` <small>(≈ ${bsDe(SG.total)})</small>`:""}<br><small>Enviado ${hace(SG.t)}${SG.ult?" · revisado "+new Date(SG.ult).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}):""}</small></div>`+
+   (!MESA&&window._waUrl&&!fin?`<a class="btn wa-btn" href="${window._waUrl}" target="_blank" rel="noopener">📲 Enviar pedido y pago por WhatsApp</a>`:"")+
    (fin?"":`<div class="sg-info">💡 No cierres esta página: aquí verás cada cambio. ${MESA?"Si necesitas algo, llama al mesero.":"Si cambias de lugar, avísale al negocio."}</div>`);
 }
 function verEstado(id){
   fetch(API+"?app=lochinito&accion=ver&id="+id).then(r=>r.json()).then(r=>{
     if(!r.ok) return;
+    if(r.estado=="cobrada") r.estado="entregado";
     if(SG){SG.ult=Date.now(); SG.estado=r.estado; if(r.num) SG.num=r.num; try{localStorage.setItem("sg_pedido",JSON.stringify(SG))}catch(e){}}
     pintarSeguimiento(r.estado);
     if(r.estado=="rechazado"||r.estado=="entregado") clearInterval(seguir);
@@ -479,7 +499,11 @@ $("enviar").onclick=()=>{
     if(!q.cliente||!q.tel){ aviso("Escribe tu nombre y teléfono"); return; }
     if(!GPS){ aviso("Toca «Marcar mi ubicación» para saber dónde entregar"); return; }
     const ref=$("cli-ref").value.trim().replace(/·/g,"-");
-    q.nota=("Dirección: "+GPS+(ref?" (Ref: "+ref+")":"")+(nota?" · "+nota:"")).slice(0,200);
+    if(!PAGO){ aviso("Elige cómo vas a pagar"); return; }
+    const pref=$("pago-ref").value.trim(), vu=$("pago-vuelto").value.trim();
+    if(PAGO.ref&&!pref){ aviso("Escribe el número de referencia del pago"); return; }
+    q._pago=PAGO.nombre+(pref?" · Ref "+pref:"")+(vu?" · paga con "+vu:""); q._dir=GPS+(ref?" ("+ref+")":""); q._ref=ref; q._nota=nota;
+    q.nota=("Pago: "+q._pago+" · Dirección: "+q._dir+(nota?" · "+nota:"")).slice(0,290);
   }
   $("enviar").disabled=true; $("enviar").textContent="Enviando…";
   enviarSistema(q).then(r=>{
@@ -488,6 +512,8 @@ $("enviar").onclick=()=>{
     try{localStorage.setItem("sg_pedido",JSON.stringify(SG))}catch(e){}
     if(MESA){const a=leerAcum();a.pedidos.push({id:String(r.id),items:SG.items,total:Number(q.total),hora:new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})});guardarAcum(a);}
     pintarSeguimiento("nuevo"); clearInterval(seguir); verEstado(r.id); seguir=setInterval(()=>verEstado(r.id),6000);
+    if(!MESA&&window.LC&&LC.WA){ const url="https://wa.me/"+LC.WA+"?text="+encodeURIComponent(textoWA(q,r.num)); window._waUrl=url;
+      $("pago-ref").value=""; $("pago-vuelto").value=""; PAGO=null; pintarPagos(); }
     setTimeout(()=>$("seguimiento").scrollIntoView({behavior:"smooth",block:"center"}),300);
   }).catch(e=>{ $("enviar").disabled=false; $("enviar").textContent="✅ Enviar pedido"; aviso("⚠️ "+e.message); });
 };
@@ -568,14 +594,14 @@ function pintar(){
   g.innerHTML=productos.filter(p=>filtro=="Todos"||p.cat==filtro).map(p=>`
     <div class="card ${p.ok?"":"agotado"}">
       ${/^https?:|\.(jpe?g|png|webp)(\?|$)/i.test(p.foto)?`<img src="${esc(p.foto)}" alt="${esc(p.nombre)}" loading="lazy">`:`<div class="emo" aria-hidden="true">${esc(p.foto||"🍚")}</div>`}
-      <div class="b"><h3>${esc(p.nombre)}</h3><p>${esc(p.desc)}</p>
+      ${p.ok?"":`<span class="badge agot-b">✕ Agotado</span>`}<div class="b"><h3>${esc(p.nombre)}</h3><p>${esc(p.desc)}</p>
       <div class="price">$${esc(p.precio)}</div>${bsDe(n(p.precio))?`<div class="bs">≈ ${bsDe(n(p.precio))}</div>`:""}
       <button class="btn" data-add="${esc(p.nombre)}">${p.ok?"➕ Agregar":"Agotado"}</button></div>
     </div>`).join("");
   const cats=["Todos",...new Set(productos.map(p=>p.cat).filter(Boolean))];
   document.getElementById("chips").innerHTML=cats.map(c=>`<button class="chip ${c==filtro?"on":""}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
   document.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{filtro=b.dataset.c;pintar()});
-  document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{const k=b.dataset.add;carro[k]=(carro[k]||0)+1;pintarCarro();b.textContent="✓ Agregado ("+carro[k]+")";setTimeout(()=>b.textContent="➕ Agregar",1200)});
+  document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{const k=b.dataset.add;if(!(productos.find(p=>p.nombre==k)||{}).ok){aviso("Ese producto está agotado por ahora");return;}carro[k]=(carro[k]||0)+1;pintarCarro();b.textContent="✓ Agregado ("+carro[k]+")";setTimeout(()=>b.textContent="➕ Agregar",1200)});
 }
 
 let MENU=null;
@@ -589,7 +615,7 @@ API = (window.LC&&/^https:\/\/script\.google\.com\//.test(window.LC.API)) ? wind
    if(c.Horario) $("horario").textContent="🕗 "+c.Horario;
    if(c.WhatsApp){ const w=String(c.WhatsApp).replace(/\D/g,""); if(w) $("hero-wa").href="https://wa.me/"+w; }
    pintarTasa(); topLinks();
-   productos=r.productos.map(p=>({nombre:p.nombre,desc:p.desc||"",precio:p.precio||"",cat:p.cat||"",foto:p.foto||"",ok:p.ok}));
+   productos=r.productos.map(p=>({nombre:p.nombre,desc:p.desc||"",precio:p.precio||"",cat:p.cat||"",foto:p.foto||"",ok:p.ok&&!p.agotado,agot:!!p.agotado}));
    pintarCarro();
    document.getElementById("estado").remove();pintar();
    if(r.faqs&&r.faqs.length){ faqs=r.faqs; opciones(); }

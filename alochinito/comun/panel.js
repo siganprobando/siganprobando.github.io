@@ -1,4 +1,4 @@
-// Alo Chinito (demo) · basado en panel.js v19 de Sigan Probando.
+// Alo Chinito · panel común de las apps del personal (caja, cocina, motorizado, mesero). v3 · basado en panel.js v19.
 // Pantallas de caja, cocina, mesero y repartidor. Cada HTML define window.ROL antes de cargar este archivo.
 (function(){
 const LC = window.LC || {};
@@ -41,7 +41,8 @@ function linea(o){
 }
 
 // El menú guarda el delivery como "Dirección: … · nota". Se separa para que la dirección solo la vean caja y repartidor.
-function partir(n){ n=String(n||""); const m=n.match(/^Dirección:\s*(.*?)(?:\s·\s([\s\S]*))?$/); return m ? {dir:m[1], nota:m[2]||""} : {dir:"", nota:n}; }
+function partir(n){ n=String(n||""); const m=n.match(/^(?:Pago:\s*(.*?)\s·\s)?Dirección:\s*(.*?)(?:\s·\s([\s\S]*))?$/);
+  return m ? {dir:m[2], nota:[m[1]?"💳 "+m[1]:"", m[3]||""].filter(Boolean).join(" · ")} : {dir:"", nota:n}; }
 
 // Repartidor: su GPS para calcular la distancia hasta cada entrega antes de aceptarla.
 let YO=null, gpsMsg="";
@@ -88,7 +89,7 @@ function tarjeta(o){
   let extra = ROL=="repartidor" && !o.Mesa ? distancia(dir) : "";
   if(verDatos && o.Telefono) extra += `<div class="sub">📞 <a href="tel:${esc(o.Telefono)}">${esc(o.Telefono)}</a></div>`;
   if(verDatos && dir){
-    const g = dir.match(/^(-?\d+\.\d+),\s*(-?\d+\.\d+)\s*(?:\(Ref:\s*([\s\S]*)\))?$/);
+    const g = dir.match(/^(-?\d+\.\d+),\s*(-?\d+\.\d+)\s*(?:\((?:Ref:\s*)?([\s\S]*)\))?$/);
     const destino = g ? g[1]+","+g[2] : dir;
     const texto = g ? "Ubicación GPS del cliente"+(g[3]?" · Ref: "+esc(g[3]):"") : esc(dir);
     extra += `<div class="dir">📍 ${texto}${ROL=="repartidor"?`<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destino)}">🧭 Cómo llegar</a>`:""}</div>`;
@@ -115,7 +116,7 @@ let ABIERTA="", ULTIMOS=[], MESAS=[];
 function porMesa(ps){                       // caja: un cuadro por mesa; al tocarlo se abre y muestra sus pedidos
   ULTIMOS=ps; const g={}, orden=[];
   ps.forEach(o=>{ const k=o.Mesa=="Kiosco"?"🏪 Kiosco":o.Mesa?"Mesa "+o.Mesa:"🛵 Delivery"; if(!g[k]){g[k]=[];orden.push(k);} g[k].push(o); });
-  const cons={}; if(ROL=="caja") MESAS.forEach(m=>{ const k="Mesa "+m.mesa; cons[k]=m; if(!g[k]){g[k]=[];orden.push(k);} });
+  const cons={}; if(ROL=="caja"||ROL=="mesero") MESAS.forEach(m=>{ const k="Mesa "+m.mesa; cons[k]=m; if(!g[k]){g[k]=[];orden.push(k);} });
   orden.sort((a,b)=>(a.startsWith("🏪")?-1:a.startsWith("🛵")?1:0)-(b.startsWith("🏪")?-1:b.startsWith("🛵")?1:0)||a.localeCompare(b,"es",{numeric:true}));
   if(ABIERTA && !g[ABIERTA]) ABIERTA="";
   const fmt=n=>"$"+n.toFixed(2).replace(/\.00$/,"");
@@ -126,12 +127,12 @@ function porMesa(ps){                       // caja: un cuadro por mesa; al toca
       <span class="mc-nom">${esc(k)}</span>
       <span class="mc-est">${nuevos?`🔴 ${nuevos} ${ROL=="cocina"?"por preparar":"nuevo"+(nuevos>1?"s":"")}`:"✓ Al día"}</span>
       ${cons[k]?`<span class="mc-det">🧾 Consumo abierto: ${fmt(Number(cons[k].total))}</span>`:""}
-      <span class="mc-det">${l.length} ${ROL=="mesero"?(l.length>1?"avisos":"aviso"):(l.length>1?"pedidos":"pedido")}${ROL=="caja"?" · "+fmt(tot):""}</span></button>${cons[k]?(cons[k].pendientes>0?`<button class="mesa-cerrar mesa-bloq" disabled>🔒 ${cons[k].pendientes} ${cons[k].pendientes>1?"pedidos pendientes":"pedido pendiente"} · no se puede cerrar</button>`:`<button class="mesa-cerrar" data-pos="${esc(cons[k].mesa)}">🧾 Ticket y cobrar · ${fmt(Number(cons[k].total))}</button>`):""}</div>`;
+      ${l.length?`<span class="mc-det">${l.length} ${ROL=="mesero"?(l.length>1?"avisos":"aviso"):(l.length>1?"pedidos":"pedido")}${ROL=="caja"?" · "+fmt(tot):""}</span>`:""}</button>${cons[k]?(cons[k].pendientes>0?`<button class="mesa-cerrar mesa-bloq" disabled>🔒 ${cons[k].pendientes} ${cons[k].pendientes>1?"pedidos pendientes":"pedido pendiente"} · no se puede cerrar</button>`:(ROL=="caja"?`<button class="mesa-cerrar" data-pos="${esc(cons[k].mesa)}">🧾 Ticket y cobrar · ${fmt(Number(cons[k].total))}</button>`:`<button class="mesa-cerrar" data-cerrar="${esc(cons[k].mesa)}" data-total="${fmt(Number(cons[k].total))}">💵 Cobrar y cerrar · ${fmt(Number(cons[k].total))}</button>`)):""}</div>`;
   }).join("");
   const det = ABIERTA ? `<section class="mesa-detalle"><div class="md-top"><b>${esc(ABIERTA)}</b><button class="md-cerrar" data-mesa="${esc(ABIERTA)}">✕ Cerrar</button></div>
       ${cons[ABIERTA]?`<div class="card"><b>🧾 Consumo de la ${esc(ABIERTA)} (${cons[ABIERTA].n} ${cons[ABIERTA].n>1?"pedidos":"pedido"})</b>
         <div class="items">${esc(cons[ABIERTA].pedido).replace(/\n/g,"<br>")}</div><div class="tot">Total a cobrar: ${fmt(Number(cons[ABIERTA].total))}</div>
-        <div class="sub">Para cobrar, usa el botón «🧾 Ticket y cobrar» debajo del cuadro de la mesa.</div></div>`:""}
+        <div class="sub">Para cobrar, usa el botón ${ROL=="caja"?"«🧾 Ticket y cobrar»":"«💵 Cobrar y cerrar mesa»"} debajo del cuadro de la mesa.</div></div>`:""}
       <div style="display:grid;gap:10px">${g[ABIERTA].map(tarjeta).join("")}</div></section>` : `<p class="vacio" style="grid-column:1/-1;margin:4px 0">Toca un cuadro para ver sus pedidos.</p>`;
   return `<div class="mesas-grid">${cuadros}</div>${det}`;
 }
@@ -344,7 +345,7 @@ function resumenMotos(ms){
 }
 // Reporte de cierre: pedidos, ventas, motorizados y lo que falta comprar en cocina.
 function textoReporte(r){
-  const L=[`📊 *${r.negocio} · Cierre ${r.fecha}* (${r.hora})`,`Pedidos: ${r.pedidos} · Ventas: $${Number(r.ventas).toFixed(2)} · Entregados: ${r.entregados}`,"","🛵 *Motorizados*"];
+  const L=[`📊 *${r.negocio} · Cierre ${r.fecha}* (${r.hora})`,`Pedidos: ${r.pedidos} · Ventas: $${Number(r.ventas).toFixed(2)} · Entregados: ${r.entregados}`,...(r.enLocal?[`En el local: ${r.enLocal} pedidos · $${Number(r.ventasLocal).toFixed(2)}`]:[]),"","🛵 *Motorizados*"];
   if(!r.motorizados.length) L.push("Ninguno tomó pedidos.");
   r.motorizados.forEach(m=>{ L.push(`• ${m.nombre}: ${m.pedidos} pedido${m.pedidos==1?"":"s"} ($${Number(m.total).toFixed(2)})${m.enCamino?" · "+m.enCamino+" en camino":""}`); m.lista.forEach(x=>L.push(`   N.º ${x.num} · ${x.tomado} · $${x.total}${x.estado=="en camino"?" · EN CAMINO":""}`)); });
   if(r.sinMotorizado.length) L.push("", "⚠️ Sin motorizado: "+r.sinMotorizado.map(x=>"N.º "+x.num+" ("+x.estado+")").join(", "));
@@ -360,7 +361,7 @@ function verReporte(alCerrar){
     const motos=r.motorizados.map(m=>`<tr><td><b>${esc(m.nombre)}</b><br><small>${m.lista.map(x=>"N.º "+esc(x.num)+" "+esc(x.tomado)+(x.estado=="en camino"?" 🔴":"")).join(" · ")}</small></td><td class="r">${m.pedidos}</td><td class="r">${m.enCamino||"–"}</td><td class="r">$${Number(m.total).toFixed(2)}</td></tr>`).join("");
     const falt=r.faltantes.map(f=>`<tr><td>${esc(f.insumo)}</td><td class="r">${f.cantidad} ${esc(f.unidad)}</td><td class="r">${f.minimo}</td><td class="r falta">${f.falta} ${esc(f.unidad)}</td></tr>`).join("");
     v.innerHTML=`<div class="rep"><h3>📊 ${esc(r.negocio)} · Cierre del día</h3><small>${esc(r.fecha)} · ${esc(r.hora)}</small>
-      <h4>Resumen</h4><div><b>${r.pedidos}</b> pedidos · <b>$${Number(r.ventas).toFixed(2)}</b> en ventas · ${r.entregados} entregados${r.rechazados?` · ${r.rechazados} rechazados`:""}</div>
+      <h4>Resumen</h4><div><b>${r.pedidos}</b> pedidos · <b>$${Number(r.ventas).toFixed(2)}</b> en ventas · ${r.entregados} entregados${r.rechazados?` · ${r.rechazados} rechazados`:""}</div>${r.enLocal?`<div>🍽️ En el local: <b>${r.enLocal}</b> pedidos · $${Number(r.ventasLocal).toFixed(2)}${r.mesasAbiertas?` · <span class="falta">${r.mesasAbiertas} mesa(s) sin cerrar</span>`:""}</div>`:""}
       ${r.sinMotorizado.length?`<div class="falta">⚠️ Sin motorizado todavía: ${r.sinMotorizado.map(x=>"N.º "+esc(x.num)+" ("+esc(x.estado)+")").join(", ")}</div>`:""}
       <h4>🛵 Pedidos por motorizado</h4>${motos?`<table><tr><th>Motorizado</th><th class="r">Pedidos</th><th class="r">En camino</th><th class="r">Total</th></tr>${motos}</table>`:"<p>Ningún motorizado tomó pedidos.</p>"}
       <h4>🛒 Falta comprar (inventario)</h4>${falt?`<table><tr><th>Insumo</th><th class="r">Hay</th><th class="r">Mínimo</th><th class="r">Comprar</th></tr>${falt}</table>`:"<p>Todo está sobre el mínimo.</p>"}
@@ -382,7 +383,7 @@ function cargar(){
     vistos = new Set(claves);
     const escribiendo = document.activeElement && document.activeElement.tagName=="TEXTAREA";
     const motoHTML = ROL=="caja" ? resumenMotos(r.motorizados||[]) : "";
-    if(!escribiendo) $("lista").innerHTML = motoHTML + ((ps.length||(ROL=="caja"&&MESAS.length)) ? (ROL!="repartidor" ? porMesa(ps.reverse()) : ps.reverse().map(tarjeta).join("")) : `<p class="vacio">Sin pedidos por ahora. Esta pantalla se actualiza sola.</p>`);
+    if(!escribiendo) $("lista").innerHTML = motoHTML + ((ps.length||((ROL=="caja"||ROL=="mesero")&&MESAS.length)) ? (ROL!="repartidor" ? porMesa(ps.reverse()) : ps.reverse().map(tarjeta).join("")) : `<p class="vacio">Sin pedidos por ahora. Esta pantalla se actualiza sola.</p>`);
     if(ROL=="caja"){ const b=$("lista").querySelector("[data-reporte]"); if(b) b.onclick=()=>verReporte(); }
     $("lista").querySelectorAll("button[data-id]").forEach(b=>b.onclick=()=>cambiar(b));
     if(ROL!="repartidor") activarMesas();
@@ -393,9 +394,11 @@ function cargar(){
 function cambiar(b){
   b.disabled=true; b.textContent="Enviando…";
   const m=document.getElementById("msg-"+b.dataset.id);
-  api({accion:"cambiar",rol:ROL,pin:PIN,id:b.dataset.id,nuevo:b.dataset.n,mesero:MESERO,msg:m?m.value.trim():""}).then(r=>{ if(!r.ok) alert(r.error); cargar(); }).catch(()=>{alert("Sin conexión");cargar()});
+  api({accion:"cambiar",rol:ROL,pin:PIN,id:b.dataset.id,nuevo:b.dataset.n,mesero:MESERO,msg:m?m.value.trim():""}).then(r=>{ if(!r.ok) alert(r.error); else if(r.aviso) toast("📦 "+r.aviso); cargar(); }).catch(()=>{alert("Sin conexión");cargar()});
 }
 
+function toast(t){ let d=document.getElementById("toast"); if(!d){ d=document.createElement("div"); d.id="toast"; document.body.appendChild(d); }
+  d.textContent=t; d.className="on"; clearTimeout(d._t); d._t=setTimeout(()=>d.className="",6000); }
 function pedirPin(msg){
   $("login").style.display="flex"; $("login-msg").textContent=msg||"";
   $("mesero-nombre").style.display = CON_NOMBRE ? "block" : "none";
@@ -426,7 +429,7 @@ if($("cerrar-caja-top")) $("cerrar-caja-top").onclick=()=>cerrarCaja(PIN);
 
 $("activar").onclick=()=>{ $("activar").closest(".capa").style.display="none"; sonar(); iniciarGPS(); if(!PIN) pedirPin(); else cargar(); };
 
-document.title = NOMBRES[ROL]+" · Pedidos";
+document.title = NOMBRES[ROL]+" · Alo Chinito";
 $("rol").textContent = NOMBRES[ROL] + (CON_NOMBRE&&MESERO?" · "+MESERO:"");
 API = LC.API || "";
 if(!/^https:\/\/script\.google\.com\//.test(API)){ $("estado").textContent="⚠️ Falta la URL del sistema en config.js."; }
