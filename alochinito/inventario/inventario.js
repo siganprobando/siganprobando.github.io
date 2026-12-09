@@ -70,7 +70,8 @@ function pintarProd(){
   $("l-prod").querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>editar(b.dataset.e));
 }
 function usosMenu(){ const u={}; Object.keys(D.recetas||{}).forEach(p=>(D.recetas[p]||[]).forEach(x=>{const k=x.insumo.toLowerCase();(u[k]=u[k]||[]).push(p);})); return u; }
-function modoDe(items){ if(!items||!items.length) return "nada"; return items.length==1&&Number(items[0].cantidad)==1?"propio":"receta"; }
+function modoDe(items){ if(!items||!items.length) return "nada"; const x=items[0], i=(D.insumos||[]).find(z=>z.insumo.toLowerCase()==String(x.insumo).toLowerCase());
+  return items.length==1&&Number(x.cantidad)==1&&!(i&&UB(i.unidad))&&!(x.uu&&UB(x.uu))?"propio":"receta"; }
 // Platos del menú con su estado: pausado (marcado agotado a mano), agotado por insumos o disponible.
 function platos(){
   const R=D.recetas||{}, inv={}; (D.insumos||[]).forEach(i=>inv[i.insumo.toLowerCase()]=i);
@@ -94,15 +95,19 @@ function pintarRec(){
   $("l-rec").innerHTML=L.map(p=>{ const modo=modoDe(p.items);
     const desc= modo=="nada"?`Sin receta: no descuenta inventario.`:
       modo=="propio"?`<span class="badge ok">Stock propio</span> <b>${esc(p.items[0].insumo)}</b> · 1 por unidad`:
-      `<span class="badge bajo">Receta</span> `+p.items.map(x=>{const i=inv[x.insumo.toLowerCase()];return `<b>${fmt(x.cantidad)} ${esc(i?i.unidad:"")}</b> ${esc(x.insumo)}`;}).join(" · ");
+      `<span class="badge bajo">Receta</span> `+p.items.map(x=>{const i=inv[x.insumo.toLowerCase()], sc=!i||i.costo===""||i.costo==null;
+        return `<b>${esc(cantEscrita(x,i))}</b> ${esc(x.insumo)}${sc?` <span class="sc">⚠ sin costo</span>`:""}`;}).join(" · ");
     const foto=p.foto?(/^https?:/.test(p.foto)?p.foto:"../"+p.foto):"";
     return `<article class="card plato-c ${p.est}"><div class="pl-top">${foto?`<img src="${esc(foto)}" alt="" loading="lazy">`:""}<div><h3>${esc(p.nombre)}</h3>
       <div class="p-meta"><span class="badge info">${esc(p.cat||"Menú")}</span>${ET[p.est]}</div></div>
       ${p.alcanza!=null&&p.est!="pausado"?`<div class="pl-al"><b>${p.alcanza}</b><span>alcanza</span></div>`:""}</div>
-      <div class="rec-l">${desc}${p.faltan.length?`<br>⚠️ Falta: <b>${p.faltan.map(esc).join(", ")}</b>`:""}${p.items.length?`<br>💲 Costo insumos: <b>${esc(textoCosto(costoPlato(p.items)))}</b> · Precio: <b>${esc(precioTxt(p.precio))}</b>`:""}</div>
+      <div class="rec-l">${desc}${p.faltan.length?`<br>⚠️ Falta: <b>${p.faltan.map(esc).join(", ")}</b>`:""}</div>${cajaCosto(p)}
       <div class="pl-bts">${p.disponible===false?`<button class="b3d verde" data-d="SI" data-p="${esc(p.nombre)}">✓ Marcar disponible</button>`:`<button class="b3d rojo" data-d="NO" data-p="${esc(p.nombre)}">✕ Marcar agotado</button>`}
       <button class="b3d vino" data-r="${esc(p.nombre)}">🍱 Receta</button></div></article>`;}).join("")||`<div class="vacio vidrio">No hay platos con ese filtro.</div>`;
   $("l-rec").querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{ const p=P.find(x=>x.nombre==b.dataset.r); receta(b.dataset.r,p?p.items:[]); });
+  $("l-rec").querySelectorAll("[data-pr]").forEach(b=>b.onclick=()=>precio(b.dataset.pr));
+  $("l-rec").querySelectorAll("[data-tasa]").forEach(b=>b.onclick=()=>tasaModal());
+  pintarTasaBar();
   $("l-rec").querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{ b.disabled=true; b.textContent="Guardando…";
     api({accion:"plato",producto:b.dataset.p,disponible:b.dataset.d}).then(r=>{ if(!r.ok){toast("⚠️ "+r.error);b.disabled=false;return;}
       const p=(D.productos||[]).find(x=>x.nombre==b.dataset.p); if(p) p.disponible=b.dataset.d=="SI"; toast(b.dataset.d=="SI"?"✅ Disponible en el menú":"✕ Agotado en el menú"); pintar(); })
@@ -208,7 +213,7 @@ function tarjetaTurno(t){
     ${lin}<a class="b3d verde" style="display:block;text-align:center;margin-top:10px;padding:10px;font-size:.9rem" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(wa)}">🟢 Enviar resumen por WhatsApp</a></article>`;
 }
 function pintarCostos(){
-  const tasa=parseFloat(String(D.tasa||"").replace(/\./g,"").replace(",","."))||0;
+  const tasa=tasaActiva().v;
   const P=platos().filter(p=>p.items.length), nombres=new Set((D.productos||[]).map(p=>p.nombre.toLowerCase()));
   const fuera=Object.keys(D.recetas||{}).filter(k=>!nombres.has(k.toLowerCase())).map(k=>({nombre:k,items:D.recetas[k],precio:"",fuera:true}));
   const sinRec=(D.productos||[]).filter(p=>!platos().find(x=>x.nombre==p.nombre&&x.items.length));
@@ -218,7 +223,7 @@ function pintarCostos(){
       <div class="cp-n"><div class="bs"><small>Costo insumos</small><b>${esc(textoCosto(c))}</b></div><div class="usd"><small>Precio de venta</small><b>${esc(precioTxt(p.precio))}</b></div></div>
       ${margen!=null?`<div class="tu-f2" style="font-size:.85rem">Con tasa ${esc(din(tasa))} Bs/$: costo ${esc(usd(bs/tasa))} · margen <b style="color:${margen>=0?"#86efac":"#ff8a80"}">${esc(usd(margen))}</b> (${Math.round(margen/pr*100)}%)</div>`:""}
       <div class="cp-l">${c.l.map(z=>`<b>${esc(cantU(z.x.cantidad,z.i?z.i.unidad:""))}</b> ${esc(z.x.insumo)} = ${z.c==null?`<span style="color:#ffd76a">sin costo</span>`:esc(mon(z.c,z.m))}`).join("<br>")}</div></article>`; };
-  $("l-tur").innerHTML=`<div class="nota-v vidrio">Costo real de los insumos de <b>1 unidad</b> de cada plato = receta × <b>costo promedio</b> de cada insumo (sale de las compras escaneadas). El costo está en la moneda del ticket (Bs) y el precio del menú en $: ${tasa?`se usa la tasa <b>${esc(din(tasa))} Bs/$</b> de Config para el margen.`:`<b>no se calcula margen</b> porque no hay tasa en la hoja (Config → Tasa).`}</div>`+
+  $("l-tur").innerHTML=`<div class="nota-v vidrio">Costo real de los insumos de <b>1 unidad</b> de cada plato = receta × <b>costo promedio</b> de cada insumo (sale de las compras escaneadas). El costo está en la moneda del ticket (Bs) y el precio del menú en $: ${tasa?`se usa la tasa <b>${esc(din(tasa))} Bs/$</b> (${esc(tasaActiva().de)}) para el margen.`:`<b>no se calcula margen</b> porque no hay tasa. Escríbela en 🍱 Platos → 💱 Tasa.`}</div>`+
     `<div class="lista">${P.map(card).join("")}${fuera.map(card).join("")}</div>`+
     (sinRec.length?`<div class="nota-v vidrio" style="margin-top:10px">Sin receta (no se puede costear): ${sinRec.map(p=>esc(p.nombre)).join(", ")}. Agrégala en 🍱 Platos → Receta.</div>`:"");
 }
@@ -269,36 +274,141 @@ function editar(nombre){
       if(!r.ok){err.textContent=r.error;b.disabled=false;b.textContent="Guardar";return;} m.remove(); toast("✅ Guardado"); cargar(); }).catch(()=>{err.textContent="Sin conexión";b.disabled=false;b.textContent="Guardar";});
   };
 }
+/* ---------- recetas con g/kg/ml/L, costo en vivo, precio y tasa (v6) ---------- */
+// "120" · "0,5" · "1.000" (mil) · "2.5" → número
+const nq=v=>numVE(v);
+const numIn=n=>String(Math.round((Number(n)||0)*10000)/10000).replace(".",","); // para poner en un campo
+// Unidades que se pueden escribir para un insumo: kg/g → g y kg · L/ml → ml y L · otro → su propia unidad
+function unidadesDe(i){ const u=i&&UB(i.unidad); if(!u) return [i?(i.unidad||"unidad"):"unidad"]; return u.b=="g"?["g","kg"]:["ml","L"]; }
+// Cantidad escrita (uq en uu) → unidad del insumo (lo que se descuenta)
+function aInsumo(q,uu,i){ const a=UB(uu), b=i&&UB(i.unidad); if(a&&b&&a.b==b.b) return q*a.f/b.f; return q; }
+function cantEscrita(x,i){ if(x.uu) return fmt(x.uq)+" "+x.uu; const u=i&&UB(i.unidad); if(u&&u.f>1&&Number(x.cantidad)<1) return fmt(x.cantidad*u.f)+" "+u.b; return fmt(x.cantidad)+" "+(i?i.unidad:""); }
+function tasaNum(t){ t=String(t==null?"":t).trim(); if(!t) return 0; const n=t.indexOf(",")>=0?parseFloat(t.replace(/\./g,"").replace(",",".")):parseFloat(t); return n>0?n:0; }
+// Tasa para el margen: «Tasa» de Config (la misma que usa el menú) o «Tasa costos» escrita aquí. Nunca se inventa.
+function tasaActiva(){ const a=tasaNum(D.tasa); if(a) return {v:a,de:"tasa del negocio en Config, la misma del menú",fija:true}; const b=tasaNum(D.tasaCostos); return b?{v:b,de:"tasa para costos de Inventario"}:{v:0}; }
+const pct=(m,pr)=>pr>0?Math.round(m/pr*100)+"%":"";
+// Margen = precio $ − costo Bs ÷ tasa. Si hay insumos sin costo se muestra igual, avisando que no los cuenta.
+function margenTxt(c,pr){ const t=tasaActiva().v, bs=c.tot.Bs; if(!t||bs==null||!(pr>0)||Object.keys(c.tot).some(k=>k!="Bs")) return null;
+  const m=pr-bs/t; return {m,costoUsd:bs/t,html:`Costo ≈ <b>${esc(usd(bs/t))}</b> · Margen <b class="${m>=0?"mg-ok":"mg-no"}">${esc(usd(m))} (${pct(m,pr)})</b>`+
+    (c.sin.length?` <span class="sc">sin contar ${c.sin.length} insumo${c.sin.length>1?"s":""} sin costo</span>`:"")}; }
+function cajaCosto(p){
+  const c=costoPlato(p.items), pr=nq(p.precio), mg=p.items.length?margenTxt(c,pr):null, t=tasaActiva().v;
+  const costo=!p.items.length?`<b class="gris">—</b><em>sin receta</em>`:`<b>${esc(Object.keys(c.tot).length?porMoneda(c.tot):"sin costo")}</b>${c.sin.length?`<em class="sc">⚠ ${c.sin.length} insumo${c.sin.length>1?"s":""} sin costo</em>`:"<em>por 1 unidad</em>"}`;
+  return `<div class="cp-n pl-cp"><div class="bs"><small>Costo insumos</small>${costo}</div>
+    <button class="usd" data-pr="${esc(p.nombre)}"><small>Precio venta ✏️</small><b>${esc(precioTxt(p.precio))}</b><em>en el menú</em></button></div>
+    ${p.items.length?(mg?`<div class="pl-mg">${mg.html}</div>`:!t?`<div class="pl-mg">Sin tasa no hay margen · <button class="lnk" data-tasa>💱 escribir tasa</button></div>`:""):""}`;
+}
+function pintarTasaBar(){ const t=tasaActiva(), b=$("tasa-bar"); if(!b) return;
+  b.innerHTML=t.v?`💱 Tasa para margen: <b>Bs ${esc(din(t.v))}</b> por $ <small>· ${esc(t.de)}</small>${t.fija?"":` <button class="lnk" data-tasa>✏️ cambiar</button>`}`:
+    `💱 Sin tasa: el costo está en Bs y el precio en $. <button class="lnk" data-tasa>Escribir tasa para ver el margen</button>`;
+  b.querySelectorAll("[data-tasa]").forEach(x=>x.onclick=()=>tasaModal()); }
+function tasaModal(){
+  const t=tasaActiva();
+  if(t.fija){ toast("La tasa del negocio está en la hoja (Config → Tasa) y también la usa el menú."); return; }
+  const m=modal(`<h3>💱 Tasa para ver márgenes</h3><p>Bolívares por 1 $. Solo se usa aquí en Inventario para comparar el costo (Bs) con el precio del menú ($). <b>No cambia el menú de clientes.</b></p>
+    <label>Bs por 1 $</label><div class="mon"><b class="sim">Bs</b><input id="tx-v" type="text" inputmode="decimal" autocomplete="off" value="${D.tasaCostos?esc(numIn(D.tasaCostos)):""}" placeholder="Ej: 245,50"></div>
+    <button class="b3d vino" id="tx-bcv" style="width:100%;margin-top:8px;display:none"></button>
+    <div class="aviso-m" id="tx-err"></div>
+    <div class="acc">${D.tasaCostos?`<button class="b3d rojo" id="tx-del">Quitar tasa</button>`:`<button class="b3d vino" data-x>Cancelar</button>`}<button class="b3d verde" id="tx-ok">Guardar</button></div>`);
+  const inp=m.querySelector("#tx-v"), bcv=m.querySelector("#tx-bcv");
+  fetch("https://ve.dolarapi.com/v1/dolares/oficial").then(r=>r.json()).then(d=>{ if(d&&d.promedio>0){ bcv.style.display=""; bcv.textContent="Usar tasa BCV de hoy: Bs "+din(d.promedio); bcv.onclick=()=>{ inp.value=numIn(d.promedio); }; } }).catch(()=>{});
+  const guardar=v=>{ const b=m.querySelector("#tx-ok"); b.disabled=true; b.textContent="Guardando…";
+    api({accion:"tasa",tasa:v}).then(r=>{ if(!r.ok){ m.querySelector("#tx-err").textContent=r.error; b.disabled=false; b.textContent="Guardar"; return; }
+      D.tasaCostos=r.tasaCostos; m.remove(); toast(v?"✅ Tasa guardada":"Tasa quitada"); pintar(); }).catch(()=>{ m.querySelector("#tx-err").textContent="Sin conexión"; b.disabled=false; b.textContent="Guardar"; }); };
+  m.querySelector("#tx-ok").onclick=()=>{ const n=nq(inp.value); if(!(n>0)){ m.querySelector("#tx-err").textContent="Escribe cuántos Bs vale 1 $"; return; } guardar(String(n)); };
+  const d=m.querySelector("#tx-del"); if(d) d.onclick=()=>guardar("");
+  setTimeout(()=>inp.focus(),50);
+}
+function precio(nombre){
+  const p=platos().find(x=>x.nombre==nombre); if(!p) return;
+  const c=costoPlato(p.items);
+  const m=modal(`<h3>💲 Precio de venta · ${esc(p.nombre)}</h3><p>Es el precio que ve el cliente en el menú (en $). Se actualiza solo en el menú al guardar.</p>
+    <div class="cp-n"><div class="bs"><small>Costo insumos</small><b>${esc(p.items.length?(Object.keys(c.tot).length?porMoneda(c.tot):"sin costo"):"sin receta")}</b></div><div class="usd"><small>Precio actual</small><b>${esc(precioTxt(p.precio))}</b></div></div>
+    <label>Nuevo precio ($)</label><div class="mon"><b class="sim">$</b><input id="pr-v" type="text" inputmode="decimal" autocomplete="off" value="${esc(String(p.precio||"").replace(".",","))}"></div>
+    <div class="prev" id="pr-mg"></div><div class="aviso-m" id="pr-err"></div>
+    <div class="acc"><button class="b3d vino" data-x>Cancelar</button><button class="b3d verde" id="pr-ok">Guardar precio</button></div>`);
+  const inp=m.querySelector("#pr-v"), mgD=m.querySelector("#pr-mg");
+  const vivo=()=>{ const v=nq(inp.value), mg=p.items.length?margenTxt(c,v):null;
+    mgD.innerHTML=mg?mg.html:(!p.items.length?"Sin receta: no se puede calcular el costo.":!tasaActiva().v?`Costo <b>${esc(textoCosto(c))}</b> · precio <b>${v>0?esc(usd(v)):"—"}</b> (sin tasa no hay margen)`:"El costo no está en Bs: no se calcula margen."); };
+  inp.oninput=vivo; vivo(); setTimeout(()=>{inp.focus();inp.select();},50);
+  m.querySelector("#pr-ok").onclick=()=>{ const v=nq(inp.value), err=m.querySelector("#pr-err");
+    if(!(v>0)){ err.textContent="Escribe un precio mayor que 0"; return; }
+    const b=m.querySelector("#pr-ok"); b.disabled=true; b.textContent="Guardando…";
+    guardarPrecio(p.nombre,v).then(ok=>{ if(ok){ m.remove(); pintar(); } else { b.disabled=false; b.textContent="Guardar precio"; err.textContent="No se guardó. Revisa la conexión."; } }); };
+}
+function guardarPrecio(nombre,v){
+  return api({accion:"precio",producto:nombre,precio:v.toFixed(2)}).then(r=>{ if(!r.ok){ toast("⚠️ "+r.error); return false; }
+    const p=(D.productos||[]).find(x=>x.nombre==nombre); if(p) p.precio=r.precio; toast("✅ Precio en el menú: $"+r.precio.replace(".",",")); return true; }).catch(()=>false);
+}
 function receta(prod,items){
-  let modo=modoDe(items), filas=(items||[]).map(x=>({insumo:x.insumo,cantidad:x.cantidad}));
-  const opts=sel=>`<option value="">Elige…</option>`+(D.insumos||[]).map(i=>`<option ${i.insumo==sel?"selected":""} value="${esc(i.insumo)}">${esc(i.insumo)} (${esc(i.unidad)})</option>`).join("");
-  const m=modal(`<h3>🍱 ${esc(prod)}</h3><p>¿Qué descuenta del inventario cada vez que la caja aprueba 1 unidad?</p>
+  const inv={}; (D.insumos||[]).forEach(i=>inv[i.insumo.toLowerCase()]=i);
+  const I=x=>inv[String(x||"").toLowerCase()];
+  const pl=(D.productos||[]).find(x=>x.nombre==prod)||{}, precio0=String(pl.precio||"");
+  let modo=modoDe(items);
+  // Filas en lo que escribe el encargado (uq + uu). Recetas viejas (sin unidad escrita) se muestran en g/ml si el insumo es kg/L.
+  let filas=(items||[]).map(x=>{ const i=I(x.insumo); if(x.uu) return {insumo:x.insumo,uq:numIn(x.uq),uu:x.uu};
+    const u=i&&UB(i.unidad); if(u) return {insumo:x.insumo,uq:numIn(x.cantidad*u.f),uu:u.b};
+    return {insumo:x.insumo,uq:numIn(x.cantidad),uu:i?i.unidad:""}; });
+  const opts=sel=>`<option value="">Elige el insumo…</option>`+(D.insumos||[]).slice().sort((a,b)=>a.insumo.localeCompare(b.insumo,"es")).map(i=>`<option ${i.insumo==sel?"selected":""} value="${esc(i.insumo)}">${esc(i.insumo)} (${esc(i.unidad)})${i.costo===""||i.costo==null?" · sin costo":""}</option>`).join("");
+  const m=modal(`<h3>🍱 ${esc(prod)}</h3><p>¿Qué descuenta del inventario cada vez que la caja aprueba <b>1 unidad</b>?</p>
     <div class="modo"><button class="b3d vino" data-mo="nada">Nada</button><button class="b3d vino" data-mo="propio">Stock propio</button><button class="b3d vino" data-mo="receta">Receta</button></div>
-    <div id="r-cuerpo"></div><div class="aviso-m" id="r-err"></div>
-    <div class="acc"><button class="b3d vino" data-x>Cancelar</button><button class="b3d verde" id="r-ok">Guardar</button></div>`);
+    <div id="r-cuerpo"></div>
+    <div class="r-pr"><label for="r-precio">Precio de venta en el menú ($)</label><div class="mon"><b class="sim">$</b><input id="r-precio" type="text" inputmode="decimal" autocomplete="off" value="${esc(precio0.replace(".",","))}"></div></div>
+    <div class="fija"><div class="r-tot" id="r-tot"></div>
+      <div class="aviso-m" id="r-err"></div>
+      <div class="acc" style="margin-top:6px"><button class="b3d vino" data-x>Cancelar</button><button class="b3d verde" id="r-ok">Guardar</button></div></div>`);
+  m.onclick=null; m.querySelector(".hoja").classList.add("ancha","rec-h");
+  const linea=f=>{ const i=I(f.insumo), q=nq(f.uq);
+    if(!f.insumo) return `<span class="gris">Elige un insumo</span>`;
+    if(!(q>0)) return `<span class="gris">Escribe la cantidad</span>`;
+    const qi=aInsumo(q,f.uu,i), conv=(f.uu&&i&&f.uu!=i.unidad)?`= ${esc(fmt(Math.round(qi*1e6)/1e6))} ${esc(i.unidad)} · `:"";
+    if(!i||i.costo===""||i.costo==null) return conv+`<span class="sc">⚠ sin costo (no tiene compras)</span>`;
+    return conv+`<b>${esc(mon(qi*Number(i.costo),i.moneda||"Bs"))}</b> <span class="gris">(${esc(mon(i.costo,i.moneda||"Bs"))}/${esc(i.unidad)})</span>`; };
+  const itemsAhora=()=>modo=="nada"?[]:modo=="propio"?filas.slice(0,1).filter(f=>f.insumo).map(f=>({insumo:f.insumo,cantidad:1})):
+    filas.filter(f=>f.insumo&&nq(f.uq)>0).map(f=>({insumo:f.insumo,cantidad:aInsumo(nq(f.uq),f.uu,I(f.insumo)),uq:nq(f.uq),uu:f.uu}));
+  function total(){
+    const it=itemsAhora(), c=costoPlato(it), pr=nq(m.querySelector("#r-precio").value), mg=it.length?margenTxt(c,pr):null, t=tasaActiva().v;
+    m.querySelector("#r-tot").innerHTML=!it.length?`<div class="rt-n"><span>Costo del plato</span><b class="gris">—</b></div>`:
+      `<div class="rt-n"><span>Costo del plato</span><b>${esc(Object.keys(c.tot).length?porMoneda(c.tot):"sin costo")}</b></div>`+
+      (c.sin.length?`<div class="sc" style="font-size:.8rem">⚠ Sin costo: ${c.sin.map(esc).join(", ")}</div>`:"")+
+      (mg?`<div class="rt-m">${mg.html}</div>`:!t?`<div class="rt-m gris">Precio ${pr>0?esc(usd(pr)):"—"} en $ · sin tasa no se calcula margen</div>`:"");
+  }
   function dibujar(){
     m.querySelectorAll("[data-mo]").forEach(b=>{ b.className="b3d "+(b.dataset.mo==modo?"":"vino"); });
     const c=m.querySelector("#r-cuerpo");
-    if(modo=="nada"){ c.innerHTML=`<p>Este producto no descuenta nada.</p>`; return; }
-    if(modo=="propio"){ c.innerHTML=`<label>Producto en inventario</label><select id="r-p">${opts(filas[0]&&filas[0].insumo)}</select><p style="margin-top:6px">Se descuenta 1 por cada unidad vendida.</p>`;
-      m.querySelector("#r-p").onchange=e=>{ filas=[{insumo:e.target.value,cantidad:1}]; }; return; }
-    if(!filas.length) filas=[{insumo:"",cantidad:""}];
-    c.innerHTML=`<label>Insumos por 1 unidad</label>`+filas.map((f,k)=>`<div class="r-fila"><select data-k="${k}">${opts(f.insumo)}</select><input data-q="${k}" type="number" inputmode="decimal" min="0" step="any" placeholder="Cant." value="${f.cantidad}"><button data-del="${k}">🗑</button></div>`).join("")+
-      `<button class="b3d vino" id="r-mas" style="width:100%;margin-top:4px">＋ Agregar insumo</button>`;
-    c.querySelectorAll("[data-k]").forEach(s=>s.onchange=()=>filas[s.dataset.k].insumo=s.value);
-    c.querySelectorAll("[data-q]").forEach(s=>s.oninput=()=>filas[s.dataset.q].cantidad=s.value);
+    if(modo=="nada"){ c.innerHTML=`<p>Este producto no descuenta nada.</p>`; total(); return; }
+    if(modo=="propio"){ c.innerHTML=`<label>Producto en inventario</label><select id="r-p">${opts(filas[0]&&filas[0].insumo)}</select><p style="margin-top:6px">Se descuenta 1 por cada unidad vendida (refrescos, galletas…).</p>`;
+      m.querySelector("#r-p").onchange=e=>{ const i=I(e.target.value); filas=[{insumo:e.target.value,uq:"1",uu:i?i.unidad:""}]; total(); }; total(); return; }
+    if(!filas.length) filas=[{insumo:"",uq:"",uu:"g"}];
+    c.innerHTML=`<label>Insumos para 1 unidad</label>`+filas.map((f,k)=>{ const i=I(f.insumo), us=unidadesDe(i);
+      if(us.indexOf(f.uu)<0) f.uu=us[0];
+      return `<div class="rf"><div class="rf-1"><span class="rf-n">${k+1}</span><select data-k="${k}">${opts(f.insumo)}</select><button class="rf-del" data-del="${k}" aria-label="Quitar">🗑</button></div>
+      <div class="rf-2"><input data-q="${k}" type="text" inputmode="decimal" autocomplete="off" placeholder="Cantidad" value="${esc(f.uq)}">
+      <div class="seg">${us.map(u=>`<button data-u="${k}" data-uu="${esc(u)}" class="${u==f.uu?"on":""}">${esc(u)}</button>`).join("")}</div></div>
+      <div class="rf-3" id="rl-${k}">${linea(f)}</div></div>`; }).join("")+
+      `<button class="b3d vino r-mas" id="r-mas">＋ Agregar insumo</button>`;
+    c.querySelectorAll("[data-k]").forEach(s=>s.onchange=()=>{ const f=filas[s.dataset.k]; f.insumo=s.value; f.uu=unidadesDe(I(f.insumo))[0]; dibujar(); });
+    c.querySelectorAll("[data-q]").forEach(s=>s.oninput=()=>{ const k=s.dataset.q; filas[k].uq=s.value; m.querySelector("#rl-"+k).innerHTML=linea(filas[k]); total(); });
+    c.querySelectorAll("[data-u]").forEach(s=>s.onclick=()=>{ filas[s.dataset.u].uu=s.dataset.uu; dibujar(); });
     c.querySelectorAll("[data-del]").forEach(s=>s.onclick=()=>{ filas.splice(s.dataset.del,1); dibujar(); });
-    m.querySelector("#r-mas").onclick=()=>{ filas.push({insumo:"",cantidad:""}); dibujar(); };
+    m.querySelector("#r-mas").onclick=()=>{ filas.push({insumo:"",uq:"",uu:"g"}); dibujar(); const s=c.querySelectorAll("select"); s[s.length-1].focus(); };
+    total();
   }
-  m.querySelectorAll("[data-mo]").forEach(b=>b.onclick=()=>{ if(b.dataset.mo!=modo){ modo=b.dataset.mo; if(modo=="propio") filas=filas.slice(0,1).map(f=>({insumo:f.insumo,cantidad:1})); } dibujar(); });
+  m.querySelectorAll("[data-mo]").forEach(b=>b.onclick=()=>{ if(b.dataset.mo!=modo){ modo=b.dataset.mo; if(modo=="propio") filas=filas.slice(0,1).map(f=>({insumo:f.insumo,uq:"1",uu:(I(f.insumo)||{}).unidad||""})); } dibujar(); });
+  m.querySelector("#r-precio").oninput=total;
   dibujar();
   m.querySelector("#r-ok").onclick=()=>{
-    const err=m.querySelector("#r-err");
-    const it=modo=="nada"?[]:filas.filter(f=>f.insumo).map(f=>({insumo:f.insumo,cantidad:modo=="propio"?1:Number(String(f.cantidad).replace(",","."))||0}));
+    const err=m.querySelector("#r-err"); err.textContent="";
+    if(modo=="receta"){ const mal=filas.find(f=>f.insumo&&!(nq(f.uq)>0)); if(mal){ err.textContent="Falta la cantidad de «"+mal.insumo+"»"; return; }
+      const sinI=filas.find(f=>!f.insumo&&String(f.uq).trim()); if(sinI){ err.textContent="Elige el insumo de la fila con "+sinI.uq+" "+sinI.uu; return; } }
+    const it=itemsAhora();
     if(modo!="nada"&&!it.length){err.textContent="Elige al menos un insumo";return;}
-    if(it.some(x=>!(x.cantidad>0))){err.textContent="Cada insumo necesita una cantidad mayor que 0";return;}
+    const pr=m.querySelector("#r-precio").value.trim(), prN=nq(pr), cambiaPr=pr!==""&&prN>0&&Math.abs(prN-nq(precio0))>0.0001;
+    if(pr!==""&&!(prN>0)){ err.textContent="Revisa el precio de venta"; return; }
     const b=m.querySelector("#r-ok"); b.disabled=true; b.textContent="Guardando…";
-    api({accion:"receta",producto:prod,items:JSON.stringify(it)}).then(r=>{ if(!r.ok){err.textContent=r.error;b.disabled=false;b.textContent="Guardar";return;} m.remove(); toast("✅ Receta guardada"); cargar(); })
+    const send=it.map(x=>x.uu&&modo=="receta"?{insumo:x.insumo,uq:x.uq,uu:x.uu}:{insumo:x.insumo,cantidad:x.cantidad});
+    api({accion:"receta",producto:prod,items:JSON.stringify(send)}).then(r=>{ if(!r.ok){err.textContent=r.error;b.disabled=false;b.textContent="Guardar";return;}
+      return (cambiaPr?guardarPrecio(prod,prN):Promise.resolve(true)).then(()=>{ m.remove(); toast("✅ Receta guardada"+(cambiaPr?" y precio actualizado":"")); cargar(); }); })
       .catch(()=>{err.textContent="Sin conexión";b.disabled=false;b.textContent="Guardar";});
   };
 }
