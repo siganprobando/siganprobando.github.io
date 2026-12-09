@@ -11,6 +11,7 @@ const mon=(n,m)=>(m||"Bs")+" "+din(n);
 // Suma por moneda {Bs:..., $:...} → "Bs 1.234,56 · $ 10,00"
 const porMoneda=o=>Object.keys(o).filter(k=>o[k]).map(k=>mon(o[k],k)).join(" · ")||mon(0,"Bs");
 let PIN=localStorage.getItem("pin_encargado")||"", NOMBRE=localStorage.getItem("encargado_nombre")||"";
+let TUR=null, TURV="cierres";
 let D={insumos:[],recetas:{},productos:[],movimientos:[],alias:{}}, TAB="prod", CAT="Todas", FILTRO="todos", MOVT="todos", Q="", Q2="", CATP="Todos", FILP="todos";
 const api=q=>fetch(API+"?"+new URLSearchParams(Object.assign({app:LC.APP||"lochinito",rol:"encargado",pin:PIN,mesero:NOMBRE},q))).then(r=>r.json());
 // POST (fotos y compras). Texto plano para que el navegador no pida permiso CORS previo.
@@ -24,6 +25,7 @@ function cargar(){
   return api({accion:"inventario",todo:1,n:300}).then(r=>{
     if(!r.ok){ if(r.error=="PIN"){ PIN="";localStorage.removeItem("pin_encargado");login("PIN incorrecto"); } else $("estado").textContent="⚠️ "+r.error; return; }
     D=r; $("estado").textContent="👤 "+NOMBRE+" · 🟢 actualizado "+new Date().toLocaleTimeString("es-VE",{hour:"2-digit",minute:"2-digit"}); pintar();
+    return cargarTurnos();
   }).catch(()=>{$("estado").textContent="🔴 Sin conexión";});
 }
 const estado=i=>i.cantidad<=0?"agotado":i.cantidad<i.minimo?"bajo":"ok";
@@ -39,9 +41,9 @@ function pintar(){
     $("k-val").textContent=porMoneda(val); }
   const nf=I.filter(i=>i.falta>0).length; $("t-cmp").style.display=nf?"inline-block":"none"; $("t-cmp").textContent=nf;
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t==TAB));
-  ["prod","rec","mov","cmp"].forEach(t=>$("v-"+t).style.display=t==TAB?"block":"none");
+  ["prod","rec","mov","cmp","tur"].forEach(t=>$("v-"+t).style.display=t==TAB?"block":"none");
   $("nuevo").style.display=TAB=="prod"?"":"none";
-  if(TAB=="prod") pintarProd(); if(TAB=="rec") pintarRec(); if(TAB=="mov") pintarMov(); if(TAB=="cmp") pintarCmp();
+  if(TAB=="prod") pintarProd(); if(TAB=="rec") pintarRec(); if(TAB=="mov") pintarMov(); if(TAB=="cmp") pintarCmp(); if(TAB=="tur") pintarTur();
 }
 function pintarProd(){
   const I=D.insumos||[], cats=["Todas",...new Set(I.map(i=>i.categoria||"General"))];
@@ -58,7 +60,7 @@ function pintarProd(){
     return `<article class="card prod-c ${e}"><div class="p-top"><div><h3>${esc(i.insumo)}</h3><div class="p-meta"><span class="badge info">${esc(i.categoria||"General")}</span><span class="badge ${e}">${ETQ[e]}</span></div></div>
       <div class="p-stock"><b>${fmt(i.cantidad)}</b><span>${esc(i.unidad)}</span></div></div>
       <div class="p-bar"><i style="width:${pct}%"></i></div>
-      <div class="p-sub"><span>Mínimo: <b>${fmt(i.minimo)} ${esc(i.unidad)}</b></span><span>${i.costo!==""&&i.costo!=null?"Costo: <b>"+mon(i.costo,i.moneda||"$")+"</b>/"+esc(i.unidad):"Sin costo"}</span></div>
+      <div class="p-sub"><span>Mínimo: <b>${fmt(i.minimo)} ${esc(i.unidad)}</b></span><span>${i.costo!==""&&i.costo!=null?"Costo prom.: <b>"+mon(i.costo,i.moneda||"$")+"</b>/"+esc(i.unidad)+costoBase(i):"Sin costo"}</span></div>
       ${i.ultimaCompra?`<div class="p-sub" style="margin-top:4px"><span>🧾 Última compra: ${esc(i.ultimaCompra)}</span></div>`:""}
       ${u.length?`<div class="p-sub" style="margin-top:4px"><span>🍱 Se descuenta en: ${u.map(esc).join(", ")}</span></div>`:""}
       ${i.nota?`<div class="p-sub" style="margin-top:4px"><span>📝 ${esc(i.nota)}</span></div>`:""}
@@ -97,7 +99,7 @@ function pintarRec(){
     return `<article class="card plato-c ${p.est}"><div class="pl-top">${foto?`<img src="${esc(foto)}" alt="" loading="lazy">`:""}<div><h3>${esc(p.nombre)}</h3>
       <div class="p-meta"><span class="badge info">${esc(p.cat||"Menú")}</span>${ET[p.est]}</div></div>
       ${p.alcanza!=null&&p.est!="pausado"?`<div class="pl-al"><b>${p.alcanza}</b><span>alcanza</span></div>`:""}</div>
-      <div class="rec-l">${desc}${p.faltan.length?`<br>⚠️ Falta: <b>${p.faltan.map(esc).join(", ")}</b>`:""}</div>
+      <div class="rec-l">${desc}${p.faltan.length?`<br>⚠️ Falta: <b>${p.faltan.map(esc).join(", ")}</b>`:""}${p.items.length?`<br>💲 Costo insumos: <b>${esc(textoCosto(costoPlato(p.items)))}</b> · Precio: <b>${esc(precioTxt(p.precio))}</b>`:""}</div>
       <div class="pl-bts">${p.disponible===false?`<button class="b3d verde" data-d="SI" data-p="${esc(p.nombre)}">✓ Marcar disponible</button>`:`<button class="b3d rojo" data-d="NO" data-p="${esc(p.nombre)}">✕ Marcar agotado</button>`}
       <button class="b3d vino" data-r="${esc(p.nombre)}">🍱 Receta</button></div></article>`;}).join("")||`<div class="vacio vidrio">No hay platos con ese filtro.</div>`;
   $("l-rec").querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{ const p=P.find(x=>x.nombre==b.dataset.r); receta(b.dataset.r,p?p.items:[]); });
@@ -107,16 +109,16 @@ function pintarRec(){
       .catch(()=>{toast("🔴 Sin conexión");b.disabled=false;}); });
 }
 function pintarMov(){
-  const tipos=["todos","compra","venta","entrada","salida","ajuste"];
-  $("chips-mov").innerHTML=tipos.map(t=>`<button class="chip ${MOVT==t?"on":""}" data-t="${t}">${t=="todos"?"Todos":t=="compra"?"🧾 Compras":t[0].toUpperCase()+t.slice(1)}</button>`).join("");
+  const tipos=["todos","compra","turno","venta","entrada","salida","ajuste"];
+  $("chips-mov").innerHTML=tipos.map(t=>`<button class="chip ${MOVT==t?"on":""}" data-t="${t}">${t=="todos"?"Todos":t=="compra"?"🧾 Compras":t=="turno"?"📋 Turnos":t[0].toUpperCase()+t.slice(1)}</button>`).join("");
   $("chips-mov").querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{MOVT=b.dataset.t;pintar();});
   const L=(D.movimientos||[]).filter(m=>MOVT=="todos"||m.Tipo==MOVT).slice(0,200);
-  $("l-mov").innerHTML=L.map(m=>{ const neg=m.Tipo=="venta"||m.Tipo=="salida"||(m.Tipo=="ajuste"&&Number(String(m.Cantidad).replace(",","."))<0);
+  $("l-mov").innerHTML=L.map(m=>{ const neg=m.Tipo=="venta"||m.Tipo=="salida"||((m.Tipo=="ajuste"||m.Tipo=="turno")&&Number(String(m.Cantidad).replace(",","."))<0);
     const q=Math.abs(Number(String(m.Cantidad).replace(",","."))||0);
     return `<div class="card mov"><div class="m-h">${esc(String(m.Fecha).slice(5).split("-").reverse().join("/"))}<br><b>${esc(m.Hora)}</b></div>
-      <div class="m-i"><b>${esc(m.Insumo)}</b> <span class="badge ${esc(m.Tipo)}">${m.Tipo=="compra"?"Entrada por compra":esc(m.Tipo)}</span></div>
+      <div class="m-i"><b>${esc(m.Insumo)}</b> <span class="badge ${esc(m.Tipo)}">${m.Tipo=="compra"?"Entrada por compra":m.Tipo=="turno"?"Consumo de turno":esc(m.Tipo)}</span></div>
       <div class="m-q ${neg?"neg":"pos"}">${neg?"−":"+"}${fmt(q)}<br><small style="font-weight:600;color:var(--txt-3)">queda ${esc(m.Queda)}</small></div>
-      ${m.Monto?`<div class="m-bs">🧾 ${esc((m.Moneda||"Bs")+" "+m.Monto)}${m["Nombre en ticket"]?` · «${esc(m["Nombre en ticket"])}»`:""}</div>`:""}
+      ${m.Monto?`<div class="m-bs">${m.Tipo=="turno"?"💸 Gastado en el turno: ":"🧾 "}${esc((m.Moneda||"Bs")+" "+m.Monto)}${m["Nombre en ticket"]?` · «${esc(m["Nombre en ticket"])}»`:""}</div>`:""}
       <div class="m-n">${m["Quién"]?"👤 "+esc(m["Quién"])+" · ":""}${esc(m.Nota||"")}</div></div>`;}).join("")||`<div class="vacio vidrio">Sin movimientos.</div>`;
 }
 function textoCompras(f){
@@ -131,6 +133,94 @@ function pintarCmp(){
   $("cmp-bts").innerHTML=f.length?`${costo?`<div class="vidrio" style="padding:10px 14px;text-align:center">Costo estimado (último precio): <b style="color:#86efac">${porMoneda(cm)}</b></div>`:""}
     <a class="b3d verde" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(textoCompras(f))}">🟢 Enviar por WhatsApp</a><button class="b3d vino" id="c-copiar">📋 Copiar texto</button>`:"";
   const c=$("c-copiar"); if(c) c.onclick=()=>{ (navigator.clipboard?navigator.clipboard.writeText(textoCompras(f)):Promise.reject()).then(()=>toast("📋 Copiado")).catch(()=>prompt("Copia la lista:",textoCompras(f))); };
+}
+
+/* ---------- costos y turnos (v5) ---------- */
+const UB=u=>{ const k=String(u||"").trim().toLowerCase().replace(/\.$/,"");
+  if(/^(kg|kgs|kilo|kilos)$/.test(k)) return {f:1000,b:"g"}; if(/^(g|gr|grs)$/.test(k)) return {f:1,b:"g"};
+  if(/^(l|lt|lts|litros?)$/.test(k)) return {f:1000,b:"ml"}; if(/^(ml|cc)$/.test(k)) return {f:1,b:"ml"}; return null; };
+const din4=n=>(Number(n)||0).toLocaleString("es-VE",{minimumFractionDigits:2,maximumFractionDigits:4});
+// "· Bs 8,00/g" cuando la unidad es kg o L
+function costoBase(i){ const u=UB(i.unidad); if(!u||u.f==1) return ""; return " · "+esc((i.moneda||"$")+" "+din4(Number(i.costo)/u.f))+"/"+u.b; }
+// 0,3 L → "0,3 L (300 ml)"
+function cantU(q,u){ q=Number(q)||0; const b=UB(u); return fmt(q)+" "+u+(b&&b.f>1&&Math.abs(q)<1&&q!=0?" ("+fmt(q*b.f)+" "+b.b+")":""); }
+const precioTxt=p=>{ const n=parseFloat(String(p||"").replace(",",".")); return isNaN(n)?"—":usd(n); };
+// Costo de insumos de 1 unidad del plato = Σ receta × costo promedio del insumo
+function costoPlato(items){
+  const inv={}; (D.insumos||[]).forEach(i=>inv[i.insumo.toLowerCase()]=i);
+  const r={tot:{},sin:[],l:[]};
+  (items||[]).forEach(x=>{ const i=inv[x.insumo.toLowerCase()];
+    if(!i||i.costo===""||i.costo==null){ r.sin.push(x.insumo); r.l.push({x,i,c:null}); return; }
+    const m=i.moneda||"$", c=Number(x.cantidad)*Number(i.costo); r.tot[m]=(r.tot[m]||0)+c; r.l.push({x,i,c,m}); });
+  return r;
+}
+const textoCosto=c=>(Object.keys(c.tot).length?porMoneda(c.tot):"sin costo")+(c.sin.length&&Object.keys(c.tot).length?" + "+c.sin.length+" sin costo":"");
+const TOL=0.0005;
+function cargarTurnos(){
+  return api({accion:"turnos",dias:31}).then(r=>{ if(!r.ok) return; TUR=r;
+    const hoy=new Date().toLocaleDateString("en-CA",{timeZone:"America/Caracas"});
+    const n=(r.turnos||[]).filter(t=>t.fecha==hoy&&t.lineas.some(l=>l.receta&&l.diferencia>TOL)).length;
+    $("t-tur").style.display=n?"inline-block":"none"; $("t-tur").textContent=n;
+    if(TAB=="tur") pintarTur(); }).catch(()=>{});
+}
+function sumar(o,m,v){ if(v==null||isNaN(v)) return; m=m||"Bs"; o[m]=(o[m]||0)+v; }
+function pintarTur(){
+  $("chips-tur").innerHTML=[["cierres","📋 Cierres de turno"],["platos","🍱 Costo por plato"]].map(([k,t])=>`<button class="chip ${TURV==k?"on":""}" data-v="${k}">${t}</button>`).join("");
+  $("chips-tur").querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{TURV=b.dataset.v;pintarTur();});
+  if(TURV=="platos") return pintarCostos();
+  if(!TUR){ $("l-tur").innerHTML=`<div class="vacio vidrio">Cargando cierres…</div>`; return; }
+  const T=TUR.turnos||[];
+  const nota=`<div class="nota-v vidrio">El cocinero cuenta lo que <b>quedó</b> al entregar el turno. <b>Usado real</b> = inicio + compras − quedó. <b>Esperado</b> = lo que descontaron las recetas de lo vendido. Si se usó más de lo esperado sale en <b style="color:#ff8a80">rojo</b> como <b>faltante</b>, con su costo y el nombre del cocinero. El stock queda igual a lo contado.</div>`;
+  if(!T.length){ $("l-tur").innerHTML=nota+`<div class="vacio vidrio">Todavía no hay cierres de turno. El cocinero lo hace en la app de Cocina con «📋 Entregar turno».</div>`; return; }
+  const dias={}, ordenD=[]; T.forEach(t=>{ if(!dias[t.fecha]){dias[t.fecha]=[];ordenD.push(t.fecha);} dias[t.fecha].push(t); });
+  const fF=f=>{ const d=new Date(f+"T12:00:00"); return d.toLocaleDateString("es-VE",{weekday:"long",day:"numeric",month:"long"}); };
+  let html=nota;
+  ordenD.forEach(f=>{
+    const ts=dias[f], gas={}, fal={}, quien={};
+    ts.forEach(t=>t.lineas.forEach(l=>{ sumar(gas,l.moneda,l.costoUsado); if(l.receta&&l.diferencia>TOL){ sumar(fal,l.moneda,l.costoDif); quien[t.cocinero]=1; } }));
+    html+=`<div class="tu-dia vidrio"><h3><span>📅 ${esc(fF(f))}</span><small>${ts.length} cierre${ts.length>1?"s":""}</small></h3>
+      <div class="tu-k"><div><small>Gastado en insumos</small><b>${esc(porMoneda(gas))}</b></div>
+      <div class="${Object.keys(fal).length?"rojo":"verde"}"><small>Faltante (vs recetas)</small><b>${Object.keys(fal).length?esc(porMoneda(fal)):"✓ Nada"}</b></div></div>
+      ${Object.keys(quien).length?`<div class="tu-f2" style="margin-top:6px">Faltantes en turnos de: <b style="color:#ff8a80">${Object.keys(quien).map(esc).join(", ")}</b></div>`:""}</div>`;
+    ts.forEach(t=>{ html+=tarjetaTurno(t); });
+  });
+  $("l-tur").innerHTML=html;
+}
+function tarjetaTurno(t){
+  const gas={}, fal={}, falL=[];
+  t.lineas.forEach(l=>{ sumar(gas,l.moneda,l.costoUsado); if(l.receta&&l.diferencia>TOL){ sumar(fal,l.moneda,l.costoDif); falL.push(l); } });
+  const fx=f=>String(f||"").split("-").reverse().join("/");
+  const lin=t.lineas.slice().sort((a,b)=>(b.receta&&b.diferencia>TOL)-(a.receta&&a.diferencia>TOL)||a.insumo.localeCompare(b.insumo,"es")).map(l=>{
+    const falta=l.receta&&l.diferencia>TOL, sobra=l.receta&&l.diferencia<-TOL, cm=l.moneda||"Bs";
+    const dif=!l.receta?`<div class="tu-dif gris">Sin receta: no hay consumo esperado para comparar</div>`:
+      falta?`<div class="tu-dif rojo">🔴 Faltante: ${esc(cantU(l.diferencia,l.unidad))}${l.costoDif!=null?" · "+esc(mon(l.costoDif,cm)):""}</div>`:
+      sobra?`<div class="tu-dif ok">🟢 Sobró vs recetas: ${esc(cantU(-l.diferencia,l.unidad))}${l.costoDif!=null?" · "+esc(mon(-l.costoDif,cm)):""}</div>`:
+      `<div class="tu-dif ok">✓ Cuadra con las recetas</div>`;
+    return `<div class="tu-i ${falta?"falta":""}"><div class="ti-top"><b>${esc(l.insumo)}</b><span>${l.costoUsado!=null?esc(mon(l.costoUsado,cm)):"sin costo"}</span></div>
+      <div class="tu-g"><div>Esperado<b>${l.receta?esc(cantU(l.esperado,l.unidad)):"—"}</b></div><div>Usado real<b>${esc(cantU(l.usado,l.unidad))}</b></div><div>Quedó<b>${esc(cantU(l.quedo,l.unidad))}</b></div></div>
+      ${dif}<div class="tu-f2">Inicio ${esc(fmt(l.inicio))} + compras ${esc(fmt(l.compras))}${Math.abs(l.otros)>TOL?" "+(l.otros>0?"+":"−")+" otros "+esc(fmt(Math.abs(l.otros))):""} − quedó ${esc(fmt(l.quedo))} ${esc(l.unidad)}${l.costo!=null?" · costo prom. "+esc(mon(l.costo,cm))+"/"+esc(l.unidad):""} · escribió «${esc(l.texto)}»</div></div>`; }).join("");
+  const wa=[`📋 *Cierre de turno · ${LC.NOMBRE||"Alo Chinito"}*`,`${fx(t.fecha)} ${t.hora} · Cocinero: ${t.cocinero} · ${t.turno}`,`Gastado en insumos: ${porMoneda(gas)}`,
+    ...(falL.length?["⚠️ *Faltante: "+porMoneda(fal)+"*",...falL.map(l=>`• ${l.insumo}: esperado ${cantU(l.esperado,l.unidad)}, usado ${cantU(l.usado,l.unidad)} → faltan ${cantU(l.diferencia,l.unidad)}${l.costoDif!=null?" ("+mon(l.costoDif,l.moneda)+")":""}`)]:["✓ Sin faltantes vs recetas"]),
+    "","Quedó:",...t.lineas.map(l=>`• ${l.insumo}: ${cantU(l.quedo,l.unidad)}`)].join("\n");
+  return `<article class="card tu-c ${falL.length?"falta":""}"><div class="tu-cab"><div><h3>👨‍🍳 ${esc(t.cocinero)}</h3><small>Entregó ${esc(fx(t.fecha))} ${esc(t.hora)} · ${esc(t.turno)}</small><small>Desde ${esc(fx(String((t.lineas[0]||{}).desde||"").split(" ")[0]))} ${esc(String((t.lineas[0]||{}).desde||"").split(" ")[1]||"")}</small></div>
+    <div class="tot"><b>${esc(porMoneda(gas))}</b><span>gastado en ${t.lineas.length} insumo${t.lineas.length>1?"s":""}</span></div></div>
+    ${falL.length?`<div class="tu-alerta">⚠️ Faltante a nombre de ${esc(t.cocinero)}: ${esc(porMoneda(fal))} · ${falL.map(l=>esc(l.insumo)+" "+esc(cantU(l.diferencia,l.unidad))).join(", ")}</div>`:""}
+    ${lin}<a class="b3d verde" style="display:block;text-align:center;margin-top:10px;padding:10px;font-size:.9rem" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(wa)}">🟢 Enviar resumen por WhatsApp</a></article>`;
+}
+function pintarCostos(){
+  const tasa=parseFloat(String(D.tasa||"").replace(/\./g,"").replace(",","."))||0;
+  const P=platos().filter(p=>p.items.length), nombres=new Set((D.productos||[]).map(p=>p.nombre.toLowerCase()));
+  const fuera=Object.keys(D.recetas||{}).filter(k=>!nombres.has(k.toLowerCase())).map(k=>({nombre:k,items:D.recetas[k],precio:"",fuera:true}));
+  const sinRec=(D.productos||[]).filter(p=>!platos().find(x=>x.nombre==p.nombre&&x.items.length));
+  const card=p=>{ const c=costoPlato(p.items), bs=c.tot.Bs, pr=parseFloat(String(p.precio||"").replace(",","."));
+    const margen=tasa&&bs!=null&&!c.sin.length&&!isNaN(pr)?pr-bs/tasa:null;
+    return `<article class="card cp-c"><h3>${esc(p.nombre)}${p.fuera?` <span class="badge info">no está en el menú</span>`:""}</h3>
+      <div class="cp-n"><div class="bs"><small>Costo insumos</small><b>${esc(textoCosto(c))}</b></div><div class="usd"><small>Precio de venta</small><b>${esc(precioTxt(p.precio))}</b></div></div>
+      ${margen!=null?`<div class="tu-f2" style="font-size:.85rem">Con tasa ${esc(din(tasa))} Bs/$: costo ${esc(usd(bs/tasa))} · margen <b style="color:${margen>=0?"#86efac":"#ff8a80"}">${esc(usd(margen))}</b> (${Math.round(margen/pr*100)}%)</div>`:""}
+      <div class="cp-l">${c.l.map(z=>`<b>${esc(cantU(z.x.cantidad,z.i?z.i.unidad:""))}</b> ${esc(z.x.insumo)} = ${z.c==null?`<span style="color:#ffd76a">sin costo</span>`:esc(mon(z.c,z.m))}`).join("<br>")}</div></article>`; };
+  $("l-tur").innerHTML=`<div class="nota-v vidrio">Costo real de los insumos de <b>1 unidad</b> de cada plato = receta × <b>costo promedio</b> de cada insumo (sale de las compras escaneadas). El costo está en la moneda del ticket (Bs) y el precio del menú en $: ${tasa?`se usa la tasa <b>${esc(din(tasa))} Bs/$</b> de Config para el margen.`:`<b>no se calcula margen</b> porque no hay tasa en la hoja (Config → Tasa).`}</div>`+
+    `<div class="lista">${P.map(card).join("")}${fuera.map(card).join("")}</div>`+
+    (sinRec.length?`<div class="nota-v vidrio" style="margin-top:10px">Sin receta (no se puede costear): ${sinRec.map(p=>esc(p.nombre)).join(", ")}. Agrégala en 🍱 Platos → Receta.</div>`:"");
 }
 
 /* ---------- ventanas ---------- */
