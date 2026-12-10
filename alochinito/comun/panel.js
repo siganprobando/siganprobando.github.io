@@ -41,8 +41,11 @@ function linea(o){
 }
 
 // El menú guarda el delivery como "Dirección: … · nota". Se separa para que la dirección solo la vean caja y repartidor.
-function partir(n){ n=String(n||""); const m=n.match(/^(?:Pago:\s*(.*?)\s·\s)?Dirección:\s*(.*?)(?:\s·\s([\s\S]*))?$/);
-  return m ? {dir:m[2], nota:[m[1]?"💳 "+m[1]:"", m[3]||""].filter(Boolean).join(" · ")} : {dir:"", nota:n}; }
+function partir(n){ n=String(n||""); let dir="", pago="", resto=[];
+  n.split(/\s·\s/).forEach(x=>{ const t=x.trim(); let m;
+    if((m=t.match(/^Dirección:\s*([\s\S]*)$/i))) dir=m[1]; else if((m=t.match(/^Pago:\s*([\s\S]*)$/i))) pago=m[1]; else if(t) resto.push(t); });
+  // La forma y referencia de pago solo la ve caja. Cocina, motorizado y mesero no la ven.
+  return {dir, nota:[ROL=="caja"&&pago?"💳 "+pago:"", resto.join(" · ")].filter(Boolean).join(" · ")}; }
 
 // Repartidor: su GPS para calcular la distancia hasta cada entrega antes de aceptarla.
 let YO=null, gpsMsg="";
@@ -99,11 +102,27 @@ function tarjeta(o){
     <div class="est">Estado: ${esc(o.Estado)}</div><div class="bts">${botones}</div></div>`;
 }
 
+// Mesero: solo ve las mesas que tiene asignadas (las elige al empezar el turno con «🪑 Mis mesas»).
+function misMesas(){ try{ return JSON.parse(localStorage.getItem("mesas_"+(MESERO||"").toLowerCase())||"[]").map(String); }catch(e){ return []; } }
+function esMia(m){ return ROL!="mesero" || misMesas().includes(String(m)); }
+function elegirMesas(){
+  const sel=new Set(misMesas()); const v=document.createElement("div"); v.className="alerta-cierre ac-velo";
+  const pintar=()=>{ v.innerHTML=`<div class="ac-caja"><h3>🪑 ¿Qué mesas atiendes${MESERO?", "+esc(MESERO):""}?</h3>
+    <p>Solo te llegarán los pedidos, llamados y cuentas de estas mesas.</p>
+    <div class="mm-grid">${Array.from({length:12},(_,i)=>String(i+1)).map(m=>`<button data-m="${m}" class="${sel.has(m)?"sel":""}">Mesa ${m}</button>`).join("")}</div>
+    <button id="mm-ok">✓ Guardar mis mesas</button></div>`;
+    v.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{ sel.has(b.dataset.m)?sel.delete(b.dataset.m):sel.add(b.dataset.m); pintar(); });
+    v.querySelector("#mm-ok").onclick=()=>{ if(!sel.size) return alert("Elige al menos una mesa."); localStorage.setItem("mesas_"+(MESERO||"").toLowerCase(),JSON.stringify([...sel].sort((a,b)=>a-b))); v.remove(); pintarMisMesas(); vistos=null; cargar(); }; };
+  pintar(); document.body.appendChild(v);
+}
+function pintarMisMesas(){ if(ROL!="mesero") return; let b=$("mis-mesas");
+  if(!b){ b=document.createElement("button"); b.id="mis-mesas"; b.onclick=elegirMesas; $("salir").before(b); }
+  const l=misMesas(); b.textContent="🪑 "+(l.length?"Mis mesas: "+l.join(", "):"Elegir mis mesas"); }
 function filtrar(ps){
   if(ROL=="caja") return ps.filter(o=>o.Tipo=="pedido");
   if(ROL=="cocina") return ps.filter(o=>o.Tipo=="pedido"&&o.Estado=="en cocina");
   if(ROL=="repartidor") return ps.filter(o=>o.Tipo=="pedido"&&!o.Mesa&&(o.Estado=="listo"||(o.Estado=="en camino"&&o.Mesero==MESERO)));
-  return ps.filter(o=>o.Mesa&&o.Mesa!="Kiosco"&&((o.Tipo=="pedido"&&o.Estado=="listo")||o.Tipo=="mesonero"||o.Tipo=="cuenta"));
+  return ps.filter(o=>o.Mesa&&o.Mesa!="Kiosco"&&esMia(o.Mesa)&&((o.Tipo=="pedido"&&o.Estado=="listo")||o.Tipo=="mesonero"||o.Tipo=="cuenta"));
 }
 function importante(o){
   if(ROL=="caja") return o.Tipo=="pedido"&&(o.Estado=="nuevo"||(o.Estado=="listo"&&o.Mesa=="Kiosco"));
@@ -316,6 +335,7 @@ function verTickets(){
 .mesa-celda{display:flex;flex-direction:column;gap:6px}.mesa-celda .mesa-cuadro{flex:1}
 .mesa-cerrar{background:#1e7a3c;color:#fff;border:0;border-radius:12px;padding:10px;font:inherit;font-weight:700}
 .mesa-bloq{background:#7a6a5a;font-size:.85em}
+.mm-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.mm-grid button{padding:12px 4px;border:2px solid #5a3825;background:#fff;color:#5a3825;border-radius:10px;font:inherit;font-weight:700}.mm-grid button.sel{background:#5a3825;color:#fff}#mm-ok{width:100%;padding:13px;border:0;border-radius:12px;background:#1e7a3c;color:#fff;font:inherit;font-weight:800}
 .mesa-alerta{background:#c0392b;border-color:#ff6b5b;animation:mesaLuz 1s ease-in-out infinite}
 .mesa-abierta{outline:4px solid #f0b93a;outline-offset:2px}
 @keyframes mesaLuz{0%,100%{background:#c0392b;box-shadow:0 0 0 0 rgba(231,76,60,.7)}50%{background:#e74c3c;box-shadow:0 0 18px 4px rgba(231,76,60,.8)}}
@@ -376,7 +396,8 @@ function cargar(){
   api({accion:"lista",rol:ROL,pin:PIN}).then(r=>{
     if(!r.ok){ if(r.error=="PIN"){ localStorage.removeItem("pin_"+ROL); PIN=""; pedirPin("PIN incorrecto"); } else $("estado").textContent="⚠️ "+r.error; return; }
     $("estado").textContent="🟢 Conectado · "+new Date().toLocaleTimeString("es-VE",{hour:"2-digit",minute:"2-digit"});
-    MESAS = r.mesas || [];
+    MESAS = (r.mesas || []).filter(m=>esMia(m.mesa));
+    if(ROL=="mesero"){ pintarMisMesas(); if(!misMesas().length && !document.querySelector(".ac-velo")) elegirMesas(); }
     const ps = filtrar(r.pedidos.map(o=>Object.assign(o,{Telefono:o["Teléfono"]})));
     const claves = ps.filter(importante).map(o=>o.ID+o.Estado);
     if(vistos && claves.some(k=>!vistos.has(k))) sonar();
