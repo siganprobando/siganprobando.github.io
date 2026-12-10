@@ -407,12 +407,21 @@ function revisarMesa(){
 }
 setInterval(revisarMesa,20000);
 (function esperarAPI(){ if(API) revisarMesa(); else setTimeout(esperarAPI,500); })();
+// Menú interno (mesa o kiosco): nada de delivery ni WhatsApp; solo conecta con caja y mesero.
+function sinDelivery(){
+  const w=$("hero-wa"); if(w) w.remove();
+  const lg=document.querySelector(".hero-logo"); if(lg){lg.src="logo-mesa.png";lg.alt="Alo Chinito";}
+  document.querySelector(".info").innerHTML='<span id="horario">'+$("horario").innerHTML+'</span><br>📍 Alo Chinito · Mérida, Venezuela<br>📸 Instagram: <a href="https://instagram.com/Alochinitomerida" target="_blank" rel="noopener">@Alochinitomerida</a>';
+  document.querySelector("footer").innerHTML='Alo Chinito · Mérida<small>Menú del local.</small>';
+  document.querySelectorAll("h2").forEach(h=>{if(/contacto/i.test(h.textContent))h.textContent="Horario";});
+}
+if(MESA||KIOSCO) sinDelivery();
 if(MESA){
   $("bot-btn").style.display="none"; $("bot").style.display="none";
   document.title="Mesa "+MESA+" · Alo Chinito";
   $("tag").textContent="🍽️ Estás en la Mesa "+MESA; $("tag").classList.add("mesa-tag");
   document.querySelector(".hero p").textContent="Pide desde tu mesa: elige, envía y te lo llevamos.";
-  $("wa-top").textContent="🙋 Llamar al mesonero";
+  $("wa-top").textContent="🙋 Llamar al mesero";
   $("pasos").innerHTML="<li>Toca “Agregar” en lo que quieras.</li><li>Abre tu pedido abajo y toca “Enviar pedido”.</li><li>Sigue tu pedido aquí mismo: te lo llevamos a la Mesa "+MESA+". Para lo que necesites o para tu cuenta, toca «Solicitar al mesero»: te responde en esta misma pantalla.</li>";
   $("carro-tit").textContent="Pedido · Mesa "+MESA; $("cuenta").style.display="flex";
 } else if(KIOSCO){
@@ -610,10 +619,10 @@ API = (window.LC&&/^https:\/\/script\.google\.com\//.test(window.LC.API)) ? wind
    if(!r.ok) throw new Error(r.error);
    MENU=r; const c=r.config||{};
    if(c.Tasa){ const v=parseFloat(String(c.Tasa).replace(",",".")); if(v>0) TASA_FIJA=v; }
-   if(c.Lema) $("lema").textContent=c.Lema;
+   if(c.Lema&&!MESA&&!KIOSCO) $("lema").textContent=c.Lema;
    if(c.Zona&&!MESA&&!KIOSCO) $("tag").textContent=c.Zona;
    if(c.Horario) $("horario").textContent="🕗 "+c.Horario;
-   if(c.WhatsApp){ const w=String(c.WhatsApp).replace(/\D/g,""); if(w) $("hero-wa").href="https://wa.me/"+w; }
+   if(c.WhatsApp&&$("hero-wa")){ const w=String(c.WhatsApp).replace(/\D/g,""); if(w) $("hero-wa").href="https://wa.me/"+w; }
    pintarTasa(); topLinks();
    productos=r.productos.map(p=>({nombre:p.nombre,desc:p.desc||"",precio:p.precio||"",cat:p.cat||"",foto:p.foto||"",ok:p.ok&&!p.agotado,agot:!!p.agotado}));
    pintarCarro();
@@ -632,7 +641,7 @@ function opciones(){
   document.getElementById("bot-ops").innerHTML=faqs.map((f,i)=>`<button data-i="${i}">${esc(f[0])}</button>`).join("");
   document.querySelectorAll("#bot-ops button").forEach(b=>b.onclick=()=>{
     const f=faqs[b.dataset.i];burbuja(f[0],"u");
-    setTimeout(()=>{burbuja(f[1],"b");burbuja(MESA?"¿Necesitas algo más? Toca «Llamar al mesonero» arriba.":"¿Algo más? Toca otra pregunta.","b")},350);
+    setTimeout(()=>{burbuja(f[1],"b");burbuja(MESA?"¿Necesitas algo más? Toca «Llamar al mesero» arriba.":"¿Algo más? Toca otra pregunta.","b")},350);
   });
 }
 let saludado=false;
