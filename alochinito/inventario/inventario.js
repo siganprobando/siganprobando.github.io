@@ -396,10 +396,10 @@ function kpis(a){ $("kpis").innerHTML=a.map(([t,v,c])=>`<div class="kpi vidrio $
 
 function pintar(){
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t==TAB));
-  ["alm","rec","pre","gan","tur"].forEach(t=>$("v-"+t).style.display=t==TAB?"block":"none");
+  ["alm","rec","pre","gan","tur","pag"].forEach(t=>$("v-"+t).style.display=t==TAB?"block":"none");
   $("nuevo").style.display=TAB=="alm"?"":"none";
   const nb=(D.insumos||[]).filter(i=>estado(i)!="ok").length; $("t-alm").style.display=nb?"inline-block":"none"; $("t-alm").textContent=nb;
-  ({alm:pintarAlm,rec:pintarRec,pre:pintarPre,gan:pintarGan,tur:pintarTur})[TAB]();
+  ({alm:pintarAlm,rec:pintarRec,pre:pintarPre,gan:pintarGan,tur:pintarTur,pag:pintarPag})[TAB]();
 }
 
 /* ---------- costo por g / ml / unidad ---------- */
@@ -608,6 +608,18 @@ function pintarGan(){
 }
 
 /* ---------- 5) Turnos ---------- */
+/* ---------- Pagos: el dueño carga sus datos de cobro (Config) ---------- */
+let PAGL=false;
+function pintarPag(){ if(PAGL) return; PAGL=true; $("pg-msg").textContent="Cargando…";
+  fetch(API+"?app="+(LC.APP||"lochinito")+"&accion=menu&t="+Date.now()).then(r=>r.json()).then(r=>{ const c=(r&&r.config)||{};
+    $("pg-pm").value=c["Pago Móvil"]||""; $("pg-ze").value=c["Zelle"]||""; $("pg-bi").value=c["Binance"]||""; $("pg-msg").textContent=""; })
+   .catch(()=>{ $("pg-msg").textContent="Sin conexión"; PAGL=false; }); }
+$("pg-ok").onclick=()=>{ const b=$("pg-ok"); b.disabled=true; b.textContent="Guardando…";
+  api({accion:"pagos",pagomovil:$("pg-pm").value.trim(),zelle:$("pg-ze").value.trim(),binance:$("pg-bi").value.trim()}).then(r=>{
+    b.disabled=false; b.textContent="💾 Guardar datos de pago";
+    if(!r.ok){ if(r.error=="PIN"){ PIN="";localStorage.removeItem("pin_encargado");login("PIN incorrecto"); return; } $("pg-msg").textContent="⚠️ "+r.error; return; }
+    $("pg-msg").textContent="✅ Guardado. Ya aparece en el menú de delivery."; toast("✅ Datos de pago guardados"); })
+  .catch(()=>{ b.disabled=false; b.textContent="💾 Guardar datos de pago"; $("pg-msg").textContent="Sin conexión"; }); };
 function pintarTur(){
   kpis([]);
   if(!TUR){ $("l-tur").innerHTML=`<div class="vacio vidrio">Cargando cierres…</div>`; return; }

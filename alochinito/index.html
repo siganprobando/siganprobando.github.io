@@ -636,6 +636,9 @@ API = (window.LC&&/^https:\/\/script\.google\.com\//.test(window.LC.API)) ? wind
    if(c.Lema&&!MESA&&!KIOSCO) $("lema").textContent=c.Lema;
    if(c.Zona&&!MESA&&!KIOSCO) $("tag").textContent=c.Zona;
    if(c.Horario) $("horario").textContent="🕗 "+c.Horario;
+   // Datos de cobro que carga el dueño (Inventario · Pagos)
+   if(window.LC&&LC.PAGOS){ const M={pagomovil:"Pago Móvil",zelle:"Zelle",binance:"Binance"};
+     LC.PAGOS.forEach(p=>{ const v=String(c[M[p.id]]||"").trim(); if(v) p.datos=esc(v).replace(/\n/g,"<br>"); else p.datos="Datos de pago por cargar."; }); pintarPagos(); }
    if(c.WhatsApp&&$("hero-wa")){ const w=String(c.WhatsApp).replace(/\D/g,""); if(w) $("hero-wa").href="https://wa.me/"+w; }
    pintarTasa(); topLinks();
    productos=r.productos.map(p=>({nombre:p.nombre,desc:p.desc||"",precio:p.precio||"",cat:p.cat||"",foto:p.foto||"",ok:p.ok&&!p.agotado,agot:!!p.agotado}));
