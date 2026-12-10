@@ -268,6 +268,10 @@ footer{color:#e9b98a}
 #carro-bar.vacio{opacity:.93}
 @keyframes luz{0%,100%{box-shadow:0 0 0 0 rgba(255,210,63,.75),0 0 18px 4px rgba(255,190,0,.55),0 10px 26px rgba(0,0,0,.45)}50%{box-shadow:0 0 0 7px rgba(255,210,63,0),0 0 34px 12px rgba(255,200,0,.85),0 10px 26px rgba(0,0,0,.45)}}
 body.menu{padding-bottom:92px}
+#extra{position:fixed;left:10px;right:10px;bottom:84px;z-index:58;max-width:560px;margin:0 auto;background:#2a0606;border:2px solid #ffd23f;border-radius:18px;padding:12px 12px 10px;box-shadow:0 0 24px rgba(255,200,0,.45),0 12px 30px rgba(0,0,0,.6);display:none;animation:hojaSube .35s ease}
+#extra.on{display:block}#extra b{color:#ffd23f;display:block;margin-bottom:8px;font-size:1rem}
+#extra .ex-ops{display:flex;flex-wrap:wrap;gap:7px}#extra .ex-ops button{border:1px solid rgba(255,210,63,.6);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;padding:8px 12px;font:inherit;font-size:.9rem;cursor:pointer}
+#extra .ex-ops button.ok{background:#ffd23f;color:#1a1200;font-weight:700}#extra .ex-x{position:absolute;top:6px;right:10px;background:none;border:0;color:#fff;font-size:1.4rem;cursor:pointer}
 </style>
 </head>
 <body class="menu">
@@ -302,6 +306,7 @@ body.menu{padding-bottom:92px}
 </footer>
 
 <div id="aviso"></div>
+<div id="extra"><button class="ex-x" aria-label="Cerrar">×</button><b>➕ ¿Le agregas algo a tu combo?</b><div class="ex-ops"></div></div>
 <button id="carro-bar"></button>
 <div id="carro"><div class="hoja">
   <h3><span id="carro-tit">Tu pedido</span><button id="carro-x" aria-label="Cerrar">×</button></h3>
@@ -668,6 +673,18 @@ document.addEventListener("pointerdown",e=>{const b=e.target.closest(".btn,.chip
 document.addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(!b)return;const cd=b.closest(".card");if(cd){cd.classList.remove("elegida");void cd.offsetWidth;cd.classList.add("elegida");}const im=b.closest(".card")&&b.closest(".card").querySelector("img");const bar=$("carro-bar");if(!im)return;
  const r=im.getBoundingClientRect(),v=document.createElement("img");v.src=im.src;v.className="vuela";v.style.left=(r.left+r.width/2-23)+"px";v.style.top=(r.top+r.height/2-23)+"px";document.body.appendChild(v);
  requestAnimationFrame(()=>{const t=bar.getBoundingClientRect();v.style.left=(t.left+t.width/2-23)+"px";v.style.top=(t.top||innerHeight-40)+"px";v.style.transform="scale(.3)";v.style.opacity=".2"});setTimeout(()=>v.remove(),760)},true);
+// Adicionales: al agregar un combo se ofrecen los productos de la categoría "Adicionales"
+(function(){const box=$("extra");let t=null;
+ box.querySelector(".ex-x").onclick=()=>box.classList.remove("on");
+ document.addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(!b)return;
+  const p=productos.find(x=>x.nombre==b.dataset.add); if(!p||!p.ok||!/combo/i.test(p.cat))return;
+  const ex=productos.filter(x=>x.ok&&/adicional/i.test(x.cat)); if(!ex.length)return;
+  box.querySelector(".ex-ops").innerHTML=ex.map(x=>`<button data-ex="${esc(x.nombre)}">${esc(x.nombre)} · $${esc(x.precio).replace(/\.00$/,"")}</button>`).join("");
+  box.querySelectorAll("[data-ex]").forEach(o=>o.onclick=()=>{const k=o.dataset.ex;carro[k]=(carro[k]||0)+1;pintarCarro();o.classList.add("ok");o.textContent="✓ "+k+" ("+carro[k]+")";clearTimeout(t);t=setTimeout(()=>box.classList.remove("on"),6000);});
+  box.classList.add("on"); clearTimeout(t); t=setTimeout(()=>box.classList.remove("on"),9000);
+ });
+ $("carro-bar").addEventListener("click",()=>box.classList.remove("on"));
+})();
 </script>
 </body>
 </html>
