@@ -10,7 +10,10 @@ const usd=n=>"$"+din(n);
 const mon=(n,m)=>(m||"Bs")+" "+din(n);
 // Suma por moneda {Bs:..., $:...} → "Bs 1.234,56 · $ 10,00"
 const porMoneda=o=>Object.keys(o).filter(k=>o[k]).map(k=>mon(o[k],k)).join(" · ")||mon(0,"Bs");
-const api=q=>fetch(API+"?"+new URLSearchParams(Object.assign({app:LC.APP||"lochinito",rol:"encargado",pin:PIN,mesero:NOMBRE},q))).then(r=>r.json());
+// GET con tiempo límite (25 s) y un reintento automático: si el servidor tarda, no se queda pegado en «Guardando…».
+const api1=(q,ms)=>{ const ac=window.AbortController?new AbortController():null, t=ac?setTimeout(()=>ac.abort(),ms):0;
+  return fetch(API+"?"+new URLSearchParams(Object.assign({app:LC.APP||"lochinito",rol:"encargado",pin:PIN,mesero:NOMBRE},q)),{signal:ac?ac.signal:undefined}).then(r=>r.json()).finally(()=>clearTimeout(t)); };
+const api=q=>api1(q,25000).catch(()=>api1(q,40000));
 // POST (fotos y compras). Texto plano para que el navegador no pida permiso CORS previo.
 const apiPost=(d,ms)=>{ const ac=window.AbortController?new AbortController():null, t=ac?setTimeout(()=>ac.abort(),ms||120000):0;
   return fetch(API+"?app="+encodeURIComponent(LC.APP||"lochinito"),{method:"POST",body:JSON.stringify(Object.assign({pin:PIN,mesero:NOMBRE},d)),signal:ac?ac.signal:undefined})
@@ -94,7 +97,7 @@ function mover(nombre,tipo){
     const err=m.querySelector("#m-err"); if(c.value.trim()===""){err.textContent="Escribe la cantidad";return;} if(!n.value.trim()){err.textContent="Escribe el motivo";return;}
     const b=m.querySelector("#m-ok"); b.disabled=true; b.textContent="Guardando…";
     api({accion:"mover",insumo:i.insumo,tipo,cantidad:c.value,nota:n.value.trim()}).then(r=>{ if(!r.ok){err.textContent=r.error;b.disabled=false;b.textContent="Guardar";return;} m.remove(); toast("✅ Guardado"); cargar(); })
-      .catch(()=>{err.textContent="Sin conexión";b.disabled=false;b.textContent="Guardar";});
+      .catch(()=>{err.textContent="No respondió el servidor. Toca Guardar otra vez.";b.disabled=false;b.textContent="Guardar";});
   };
 }
 function editar(nombre){
@@ -116,7 +119,7 @@ function editar(nombre){
     if(!i&&D.insumos.some(x=>x.insumo.toLowerCase()==nom.toLowerCase())){err.textContent="Ya existe un producto con ese nombre";return;}
     const b=m.querySelector("#e-ok"); b.disabled=true; b.textContent="Guardando…";
     api({accion:"insumo",insumo:nom,unidad:v("#e-u"),categoria:v("#e-c")||"General",minimo:v("#e-m")||"0",costo:v("#e-$"),moneda:v("#e-mo")||"Bs",nota:v("#e-t"),cantidad:i?"":(v("#e-s")||"0")}).then(r=>{
-      if(!r.ok){err.textContent=r.error;b.disabled=false;b.textContent="Guardar";return;} m.remove(); toast("✅ Guardado"); cargar(); }).catch(()=>{err.textContent="Sin conexión";b.disabled=false;b.textContent="Guardar";});
+      if(!r.ok){err.textContent=r.error;b.disabled=false;b.textContent="Guardar";return;} m.remove(); toast("✅ Guardado"); cargar(); }).catch(()=>{err.textContent="No respondió el servidor. Toca Guardar otra vez.";b.disabled=false;b.textContent="Guardar";});
   };
 }
 /* ---------- recetas con g/kg/ml/L, costo en vivo, precio y tasa (v6) ---------- */
@@ -247,7 +250,7 @@ function receta(prod,items){
     const send=it.map(x=>x.uu&&modo=="receta"?{insumo:x.insumo,uq:x.uq,uu:x.uu}:{insumo:x.insumo,cantidad:x.cantidad});
     api({accion:"receta",producto:prod,items:JSON.stringify(send)}).then(r=>{ if(!r.ok){err.textContent=r.error;b.disabled=false;b.textContent="Guardar";return;}
       return (cambiaPr?guardarPrecio(prod,prN):Promise.resolve(true)).then(()=>{ m.remove(); toast("✅ Receta guardada"+(cambiaPr?" y precio actualizado":"")); cargar(); }); })
-      .catch(()=>{err.textContent="Sin conexión";b.disabled=false;b.textContent="Guardar";});
+      .catch(()=>{err.textContent="No respondió el servidor. Toca Guardar otra vez.";b.disabled=false;b.textContent="Guardar";});
   };
 }
 
