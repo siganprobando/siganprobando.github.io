@@ -13,7 +13,7 @@ const porMoneda=o=>Object.keys(o).filter(k=>o[k]).map(k=>mon(o[k],k)).join(" · 
 // GET con tiempo límite (25 s) y un reintento automático: si el servidor tarda, no se queda pegado en «Guardando…».
 const api1=(q,ms)=>{ const ac=window.AbortController?new AbortController():null, t=ac?setTimeout(()=>ac.abort(),ms):0;
   return fetch(API+"?"+new URLSearchParams(Object.assign({app:LC.APP||"lochinito",rol:"encargado",pin:PIN,mesero:NOMBRE},q)),{signal:ac?ac.signal:undefined}).then(r=>r.json()).finally(()=>clearTimeout(t)); };
-const api=q=>api1(q,25000).catch(()=>api1(q,40000));
+const api=q=>/^(compra|mover|preparar)$/.test(q.accion)?api1(q,60000):api1(q,25000).catch(()=>api1(q,40000)); // sin reintento en lo que suma stock
 // POST (fotos y compras). Texto plano para que el navegador no pida permiso CORS previo.
 const apiPost=(d,ms)=>{ const ac=window.AbortController?new AbortController():null, t=ac?setTimeout(()=>ac.abort(),ms||120000):0;
   return fetch(API+"?app="+encodeURIComponent(LC.APP||"lochinito"),{method:"POST",body:JSON.stringify(Object.assign({pin:PIN,mesero:NOMBRE},d)),signal:ac?ac.signal:undefined})
