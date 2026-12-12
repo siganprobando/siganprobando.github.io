@@ -272,6 +272,25 @@ body.menu{padding-bottom:92px}
 #extra.on{display:block}#extra b{color:#ffd23f;display:block;margin-bottom:8px;font-size:1rem}
 #extra .ex-ops{display:flex;flex-wrap:wrap;gap:7px}#extra .ex-ops button{border:1px solid rgba(255,210,63,.6);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;padding:8px 12px;font:inherit;font-size:.9rem;cursor:pointer}
 #extra .ex-ops button.ok{background:#ffd23f;color:#1a1200;font-weight:700}#extra .ex-x{position:absolute;top:6px;right:10px;background:none;border:0;color:#fff;font-size:1.4rem;cursor:pointer}
+#ficha{position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.7);display:flex;align-items:flex-end;justify-content:center;animation:fiF .25s ease}
+#ficha .fi-hoja{position:relative;width:100%;max-width:520px;max-height:92vh;overflow:auto;background:linear-gradient(180deg,#7d0e12,#3a0507);border:1.5px solid rgba(233,185,73,.6);border-bottom:0;border-radius:24px 24px 0 0;color:#fff;animation:fiS .3s cubic-bezier(.2,.8,.2,1)}
+#ficha .fi-x{position:absolute;top:10px;right:12px;z-index:2;width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:1.5rem;cursor:pointer}
+#ficha .fi-foto img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+#ficha .fi-emo{font-size:5rem;text-align:center;padding:30px 0}
+#ficha .fi-b{padding:16px 18px 22px}#ficha h3{font-size:1.35rem;margin:0 0 6px}#ficha p{opacity:.85;margin:0 0 10px}
+#ficha .fi-pr{font-size:1.5rem;font-weight:800;color:#ffd23f}#ficha .fi-pr small{font-size:.85rem;color:#fff;opacity:.75;font-weight:600}
+#ficha .fi-cant{display:flex;align-items:center;justify-content:center;gap:22px;margin:14px 0}
+#ficha .fi-cant button,#ficha .fi-exl button{width:40px;height:40px;border-radius:50%;border:1.5px solid #ffd23f;background:rgba(255,255,255,.08);color:#ffd23f;font-size:1.3rem;font-weight:800;cursor:pointer}
+#ficha .fi-cant b{font-size:1.5rem;min-width:30px;text-align:center}
+#ficha .fi-ex{border:1px solid rgba(255,210,63,.5);border-radius:14px;padding:4px 12px;margin-bottom:14px;background:rgba(0,0,0,.2)}
+#ficha .fi-ex summary{cursor:pointer;font-weight:800;color:#ffd23f;padding:10px 0;list-style:none}#ficha .fi-ex summary::-webkit-details-marker{display:none}
+#ficha .fi-ex summary:after{content:"▾";float:right;transition:transform .2s}#ficha .fi-ex[open] summary:after{transform:rotate(180deg)}
+#ficha .fi-exl{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px dashed rgba(255,255,255,.15)}
+#ficha .fi-exl span{flex:1}#ficha .fi-exl small{display:block;color:#ffd23f;opacity:.9}#ficha .fi-exl b{min-width:20px;text-align:center}
+#ficha .fi-exl button{width:34px;height:34px;font-size:1.1rem}
+#ficha .fi-ok{width:100%;padding:14px;font-size:1.05rem;border:0;cursor:pointer}
+@keyframes fiF{from{opacity:0}}@keyframes fiS{from{transform:translateY(60px);opacity:0}}
+.card[data-ver]{cursor:pointer}
 </style>
 </head>
 <body class="menu">
@@ -612,19 +631,44 @@ function parseCSV(txt){
 const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let productos=[],filtro="Todos";
 
+const esExtra=p=>/adicional|extra/i.test(p.cat||"");
 function pintar(){
-  const g=document.getElementById("grid");
-  g.innerHTML=productos.filter(p=>filtro=="Todos"||p.cat==filtro).map(p=>`
-    <div class="card ${p.ok?"":"agotado"}">
-      ${/^https?:|\.(jpe?g|png|webp)(\?|$)/i.test(p.foto)?`<img src="${esc(p.foto)}" alt="${esc(p.nombre)}" loading="lazy">`:`<div class="emo" aria-hidden="true">${esc(p.foto||"🍚")}</div>`}
+  const g=document.getElementById("grid"), V=productos.filter(p=>!esExtra(p));
+  g.innerHTML=V.filter(p=>filtro=="Todos"||p.cat==filtro).map(p=>`
+    <div class="card ${p.ok?"":"agotado"}" data-ver="${esc(p.nombre)}">
+      ${/^https?:|^data:image|\.(jpe?g|png|webp)(\?|$)/i.test(p.foto)?`<img src="${esc(p.foto)}" alt="${esc(p.nombre)}" loading="lazy">`:`<div class="emo" aria-hidden="true">${esc(p.foto||"🍚")}</div>`}
       ${p.ok?"":`<span class="badge agot-b">✕ Agotado</span>`}<div class="b"><h3>${esc(p.nombre)}</h3><p>${esc(p.desc)}</p>
       <div class="price">$${esc(p.precio)}</div>${bsDe(n(p.precio))?`<div class="bs">≈ ${bsDe(n(p.precio))}</div>`:""}
-      <button class="btn" data-add="${esc(p.nombre)}">${p.ok?"➕ Agregar":"Agotado"}</button></div>
+      <button class="btn">${p.ok?"➕ Agregar":"Agotado"}</button></div>
     </div>`).join("");
-  const cats=["Todos",...new Set(productos.map(p=>p.cat).filter(Boolean))];
+  const cats=["Todos",...new Set(V.map(p=>p.cat).filter(Boolean))];
+  if(!cats.includes(filtro)) filtro="Todos";
   document.getElementById("chips").innerHTML=cats.map(c=>`<button class="chip ${c==filtro?"on":""}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
   document.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{filtro=b.dataset.c;pintar()});
-  document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{const k=b.dataset.add;if(!(productos.find(p=>p.nombre==k)||{}).ok){aviso("Ese producto está agotado por ahora");return;}carro[k]=(carro[k]||0)+1;pintarCarro();b.textContent="✓ Agregado ("+carro[k]+")";setTimeout(()=>b.textContent="➕ Agregar",1200)});
+  g.querySelectorAll("[data-ver]").forEach(c=>c.onclick=()=>{const k=c.dataset.ver;if(!(productos.find(p=>p.nombre==k)||{}).ok){aviso("Ese producto está agotado por ahora");return;}abrirFicha(k);});
+}
+// Ficha del producto: foto grande, cantidad y extras en un desplegable
+function abrirFicha(k){
+  const p=productos.find(x=>x.nombre==k); if(!p) return;
+  const EX=productos.filter(x=>x.ok&&esExtra(x)); let cant=1; const sel={};
+  const foto=/^https?:|^data:image|\.(jpe?g|png|webp)(\?|$)/i.test(p.foto)?`<img src="${esc(p.foto)}" alt="${esc(p.nombre)}">`:`<div class="fi-emo">${esc(p.foto||"🍚")}</div>`;
+  const f=document.createElement("div"); f.id="ficha";
+  f.innerHTML=`<div class="fi-hoja"><button class="fi-x" aria-label="Cerrar">×</button><div class="fi-foto">${foto}</div>
+   <div class="fi-b"><h3>${esc(p.nombre)}</h3><p>${esc(p.desc)}</p><div class="fi-pr">$${esc(p.precio)}${bsDe(n(p.precio))?` <small>≈ ${bsDe(n(p.precio))}</small>`:""}</div>
+   <div class="fi-cant"><button data-c="-1">−</button><b id="fi-n">1</b><button data-c="1">+</button></div>
+   ${EX.length?`<details class="fi-ex"><summary>➕ Agregar extras <span id="fi-exn"></span></summary>${EX.map((x,i)=>`<div class="fi-exl"><span>${esc(x.nombre)}<small>+$${esc(x.precio).replace(/\.00$/,"")}</small></span><button data-e="${i}" data-d="-1">−</button><b id="fi-e${i}">0</b><button data-e="${i}" data-d="1">+</button></div>`).join("")}</details>`:""}
+   <button class="btn fi-ok" id="fi-ok"></button></div></div>`;
+  document.body.appendChild(f); document.body.style.overflow="hidden";
+  const cerrar=()=>{f.remove();document.body.style.overflow="";};
+  const tot=()=>{ let t=cant*n(p.precio), ne=0; EX.forEach((x,i)=>{const c=sel[i]||0; t+=c*n(x.precio); ne+=c;});
+    f.querySelector("#fi-n").textContent=cant; const en=f.querySelector("#fi-exn"); if(en) en.textContent=ne?"("+ne+")":"";
+    f.querySelector("#fi-ok").textContent="🛒 Agregar al pedido · $"+t.toFixed(2).replace(/\.00$/,""); };
+  f.onclick=e=>{ if(e.target==f) cerrar(); }; f.querySelector(".fi-x").onclick=cerrar;
+  f.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{cant=Math.max(1,cant+ +b.dataset.c);tot();});
+  f.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{const i=b.dataset.e;sel[i]=Math.max(0,(sel[i]||0)+ +b.dataset.d);f.querySelector("#fi-e"+i).textContent=sel[i];tot();});
+  f.querySelector("#fi-ok").onclick=()=>{ carro[p.nombre]=(carro[p.nombre]||0)+cant; EX.forEach((x,i)=>{ if(sel[i]) carro[x.nombre]=(carro[x.nombre]||0)+sel[i]; });
+    pintarCarro(); cerrar(); aviso("✓ "+p.nombre+" agregado a tu pedido"); };
+  tot();
 }
 
 let MENU=null;
@@ -641,7 +685,7 @@ API = (window.LC&&/^https:\/\/script\.google\.com\//.test(window.LC.API)) ? wind
      LC.PAGOS.forEach(p=>{ const v=String(c[M[p.id]]||"").trim(); if(v) p.datos=esc(v).replace(/\n/g,"<br>"); else p.datos="Datos de pago por cargar."; }); pintarPagos(); }
    if(c.WhatsApp&&$("hero-wa")){ const w=String(c.WhatsApp).replace(/\D/g,""); if(w) $("hero-wa").href="https://wa.me/"+w; }
    pintarTasa(); topLinks();
-   productos=r.productos.map(p=>({nombre:p.nombre,desc:p.desc||"",precio:p.precio||"",cat:p.cat||"",foto:p.foto||"",ok:p.ok&&!p.agotado,agot:!!p.agotado}));
+   productos=r.productos.filter(p=>!/^prueba$/i.test(p.cat||"")).map(p=>({nombre:p.nombre,desc:p.desc||"",precio:p.precio||"",cat:p.cat||"",foto:p.foto||"",ok:p.ok&&!p.agotado,agot:!!p.agotado}));
    pintarCarro();
    document.getElementById("estado").remove();pintar();
    if(r.faqs&&r.faqs.length){ faqs=r.faqs; opciones(); }
@@ -676,18 +720,6 @@ document.addEventListener("pointerdown",e=>{const b=e.target.closest(".btn,.chip
 document.addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(!b)return;const cd=b.closest(".card");if(cd){cd.classList.remove("elegida");void cd.offsetWidth;cd.classList.add("elegida");}const im=b.closest(".card")&&b.closest(".card").querySelector("img");const bar=$("carro-bar");if(!im)return;
  const r=im.getBoundingClientRect(),v=document.createElement("img");v.src=im.src;v.className="vuela";v.style.left=(r.left+r.width/2-23)+"px";v.style.top=(r.top+r.height/2-23)+"px";document.body.appendChild(v);
  requestAnimationFrame(()=>{const t=bar.getBoundingClientRect();v.style.left=(t.left+t.width/2-23)+"px";v.style.top=(t.top||innerHeight-40)+"px";v.style.transform="scale(.3)";v.style.opacity=".2"});setTimeout(()=>v.remove(),760)},true);
-// Adicionales: al agregar un combo se ofrecen los productos de la categoría "Adicionales"
-(function(){const box=$("extra");let t=null;
- box.querySelector(".ex-x").onclick=()=>box.classList.remove("on");
- document.addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(!b)return;
-  const p=productos.find(x=>x.nombre==b.dataset.add); if(!p||!p.ok||!/combo/i.test(p.cat))return;
-  const ex=productos.filter(x=>x.ok&&/adicional/i.test(x.cat)); if(!ex.length)return;
-  box.querySelector(".ex-ops").innerHTML=ex.map(x=>`<button data-ex="${esc(x.nombre)}">${esc(x.nombre)} · $${esc(x.precio).replace(/\.00$/,"")}</button>`).join("");
-  box.querySelectorAll("[data-ex]").forEach(o=>o.onclick=()=>{const k=o.dataset.ex;carro[k]=(carro[k]||0)+1;pintarCarro();o.classList.add("ok");o.textContent="✓ "+k+" ("+carro[k]+")";clearTimeout(t);t=setTimeout(()=>box.classList.remove("on"),6000);});
-  box.classList.add("on"); clearTimeout(t); t=setTimeout(()=>box.classList.remove("on"),9000);
- });
- $("carro-bar").addEventListener("click",()=>box.classList.remove("on"));
-})();
 </script>
 </body>
 </html>

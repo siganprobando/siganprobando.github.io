@@ -396,10 +396,10 @@ function kpis(a){ $("kpis").innerHTML=a.map(([t,v,c])=>`<div class="kpi vidrio $
 
 function pintar(){
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t==TAB));
-  ["alm","rec","pre","gan","tur","pag"].forEach(t=>$("v-"+t).style.display=t==TAB?"block":"none");
+  ["men","alm","rec","pre","gan","tur","pag"].forEach(t=>$("v-"+t).style.display=t==TAB?"block":"none");
   $("nuevo").style.display=TAB=="alm"?"":"none";
   const nb=(D.insumos||[]).filter(i=>estado(i)!="ok").length; $("t-alm").style.display=nb?"inline-block":"none"; $("t-alm").textContent=nb;
-  ({alm:pintarAlm,rec:pintarRec,pre:pintarPre,gan:pintarGan,tur:pintarTur,pag:pintarPag})[TAB]();
+  ({men:pintarMen,alm:pintarAlm,rec:pintarRec,pre:pintarPre,gan:pintarGan,tur:pintarTur,pag:pintarPag})[TAB]();
 }
 
 /* ---------- costo por g / ml / unidad ---------- */
@@ -655,4 +655,55 @@ if(!/^https:\/\/script\.google\.com\//.test(API)) $("estado").textContent="⚠�
 else if(!PIN||!NOMBRE) login(); else cargar();
 setInterval(()=>{ if(PIN&&!document.querySelector(".modal")&&document.visibilityState=="visible") cargar(); },90000);
 window.__AC={D:()=>D,pintar,platos,costoPlato,desglose,ganancia,filaVenta,costoUnit,lineaCompra,set:(k,v)=>{ if(k=="TAB") TAB=v; if(k=="ALMV") ALMV=v; if(k=="GAN") GAN=v; }};
+/* ---------- Menú: el dueño agrega, edita, oculta y borra productos ---------- */
+let MNC="Todos";
+const fotoSrc=f=>!f?"":/^(https?:|data:image)/i.test(f)?f:/\.(jpe?g|png|webp)(\?|$)/i.test(f)?"../"+f:"";
+const fotoHtml=f=>{ const u=fotoSrc(f); return u?`<img src="${esc(u)}" alt="" loading="lazy">`:esc(f||"🍚"); };
+function pintarMen(){
+  const P=(D.productos||[]).filter(p=>p.cat!="PRUEBA");
+  const cats=[...new Set(P.map(p=>p.cat||"Menú"))];
+  kpis([["Productos",P.length],["Visibles",P.filter(p=>p.disponible!==false).length,"k-val"],["Ocultos",P.filter(p=>p.disponible===false).length,"k-bajo"],["Categorías",cats.length]]);
+  if(MNC!="Todos"&&!cats.includes(MNC)) MNC="Todos";
+  $("mn-chips").innerHTML=["Todos",...cats].map(c=>`<button class="chip ${MNC==c?"on":""}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
+  $("mn-chips").querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{MNC=b.dataset.c;pintarMen();});
+  const L=P.filter(p=>MNC=="Todos"||(p.cat||"Menú")==MNC);
+  $("mn-lista").innerHTML=L.length?L.map(p=>`<button class="mn-it vidrio ${p.disponible===false?"off":""}" data-p="${esc(p.nombre)}" style="width:100%;text-align:left">
+     <div class="ft">${fotoHtml(p.foto)}</div><div class="tx"><b>${esc(p.nombre)}</b><small>${esc(p.desc||"")}</small><small>${esc(p.cat||"Menú")}${p.disponible===false?" · 🙈 Oculto":""}</small></div>
+     <div class="pr">$${esc(String(p.precio||"0").replace(".",","))} ✏️</div></button>`).join(""):`<div class="vacio vidrio">Todavía no hay productos. Toca «Agregar producto».</div>`;
+  $("mn-lista").querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>editarProd((D.productos||[]).find(x=>x.nombre==b.dataset.p)));
+}
+$("mn-nuevo").onclick=()=>editarProd(null);
+function achicar(file){ return new Promise((ok,no)=>{ const fr=new FileReader(); fr.onerror=no; fr.onload=()=>{ const im=new Image(); im.onerror=no; im.onload=()=>{
+  const M=800, k=Math.min(1,M/Math.max(im.width,im.height)), c=document.createElement("canvas"); c.width=Math.round(im.width*k); c.height=Math.round(im.height*k);
+  c.getContext("2d").drawImage(im,0,0,c.width,c.height); ok(c.toDataURL("image/jpeg",0.78)); }; im.src=fr.result; }; fr.readAsDataURL(file); }); }
+function editarProd(p){
+  const n=!p; p=p||{nombre:"",desc:"",precio:"",cat:MNC!="Todos"?MNC:"",foto:"",disponible:true};
+  const cats=[...new Set((D.productos||[]).map(x=>x.cat).filter(c=>c&&c!="PRUEBA"))];
+  let foto=p.foto||"";
+  const m=modal(`<h3>${n?"➕ Nuevo producto":"✏️ "+esc(p.nombre)}</h3><div class="mn-f">
+    <div class="mn-foto" id="mf-ver">${foto?fotoHtml(foto):"📷"}</div><small class="gris">Toca para tomar o elegir una foto</small>
+    <input type="file" id="mf-file" accept="image/*" style="display:none">
+    <label>Nombre</label><input id="mf-n" value="${esc(p.nombre)}" placeholder="Ej: Combo 5 · Pareja" autocomplete="off">
+    <label>Descripción</label><textarea id="mf-d" rows="2" placeholder="Qué trae">${esc(p.desc||"")}</textarea>
+    <label>Precio ($)</label><div class="mon"><b class="sim">$</b><input id="mf-p" inputmode="decimal" value="${esc(String(p.precio||"").replace(".",","))}" placeholder="0,00"></div>
+    <label>Categoría</label><input id="mf-c" list="mf-cl" value="${esc(p.cat||"")}" placeholder="Combos, Adicionales, Refrescos…" autocomplete="off"><datalist id="mf-cl">${cats.map(c=>`<option value="${esc(c)}">`).join("")}</datalist>
+    <label class="mn-sw"><input type="checkbox" id="mf-v" ${p.disponible!==false?"checked":""}> Visible en el menú</label>
+    ${!n?`<small class="gris">Si cambias el nombre, revisa su receta en Recetas.</small>`:""}
+    <div class="mn-bt">${!n?`<button class="b3d rojo" id="mf-del">🗑️ Borrar</button>`:""}<button class="b3d" data-x>Cancelar</button><button class="b3d verde" id="mf-ok">💾 Guardar</button></div>
+    <div id="mf-msg" style="margin-top:8px"></div></div>`);
+  const q=s=>m.querySelector(s);
+  q("#mf-ver").onclick=()=>q("#mf-file").click();
+  q("#mf-file").onchange=e=>{ const f=e.target.files[0]; if(!f) return; q("#mf-msg").textContent="Preparando foto…";
+    achicar(f).then(u=>{ foto=u; q("#mf-ver").innerHTML=`<img src="${u}" alt="">`; q("#mf-msg").textContent=""; }).catch(()=>q("#mf-msg").textContent="⚠️ No pude leer esa foto"); };
+  const fin=r=>{ if(!r.ok){ if(r.error=="PIN"){ m.remove(); PIN="";localStorage.removeItem("pin_encargado");login("PIN incorrecto"); return false; } q("#mf-msg").textContent="⚠️ "+r.error; return false; } return true; };
+  q("#mf-ok").onclick=()=>{ const nombre=q("#mf-n").value.trim(), pv=q("#mf-p").value.trim(), precio=pv.includes(",")?pv.replace(/\./g,"").replace(",","."):pv;
+    if(!nombre) return q("#mf-msg").textContent="⚠️ Escribe el nombre";
+    if(!(parseFloat(precio)>=0)) return q("#mf-msg").textContent="⚠️ Escribe el precio";
+    const b=q("#mf-ok"); b.disabled=true; b.textContent="Guardando…"; q("#mf-msg").textContent=/^data:/.test(foto)?"Subiendo foto (unos segundos)…":"";
+    apiPost({accion:"producto",op:"guardar",original:n?"":p.nombre,nombre,desc:q("#mf-d").value.trim(),precio,cat:q("#mf-c").value.trim(),foto,disponible:q("#mf-v").checked?"SI":"NO"},90000)
+     .then(r=>{ b.disabled=false; b.textContent="💾 Guardar"; if(!fin(r)) return; m.remove(); toast(n?"✅ Producto agregado al menú":"✅ Producto actualizado"); TAB="men"; cargar(); })
+     .catch(()=>{ b.disabled=false; b.textContent="💾 Guardar"; q("#mf-msg").textContent="Sin conexión, intenta de nuevo"; }); };
+  if(!n) q("#mf-del").onclick=()=>{ if(!confirm("¿Borrar «"+p.nombre+"» del menú?")) return;
+    apiPost({accion:"producto",op:"borrar",original:p.nombre}).then(r=>{ if(!fin(r)) return; m.remove(); toast("🗑️ Producto borrado"); cargar(); }).catch(()=>q("#mf-msg").textContent="Sin conexión"); };
+}
 })();

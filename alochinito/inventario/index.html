@@ -223,6 +223,18 @@ body.app .plato-c.pausado{border-left-color:#9aa0a6!important;opacity:.85}
 .g-tab td.pos{color:#86efac;font-weight:800}.g-tab td.neg{color:#ff8a80;font-weight:800}
 .hoy-l{font-size:.85rem;color:var(--txt-2);line-height:1.6}.hoy-l b{color:var(--crema)}
 .seg.ancho{display:grid;grid-template-columns:repeat(auto-fit,minmax(50px,1fr))}
+.mn-it{display:flex;gap:12px;align-items:center;padding:10px;border-radius:16px;margin-top:8px}
+.mn-it .ft{width:64px;height:64px;border-radius:12px;flex:none;object-fit:cover;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;font-size:2rem;overflow:hidden}
+.mn-it .ft img{width:100%;height:100%;object-fit:cover}
+.mn-it .tx{flex:1;min-width:0}.mn-it .tx b{display:block}.mn-it .tx small{color:var(--txt-3);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mn-it .pr{font-weight:800;color:var(--oro,#f5c542);white-space:nowrap}
+.mn-it.off{opacity:.55}
+.mn-f label{display:block;font-weight:700;margin:10px 0 4px}.mn-f input,.mn-f textarea,.mn-f select{width:100%}
+.mn-foto{width:100%;aspect-ratio:4/3;border-radius:14px;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;font-size:3rem;overflow:hidden;cursor:pointer;border:2px dashed rgba(255,255,255,.2)}
+.mn-foto img{width:100%;height:100%;object-fit:cover}
+.mn-sw{display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:700}.mn-sw input{width:auto;transform:scale(1.4)}
+.b3d.rojo{background:linear-gradient(180deg,#ef5350,#b71c1c);color:#fff}
+.mn-bt{display:flex;gap:8px;margin-top:14px}.mn-bt button{flex:1}
 </style>
 </head><body class="app app-inventario">
 <header><h1><span class="marca"><img src="../logo.png" alt="">Alo Chinito</span>📦 Inventario</h1><button id="recargar">⟳</button><button id="salir">Salir</button>
@@ -230,7 +242,7 @@ body.app .plato-c.pausado{border-left-color:#9aa0a6!important;opacity:.85}
 <main>
   <section class="kpis" id="kpis"></section>
   <nav class="tabs vidrio" id="tabs">
-    <button data-t="alm" class="on"><i>🥕</i>Almacén<span class="cnt" id="t-alm" style="display:none"></span></button><button data-t="rec"><i>🍱</i>Recetas</button><button data-t="pre"><i>👨‍🍳</i>Preparar</button><button data-t="gan"><i>💰</i>Ganancias</button><button data-t="tur"><i>📋</i>Turnos<span class="cnt" id="t-tur" style="display:none"></span></button><button data-t="pag"><i>💳</i>Pagos</button>
+    <button data-t="men"><i>📖</i>Menú</button><button data-t="alm" class="on"><i>🥕</i>Almacén<span class="cnt" id="t-alm" style="display:none"></span></button><button data-t="rec"><i>🍱</i>Recetas</button><button data-t="pre"><i>👨‍🍳</i>Preparar</button><button data-t="gan"><i>💰</i>Ganancias</button><button data-t="tur"><i>📋</i>Turnos<span class="cnt" id="t-tur" style="display:none"></span></button><button data-t="pag"><i>💳</i>Pagos</button>
   </nav>
   <section id="v-alm">
     <div class="bigbts"><button class="b3d verde" id="escanear"><i>📷</i>Escanear ticket<small>Foto de la factura</small></button><button class="b3d" id="manual"><i>✍️</i>Compra a mano<small>Cantidad y costo en Bs</small></button></div>
@@ -254,6 +266,12 @@ body.app .plato-c.pausado{border-left-color:#9aa0a6!important;opacity:.85}
   <section id="v-tur" style="display:none">
     <div id="l-tur"></div>
   </section>
+  <section id="v-men" style="display:none">
+    <div class="nota-v vidrio">Lo que cargues aquí sale al instante en el <b>menú de delivery</b> y en el <b>menú de las mesas</b>. Lo que pongas en la categoría <b>Adicionales</b> sale como <b>extra</b> dentro de cada producto.</div>
+    <div class="bigbts"><button class="b3d verde" id="mn-nuevo"><i>➕</i>Agregar producto<small>Nombre, foto y precio</small></button></div>
+    <div class="chips" id="mn-chips"></div>
+    <div id="mn-lista"></div>
+  </section>
   <section id="v-pag" style="display:none">
     <div class="nota-v vidrio">Estos datos los ve el cliente en el <b>menú de delivery</b> al pagar. El pedido se despacha cuando la caja verifica el pago.</div>
     <div class="vidrio" style="padding:14px;border-radius:16px;margin-top:10px">
@@ -268,5 +286,5 @@ body.app .plato-c.pausado{border-left-color:#9aa0a6!important;opacity:.85}
 <input type="file" id="foto" accept="image/*" capture="environment" style="display:none">
 <div class="capa" id="login" style="display:none"><div class="caja"><img class="logo-login" src="../logo.png" alt=""><h2>📦 Inventario</h2><p style="margin-bottom:10px">Solo el encargado.</p><div id="login-msg"></div>
 <input id="nombre" placeholder="Tu nombre"><input id="pin" type="password" inputmode="numeric" placeholder="PIN" style="margin-top:8px"><button id="entrar" style="margin-top:6px">🔓 Entrar</button></div></div>
-<script src="../config.js?v4"></script><script src="inventario.js?n2"></script>
+<script src="../config.js?v4"></script><script src="inventario.js?n3"></script>
 </body></html>
