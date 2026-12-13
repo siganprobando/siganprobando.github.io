@@ -388,7 +388,7 @@ function cargar(){
 }
 const cargarPlatos=()=>api({accion:"platos"}).then(r=>{ if(r.ok){ PL=r; if(TAB=="pre"||TAB=="rec") pintar(); } }).catch(()=>{});
 const cargarCompras=()=>api({accion:"compras"}).then(r=>{ if(r.ok){ CMP=r.compras||[]; if(TAB=="alm") pintar(); } }).catch(()=>{});
-const cargarGanancias=()=>api({accion:"ganancias",dias:GDIAS}).then(r=>{ if(r.ok){ GAN=r; if(TAB=="gan") pintar(); } }).catch(()=>{});
+const cargarGanancias=()=>GDIAS=="q"?cargarQuincenas():api({accion:"ganancias",dias:GDIAS}).then(r=>{ if(r.ok){ GAN=r; if(TAB=="gan") pintar(); } }).catch(()=>{});
 function cargarTurnos(){
   return api({accion:"turnos",dias:31}).then(r=>{ if(!r.ok) return; TUR=r;
     const n=(r.turnos||[]).filter(t=>t.fecha==hoyVE()&&t.lineas.some(l=>l.receta&&l.diferencia>TOL)).length;
@@ -592,8 +592,9 @@ function filaVenta(v,tasa){
   return {fecha:String(campo(v,"fecha","Fecha","dia")||"").slice(0,10)||"—",producto:campo(v,"producto","Producto","plato")||"—",cant,ing,cbs,cus,g,gbs,t};
 }
 function pintarGan(){
-  $("chips-gan").innerHTML=[[1,"Hoy"],[7,"7 días"],[30,"30 días"],[90,"90 días"]].map(([d,t])=>`<button class="chip ${GDIAS==d?"on":""}" data-d="${d}">${t}</button>`).join("");
-  $("chips-gan").querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{ GDIAS=Number(b.dataset.d); GAN=null; pintarGan(); cargarGanancias(); });
+  $("chips-gan").innerHTML=[[1,"Hoy"],[7,"7 días"],[30,"30 días"],[90,"90 días"],["q","📆 Quincenas"]].map(([d,t])=>`<button class="chip ${GDIAS==d?"on":""}" data-d="${d}">${t}</button>`).join("");
+  $("chips-gan").querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{ if(b.dataset.d=="q"){ GDIAS="q"; pintarGan(); cargarQuincenas(); return; } GDIAS=Number(b.dataset.d); GAN=null; pintarGan(); cargarGanancias(); });
+  if(GDIAS=="q"){ pintarQuin(); return; }
   if(!GAN){ kpis([]); $("l-gan").innerHTML=`<div class="vacio vidrio">Cargando ganancias…</div>`; return; }
   const tasa=N(GAN.tasa)||tasaActiva().v, V=(GAN.ventas||[]).map(v=>filaVenta(v,tasa));
   const S=a=>a.reduce((s,x)=>s+(x||0),0);
@@ -608,6 +609,19 @@ function pintarGan(){
   orden.sort().reverse();
   $("l-gan").innerHTML=head+`<div class="g-dia vidrio"><h3><span>🍱 Por plato (todo el período)</span></h3>${tabla(V)}</div>`+
     orden.map(f=>{ const L=dias[f], gi=S(L.map(v=>v.g)); return `<div class="g-dia vidrio"><h3><span>📅 ${esc(fDia(f))}</span><small>${fmt(S(L.map(v=>v.cant)))} platos · <b class="${gi>=0?"mg-ok":"mg-no"}">${esc(usd(gi))}</b></small></h3>${tabla(L)}</div>`; }).join("");
+}
+
+/* ---------- Quincenas: cierre automático cada 1 y 16 ---------- */
+let QUI=null;
+const cargarQuincenas=()=>api({accion:"cierres"}).then(r=>{ if(r.ok){ QUI=r; if(TAB=="gan"&&GDIAS=="q") pintarGan(); } else if(r.error=="PIN"){ PIN="";localStorage.removeItem("pin_encargado");login("PIN incorrecto"); } }).catch(()=>{});
+function pintarQuin(){
+  if(!QUI){ kpis([]); $("l-gan").innerHTML=`<div class="vacio vidrio">Cargando quincenas…</div>`; return; }
+  const a=QUI.actual||{}, C=QUI.cierres||[];
+  kpis([["Quincena en curso",usd(a.totalUsd),"k-val"],["Pedidos entregados",fmt(a.pedidos)],["Cierres anteriores",fmt(C.length)]]);
+  const nota=`<div class="nota-v vidrio">Cada <b>1</b> y <b>16</b> del mes el sistema cierra la quincena solo: guarda los pedidos entregados y deja la caja limpia para que todo vaya rápido. Aquí ves lo vendido en cada una.</div>`;
+  const cur=`<div class="g-dia vidrio"><h3><span>🟢 En curso: ${esc(fDia(a.desde))} a hoy</span><small>${fmt(a.pedidos)} pedidos · <b class="mg-ok">${esc(usd(a.totalUsd))}</b></small></h3></div>`;
+  const ant=C.length?C.map(c=>`<div class="g-dia vidrio"><h3><span>📆 Cierre hasta ${esc(fDia(c.hasta))}</span><small>${fmt(c.pedidos)} pedidos · <b class="mg-ok">${esc(usd(c.totalUsd))}</b></small></h3></div>`).join(""):`<div class="vacio vidrio">Todavía no hay quincenas cerradas.<br><small>La primera se cierra sola el próximo 1 o 16.</small></div>`;
+  $("l-gan").innerHTML=nota+cur+ant;
 }
 
 /* ---------- 5) Turnos ---------- */
