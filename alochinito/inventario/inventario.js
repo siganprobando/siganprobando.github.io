@@ -398,8 +398,15 @@ function cargarTurnos(){
 }
 function kpis(a){ $("kpis").innerHTML=a.map(([t,v,c])=>`<div class="kpi vidrio ${c||""}"><small>${esc(t)}</small><b>${esc(v)}</b></div>`).join(""); }
 
+const SUBALM=[["stock","Stock","package"],["compras","Compras","receipt"],["mov","Movimientos","mantelpiece_clock"]];
+function pintarSubAlm(){ const c=$("sub-alm"); if(!c) return; c.classList.toggle("on",TAB=="alm");
+  c.innerHTML=SUBALM.map(([k,t,f])=>`<button class="${ALMV==k?"on":""}" data-sv="${k}"><img src="../comun/i3d/${f}.png" alt="">${t}</button>`).join("");
+  c.querySelectorAll("[data-sv]").forEach(b=>b.onclick=()=>{ ALMV=b.dataset.sv; menuLat(false); pintarAlm(); window.scrollTo(0,0); }); }
+function menuLat(v){ $("tabs").classList.toggle("abierto",v); $("velo-m").classList.toggle("on",v); }
 function pintar(){
-  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t==TAB));
+  document.querySelectorAll("#tabs>button").forEach(b=>b.classList.toggle("on",b.dataset.t==TAB));
+  { const b=document.querySelector('#tabs>button[data-t="'+TAB+'"]'); if(b&&$("menu-act")) $("menu-act").textContent=b.textContent.replace(/\d+$/,"").trim(); }
+  pintarSubAlm();
   ["men","alm","rec","pre","gan","tur","pag","cor"].forEach(t=>$("v-"+t).style.display=t==TAB?"block":"none");
   $("nuevo").style.display=TAB=="alm"?"":"none";
   const nb=(D.insumos||[]).filter(i=>estado(i)!="ok").length; $("t-alm").style.display=nb?"inline-block":"none"; $("t-alm").textContent=nb;
@@ -417,8 +424,9 @@ function pintarAlm(){
   const I=D.insumos||[];
   const val=I.reduce((a,i)=>a+(i.costo!==""&&i.costo!=null&&(i.moneda||"Bs")=="Bs"?Math.max(0,i.cantidad)*Number(i.costo):0),0);
   kpis([["Insumos",I.length],["Bajo mínimo",I.filter(i=>estado(i)=="bajo").length,"k-bajo"],["Agotados",I.filter(i=>estado(i)=="agotado").length,"k-agot"],["Valor en stock",bs(val),"k-val"]]);
-  $("chips-alm").innerHTML=[["stock","🥕 Stock"],["compras","🧾 Compras"],["mov","🕘 Movimientos"]].map(([k,t])=>`<button class="chip ${ALMV==k?"on":""}" data-v="${k}">${t}</button>`).join("")+`<button class="chip" data-compra>✍️ Agregar compra</button>`;
-  $("chips-alm").querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{ALMV=b.dataset.v;pintarAlm();});
+  $("chips-alm").innerHTML=[["stock","🥕 Stock"],["compras","🧾 Compras"],["mov","🕘 Movimientos"]].map(([k,t])=>`<button class="chip ${ALMV==k?"on":""}" data-v="${k}">${t}</button>`).join("");
+  $("chips-alm").innerHTML=`<button class="chip" data-compra><img src="../comun/i3d/writing_hand.png" alt="" style="width:20px;height:20px;vertical-align:-4px"> Agregar compra</button>`;
+  pintarSubAlm();
   $("chips-alm").querySelectorAll("[data-compra]").forEach(b=>b.onclick=()=>compraManual(""));
   if(ALMV=="compras") return pintarCompras();
   if(ALMV=="mov") return pintarMov();
@@ -742,7 +750,8 @@ $("manual").onclick=()=>compraManual("");
 $("q2").oninput=e=>{ Q2=e.target.value; pintarRec(); };
 $("escanear").onclick=()=>$("foto").click();
 $("foto").onchange=e=>{ const f=e.target.files&&e.target.files[0]; e.target.value=""; if(f) escanear(f); };
-document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{ TAB=b.dataset.t; pintar(); window.scrollTo(0,0); });
+document.querySelectorAll("#tabs>button").forEach(b=>b.onclick=()=>{ TAB=b.dataset.t; if(TAB=="alm"){ ALMV="stock"; } else menuLat(false); pintar(); window.scrollTo(0,0); });
+$("menu-btn").onclick=()=>menuLat(!$("tabs").classList.contains("abierto")); $("velo-m").onclick=()=>menuLat(false);
 if(!/^https:\/\/script\.google\.com\//.test(API)) $("estado").textContent="⚠️ Falta la URL del sistema en config.js.";
 else if(!PIN||!NOMBRE) login(); else cargar();
 setInterval(()=>{ if(PIN&&!document.querySelector(".modal")&&document.visibilityState=="visible") cargar(); },90000);
