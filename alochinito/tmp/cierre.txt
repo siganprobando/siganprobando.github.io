@@ -1,0 +1,644 @@
+/* LoChinitoCierre.gs · cierre semanal Aló Chinito (fuente legible guardada aparte) */
+var LCC_HOJA = '1JFeaEgzNfiWFmA4RVjKFPt5FPIGGqt6XNZsNLMOahmo';
+var LCC_TZ = 'America/Caracas';
+var LCC_CARPETA = 'Aló Chinito - Cierres';
+var LCC_NEGOCIO = 'Aló Chinito';
+var LCC_CERRADOS = ['entregado', 'rechazado', 'cancelado', 'anulado'];
+var LCC_AREAS = [
+{ id: 'cocina', nombre: 'Cocina', clave: 'Correos cocina' },
+{ id: 'inventario', nombre: 'Inventario', clave: 'Correos inventario' },
+{ id: 'ventas', nombre: 'Ventas y ganancias', clave: 'Correos ventas' }
+];
+var LCC_TCOLS = ['Recibió', 'Fecha recibo', 'Hora recibo', 'Recibido cantidad', 'Diferencia recibo'];
+var LCC_MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+var LCC_DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+function lccInstalar() {
+ScriptApp.getProjectTriggers().forEach(function (t) {
+var f = t.getHandlerFunction();
+if (f === 'lcCierreDiario' || f === 'lccSemanaCierre') ScriptApp.deleteTrigger(t);
+});
+ScriptApp.newTrigger('lccSemanaCierre').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(0).inTimezone(LCC_TZ).create();
+DriveApp.getRootFolder();
+var q = MailApp.getRemainingDailyQuota();
+var lista = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction(); });
+Logger.log('ok · cuota correo ' + q + ' · disparadores: ' + lista.join(', ') + ' · zona proyecto: ' + Session.getScriptTimeZone());
+return 'ok';
+}
+function lcCierreDiario() { return; }
+function lccSemanaCierre() {
+var hoy = lccHoy_();
+var cur = lccSemana_(hoy);
+var ant = lccSemana_(lccSuma_(cur.desde, -1));
+var r = lccCerrar_(ant, false);
+Logger.log(JSON.stringify(r));
+return r;
+}
+function lccProbarSinEnviar() {
+var sem = lccSemana_(lccHoy_());
+var D = lccDatos_(sem, lccHoy_());
+var r = { semana: sem, turnos: D.turnos.length, compras: D.compras.length, movimientos: D.movs.length, produccion: D.prod.length, pedidos: D.pedidos.length, ventas: D.ventas.length, correos: lccLeeCorreos_() };
+Logger.log(JSON.stringify(r));
+return r;
+}
+function lccRuta_(d) {
+if (!d || String(d.app || '') !== 'lochinito') return null;
+var a = String(d.accion || '');
+if (['cierres', 'correos', 'reporteprueba', 'recibirturno', 'ultimoturno', 'turno', 'pagosver'].indexOf(a) < 0) return null;
+try {
+if (a === 'cierres') return lccLista_(d);
+if (a === 'correos') return lccCorreos_(d);
+if (a === 'reporteprueba') return lccPrueba_(d);
+if (a === 'recibirturno') return lccRecibir_(d);
+if (a === 'ultimoturno') return lccUltimoResp_(d);
+if (a === 'turno') return lccTurnoMas_(d);
+if (a === 'pagosver') return lccPagosVer_(d);
+} catch (err) {
+if (a === 'turno') return null;
+return { ok: false, error: String(err && err.message || err) };
+}
+return null;
+}
+function lccPin_(d, roles) {
+var pines = {};
+try { if (typeof LC_PINES !== 'undefined' && LC_PINES) pines = LC_PINES; } catch (x) { pines = {}; }
+var pin = String(d.pin || '');
+if (!pin) return false;
+for (var i = 0; i < roles.length; i++) if (pines[roles[i]] && String(pines[roles[i]]) === pin) return true;
+return false;
+}
+function lccHoy_() { return Utilities.formatDate(new Date(), LCC_TZ, 'yyyy-MM-dd'); }
+function lccAhora_() { return Utilities.formatDate(new Date(), LCC_TZ, 'HH:mm'); }
+function lccFecha_(v) {
+if (v instanceof Date) return Utilities.formatDate(v, LCC_TZ, 'yyyy-MM-dd');
+var s = String(v || '').trim();
+if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+var m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+if (m) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+return '';
+}
+function lccUtc_(ymd) { var p = ymd.split('-'); return new Date(Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2]), 12)); }
+function lccIso_(dt) { return Utilities.formatDate(dt, 'UTC', 'yyyy-MM-dd'); }
+function lccSuma_(ymd, n) { return lccIso_(new Date(lccUtc_(ymd).getTime() + n * 864e5)); }
+function lccSemana_(ymd) {
+var dt = lccUtc_(ymd);
+var atras = (dt.getUTCDay() + 6) % 7;
+var desde = lccIso_(new Date(dt.getTime() - atras * 864e5));
+return { desde: desde, hasta: lccSuma_(desde, 6) };
+}
+function lccRango_(sem) {
+var a = lccUtc_(sem.desde), b = lccUtc_(sem.hasta);
+var da = a.getUTCDate(), db = b.getUTCDate(), ma = LCC_MESES[a.getUTCMonth()], mb = LCC_MESES[b.getUTCMonth()], ya = a.getUTCFullYear(), yb = b.getUTCFullYear();
+if (ya !== yb) return da + ' ' + ma + ' ' + ya + ' – ' + db + ' ' + mb + ' ' + yb;
+if (ma !== mb) return da + ' ' + ma + ' – ' + db + ' ' + mb + ' ' + yb;
+return da + '–' + db + ' ' + mb + ' ' + yb;
+}
+function lccDiaTxt_(ymd) {
+if (!ymd) return '';
+var d = lccUtc_(ymd);
+return LCC_DIAS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + LCC_MESES[d.getUTCMonth()];
+}
+function lccN_(v) {
+if (typeof v === 'number') return v;
+var s = String(v == null ? '' : v).replace(/[^\d.,\-]/g, '');
+if (!s) return 0;
+if (s.indexOf(',') >= 0 && s.indexOf('.') >= 0) s = s.replace(/\./g, '').replace(',', '.');
+else if (s.indexOf(',') >= 0) s = s.replace(',', '.');
+var n = parseFloat(s);
+return isNaN(n) ? 0 : n;
+}
+function lccR2_(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+function lccNum_(n, dec) {
+var d = dec == null ? 2 : dec;
+var x = Number(n) || 0;
+var neg = x < 0; x = Math.abs(x);
+var s = x.toFixed(d);
+var p = s.split('.');
+var ent = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+var r = p.length > 1 ? ent + ',' + p[1] : ent;
+if (d > 2 && p.length > 1) r = r.replace(/0+$/, '').replace(/,$/, '');
+return (neg ? '-' : '') + r;
+}
+function lccUsd_(n) { return '$ ' + lccNum_(n, 2); }
+function lccCant_(n) { return lccNum_(n, 3); }
+function lccEsc_(s) {
+return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function lccTabla_(ss, nombre) {
+var sh = ss.getSheetByName(nombre);
+if (!sh || sh.getLastRow() < 1) return { sh: sh, head: [], val: [], ver: [], col: function () { return -1; } };
+var rango = sh.getDataRange();
+var val = rango.getValues(), ver = rango.getDisplayValues();
+var head = ver[0].map(function (h) { return String(h).trim(); });
+return {
+sh: sh, head: head, val: val, ver: ver,
+col: function (n) { return head.indexOf(n); }
+};
+}
+function lccObj_(T, i) {
+var o = {};
+for (var c = 0; c < T.head.length; c++) if (T.head[c]) o[T.head[c]] = T.ver[i][c];
+var cF = T.col('Fecha');
+o._fecha = cF >= 0 ? (lccFecha_(T.val[i][cF]) || lccFecha_(T.ver[i][cF])) : '';
+var cH = T.col('Hora');
+o._hora = cH >= 0 ? String(T.ver[i][cH] || '').slice(0, 5) : '';
+o._fila = i;
+return o;
+}
+function lccFilasSemana_(T, sem, hastaDia) {
+var out = [], fin = hastaDia || sem.hasta;
+for (var i = 1; i < T.val.length; i++) {
+var o = lccObj_(T, i);
+if (o._fecha && o._fecha >= sem.desde && o._fecha <= fin) out.push(o);
+}
+return out;
+}
+function lccDatos_(sem, hastaDia) {
+var ss = SpreadsheetApp.openById(LCC_HOJA);
+var D = { sem: sem, hastaDia: hastaDia || sem.hasta, ss: ss };
+D.turnos = lccFilasSemana_(lccTabla_(ss, 'Turnos'), sem, hastaDia);
+D.compras = lccFilasSemana_(lccTabla_(ss, 'Compras'), sem, hastaDia);
+D.movs = lccFilasSemana_(lccTabla_(ss, 'Movimientos'), sem, hastaDia);
+D.prod = lccFilasSemana_(lccTabla_(ss, 'Producción'), sem, hastaDia);
+D.pedidos = lccFilasSemana_(lccTabla_(ss, 'Pedidos'), sem, hastaDia);
+D.tickets = lccFilasSemana_(lccTabla_(ss, 'Tickets'), sem, hastaDia);
+D.ventas = lccFilasSemana_(lccTabla_(ss, 'Ventas'), sem, hastaDia);
+var I = lccTabla_(ss, 'Inventario');
+D.inv = [];
+for (var i = 1; i < I.val.length; i++) { var o = lccObj_(I, i); if (o['Insumo']) D.inv.push(o); }
+var P = lccTabla_(ss, 'Platos');
+D.platos = [];
+for (var j = 1; j < P.val.length; j++) { var q = lccObj_(P, j); if (q['Producto']) D.platos.push(q); }
+return D;
+}
+function lccLeeCorreos_() {
+var sh = SpreadsheetApp.openById(LCC_HOJA).getSheetByName('Config');
+var out = {};
+LCC_AREAS.forEach(function (a) { out[a.id] = []; });
+if (!sh) return out;
+var v = sh.getDataRange().getDisplayValues();
+LCC_AREAS.forEach(function (a) {
+for (var i = 0; i < v.length; i++) if (String(v[i][0]).trim() === a.clave) out[a.id] = lccLimpiaCorreos_(v[i][1]).ok;
+});
+return out;
+}
+function lccLimpiaCorreos_(txt) {
+var partes = String(txt || '').split(/[\s,;]+/), ok = [], malos = [], vistos = {};
+partes.forEach(function (p) {
+var c = p.trim().toLowerCase();
+if (!c) return;
+if (!/^[^\s@,;]+@[^\s@,;]+\.[a-z]{2,}$/.test(c)) { malos.push(p.trim()); return; }
+if (vistos[c]) return;
+vistos[c] = 1; ok.push(c);
+});
+return { ok: ok, malos: malos };
+}
+function lccCorreos_(d) {
+if (!lccPin_(d, ['encargado'])) return { ok: false, error: 'PIN' };
+if (String(d.guardar || '') !== '1') return { ok: true, correos: lccLeeCorreos_() };
+var nuevos = {}, errores = [];
+LCC_AREAS.forEach(function (a) {
+var r = lccLimpiaCorreos_(d[a.id]);
+if (r.malos.length) errores.push(a.nombre + ': ' + r.malos.join(', '));
+if (r.ok.length > 20) errores.push(a.nombre + ': máximo 20 correos');
+nuevos[a.id] = r.ok;
+});
+if (errores.length) return { ok: false, error: 'Correo no válido · ' + errores.join(' · ') };
+var lock = LockService.getScriptLock(); lock.waitLock(20000);
+try {
+var sh = SpreadsheetApp.openById(LCC_HOJA).getSheetByName('Config');
+if (!sh) return { ok: false, error: 'Falta la pestaña Config' };
+var v = sh.getDataRange().getDisplayValues();
+LCC_AREAS.forEach(function (a) {
+var val = nuevos[a.id].join(', ');
+var fila = -1;
+for (var i = 0; i < v.length; i++) if (String(v[i][0]).trim() === a.clave) { fila = i + 1; break; }
+if (fila > 0) sh.getRange(fila, 2).setNumberFormat('@').setValue(val);
+else {
+var nf = sh.getLastRow() + 1;
+sh.getRange(nf, 1, 1, 3).setNumberFormat('@').setValues([[a.clave, val, 'Reporte semanal en PDF · se edita en Inventario › Correos']]);
+}
+});
+return { ok: true, correos: nuevos };
+} finally { lock.releaseLock(); }
+}
+function lccCss_() {
+return '<style>' +
+'body{font-family:Arial,Helvetica,sans-serif;color:#222;font-size:10.5px;margin:18px}' +
+'h1{font-size:19px;color:#8b0d0d;margin:0}' +
+'.sub{color:#555;font-size:12px;margin:2px 0 12px}' +
+'h2{font-size:13.5px;color:#8b0d0d;border-bottom:2px solid #f4b400;padding-bottom:2px;margin:16px 0 6px}' +
+'h3{font-size:11.5px;margin:12px 0 4px;color:#333}' +
+'table{border-collapse:collapse;width:100%;margin:4px 0 8px}' +
+'th{background:#8b0d0d;color:#fff;text-align:left;padding:4px 5px;font-size:10px}' +
+'td{border-bottom:1px solid #ddd;padding:3px 5px;vertical-align:top}' +
+'td.n,th.n{text-align:right}' +
+'tr.tot td{font-weight:bold;background:#fff4d6}' +
+'.k{display:inline-block;border:1px solid #e0c060;background:#fff9e6;border-radius:6px;padding:6px 10px;margin:0 6px 6px 0}' +
+'.k small{display:block;color:#666;font-size:9.5px}.k b{font-size:14px}' +
+'.mal{color:#b00020;font-weight:bold}.bien{color:#1e7a3c;font-weight:bold}' +
+'.vacio{color:#777;font-style:italic}' +
+'.pie{margin-top:18px;color:#888;font-size:9px;border-top:1px solid #ddd;padding-top:4px}' +
+'</style>';
+}
+function lccTablaHtml_(cols, filas, numericas, total) {
+if (!filas.length) return '<p class="vacio">Sin registros en la semana.</p>';
+var num = numericas || [];
+var h = '<table><tr>' + cols.map(function (c, i) { return '<th' + (num.indexOf(i) >= 0 ? ' class="n"' : '') + '>' + lccEsc_(c) + '</th>'; }).join('') + '</tr>';
+filas.forEach(function (f) {
+h += '<tr>' + f.map(function (x, i) { return '<td' + (num.indexOf(i) >= 0 ? ' class="n"' : '') + '>' + (x && x.html ? x.html : lccEsc_(x)) + '</td>'; }).join('') + '</tr>';
+});
+if (total) h += '<tr class="tot">' + total.map(function (x, i) { return '<td' + (num.indexOf(i) >= 0 ? ' class="n"' : '') + '>' + lccEsc_(x) + '</td>'; }).join('') + '</tr>';
+return h + '</table>';
+}
+function lccDoc_(area, D, prueba, cuerpo) {
+var ahora = Utilities.formatDate(new Date(), LCC_TZ, 'dd/MM/yyyy HH:mm');
+var sub = 'Reporte de ' + area + ' · semana del ' + lccDiaTxt_(D.sem.desde) + ' al ' + lccDiaTxt_(D.sem.hasta) + ' (' + lccRango_(D.sem) + ')';
+if (prueba) sub += ' · PRUEBA: semana en curso hasta ' + lccDiaTxt_(D.hastaDia);
+return '<html><head><meta charset="utf-8">' + lccCss_() + '</head><body>' +
+'<h1>' + lccEsc_(LCC_NEGOCIO) + '</h1><div class="sub">' + lccEsc_(sub) + '</div>' + cuerpo +
+'<div class="pie">Generado el ' + ahora + ' (hora de Caracas) · ' + lccEsc_(LCC_NEGOCIO) + '</div></body></html>';
+}
+function lccK_(t, v, cls) { return '<span class="k"><small>' + lccEsc_(t) + '</small><b' + (cls ? ' class="' + cls + '"' : '') + '>' + lccEsc_(v) + '</b></span>'; }
+function lccHtmlCocina_(D, prueba) {
+var grupos = {}, orden = [];
+D.turnos.forEach(function (t) {
+var k = t['Turno'] || (t._fecha + ' ' + t._hora);
+if (!grupos[k]) { grupos[k] = []; orden.push(k); }
+grupos[k].push(t);
+});
+var recibidos = orden.filter(function (k) { return grupos[k].some(function (t) { return String(t['Recibió'] || '').trim(); }); }).length;
+var conDif = 0;
+var cuerpo = '';
+orden.forEach(function (k) {
+var L = grupos[k], t0 = L[0];
+var rec = '';
+L.forEach(function (t) { if (String(t['Recibió'] || '').trim()) rec = t; });
+var difRec = L.filter(function (t) { return Math.abs(lccN_(t['Diferencia recibo'])) > 0.0001; });
+if (difRec.length) conDif++;
+cuerpo += '<h3>Turno ' + lccEsc_(k) + ' · ' + lccEsc_(lccDiaTxt_(t0._fecha)) + ' ' + lccEsc_(t0._hora) +
+' · Entregó: <b>' + lccEsc_(t0['Cocinero'] || '—') + '</b> · Recibió: ' +
+(rec ? '<b>' + lccEsc_(rec['Recibió']) + '</b> (' + lccEsc_(lccDiaTxt_(lccFecha_(rec['Fecha recibo']))) + ' ' + lccEsc_(String(rec['Hora recibo'] || '').slice(0, 5)) + ')' : '<span class="mal">sin recibir</span>') + '</h3>';
+var filas = L.map(function (t) {
+var dif = lccN_(t['Diferencia']), dr = t['Recibido cantidad'] === undefined || t['Recibido cantidad'] === '' ? null : lccN_(t['Diferencia recibo']);
+return [t['Insumo'], t['Unidad'], lccCant_(lccN_(t['Inicio'])), lccCant_(lccN_(t['Compras'])), lccCant_(lccN_(t['Usado'])), lccCant_(lccN_(t['Esperado recetas'])),
+{ html: '<span class="' + (dif > 0.0001 && String(t['Con receta']).toUpperCase() === 'SI' ? 'mal' : '') + '">' + lccEsc_(lccCant_(dif)) + '</span>' },
+lccCant_(lccN_(t['Quedó'])),
+t['Recibido cantidad'] === undefined || t['Recibido cantidad'] === '' ? '—' : lccCant_(lccN_(t['Recibido cantidad'])),
+dr == null ? '—' : { html: '<span class="' + (Math.abs(dr) > 0.0001 ? 'mal' : 'bien') + '">' + (Math.abs(dr) > 0.0001 ? lccEsc_(lccCant_(dr)) : '✓') + '</span>' }];
+});
+cuerpo += lccTablaHtml_(['Insumo', 'Unidad', 'Inicio', 'Compras', 'Usado', 'Esperado recetas', 'Diferencia', 'Quedó (entregó)', 'Recibido', 'Dif. recibo'], filas, [2, 3, 4, 5, 6, 7, 8, 9]);
+});
+var kp = lccK_('Turnos entregados', String(orden.length)) + lccK_('Recibidos', String(recibidos), recibidos < orden.length ? 'mal' : 'bien') + lccK_('Con diferencias al recibir', String(conDif), conDif ? 'mal' : 'bien');
+var nota = '<p>Usado = inicio + compras − quedó. Esperado = lo que descontaron las recetas. Diferencia positiva = se usó más de lo esperado. Dif. recibo = lo que contó quien recibió − lo que dejó quien entregó.</p>';
+if (!orden.length) cuerpo = '<p class="vacio">No se entregó ningún turno esta semana.</p>';
+return lccDoc_('Cocina', D, prueba, '<h2>Resumen</h2>' + kp + nota + '<h2>Entregas y recepciones de turno</h2>' + cuerpo);
+}
+function lccHtmlInventario_(D, prueba) {
+var bajo = 0, agot = 0, valor = {};
+var ex = D.inv.map(function (i) {
+var c = lccN_(i['Cantidad actual']), m = lccN_(i['Mínimo']);
+var est = c <= 0 ? 'Agotado' : c < m ? 'Bajo mínimo' : 'OK';
+if (est === 'Agotado') agot++; else if (est === 'Bajo mínimo') bajo++;
+var costo = String(i['Costo'] || '').trim(), mon = i['Moneda'] || 'Bs';
+if (costo && c > 0) valor[mon] = (valor[mon] || 0) + c * lccN_(costo);
+return [i['Insumo'], i['Categoría'] || '', i['Unidad'] || '', lccCant_(c), lccCant_(m), { html: '<span class="' + (est === 'OK' ? 'bien' : 'mal') + '">' + est + '</span>' }, costo ? mon + ' ' + lccNum_(lccN_(costo), 2) : '—'];
+});
+var valTxt = Object.keys(valor).map(function (k) { return k + ' ' + lccNum_(valor[k], 2); }).join(' · ') || '—';
+var compTot = {};
+var comp = D.compras.map(function (c) {
+var mon = c['Moneda'] || 'Bs', tot = lccN_(c['Total ticket'] || c['Suma líneas']);
+compTot[mon] = (compTot[mon] || 0) + tot;
+return [lccDiaTxt_(c._fecha) + ' ' + c._hora, c['Comercio'] || '', c['Líneas'] || '', mon + ' ' + lccNum_(tot, 2), c['Quién'] || ''];
+});
+var compTxt = Object.keys(compTot).map(function (k) { return k + ' ' + lccNum_(compTot[k], 2); }).join(' · ') || '0';
+var prod = D.prod.map(function (p) {
+return [lccDiaTxt_(p._fecha) + ' ' + p._hora, p['Producto'] || '', p['Tipo'] || '', lccCant_(lccN_(p['Cantidad'])), (p['Moneda'] || 'Bs') + ' ' + lccNum_(lccN_(p['Costo total']), 2), p['Quién'] || ''];
+});
+var movs = D.movs.map(function (m) {
+var nota = String(m['Nota'] || ''); if (nota.length > 90) nota = nota.slice(0, 90) + '…';
+return [lccDiaTxt_(m._fecha) + ' ' + m._hora, m['Insumo'] || '', m['Tipo'] || '', lccCant_(lccN_(m['Cantidad'])), lccCant_(lccN_(m['Queda'])), m['Quién'] || '', nota];
+});
+var pl = D.platos.map(function (p) { return [p['Producto'], p['Modo'] || '', lccCant_(lccN_(p['Stock']))]; });
+var kp = lccK_('Insumos', String(D.inv.length)) + lccK_('Bajo mínimo', String(bajo), bajo ? 'mal' : 'bien') + lccK_('Agotados', String(agot), agot ? 'mal' : 'bien') +
+lccK_('Valor en stock', valTxt) + lccK_('Compras de la semana', compTxt) + lccK_('Preparaciones', String(D.prod.length));
+var cuerpo = '<h2>Resumen</h2>' + kp +
+'<h2>Existencias al cierre</h2>' + lccTablaHtml_(['Insumo', 'Categoría', 'Unidad', 'Cantidad', 'Mínimo', 'Estado', 'Costo por unidad'], ex, [3, 4]) +
+(pl.length ? '<h3>Platos preparados en stock</h3>' + lccTablaHtml_(['Plato', 'Modo', 'Stock'], pl, [2]) : '') +
+'<h2>Compras</h2>' + lccTablaHtml_(['Fecha', 'Comercio', 'Detalle', 'Total', 'Quién'], comp, [3]) +
+'<h2>Producción (preparar)</h2>' + lccTablaHtml_(['Fecha', 'Plato', 'Tipo', 'Cantidad', 'Costo', 'Quién'], prod, [3, 4]) +
+'<h2>Movimientos del almacén</h2>' + lccTablaHtml_(['Fecha', 'Insumo', 'Tipo', 'Cantidad', 'Queda', 'Quién', 'Nota'], movs, [3, 4]);
+return lccDoc_('Inventario', D, prueba, cuerpo);
+}
+function lccResumenVentas_(D) {
+var r = { pedidos: 0, vendido: 0, platos: 0, ingreso: 0, costo: 0, ganancia: 0, dias: {}, prods: {} };
+D.pedidos.forEach(function (p) {
+if (String(p['Estado'] || '').toLowerCase().trim() !== 'entregado') return;
+r.pedidos++; r.vendido += lccN_(p['Total']);
+var dd = r.dias[p._fecha] = r.dias[p._fecha] || { pedidos: 0, vendido: 0, platos: 0, ingreso: 0, costo: 0, ganancia: 0 };
+dd.pedidos++; dd.vendido += lccN_(p['Total']);
+});
+D.ventas.forEach(function (v) {
+var cant = lccN_(v['Cantidad']) || 1, ing = lccN_(v['Ingreso $']), cos = lccN_(v['Costo $']), gan = String(v['Ganancia $'] || '') !== '' ? lccN_(v['Ganancia $']) : ing - cos;
+r.platos += cant; r.ingreso += ing; r.costo += cos; r.ganancia += gan;
+var dd = r.dias[v._fecha] = r.dias[v._fecha] || { pedidos: 0, vendido: 0, platos: 0, ingreso: 0, costo: 0, ganancia: 0 };
+dd.platos += cant; dd.ingreso += ing; dd.costo += cos; dd.ganancia += gan;
+var k = v['Producto'] || '—';
+var pp = r.prods[k] = r.prods[k] || { cant: 0, ingreso: 0, costo: 0, ganancia: 0 };
+pp.cant += cant; pp.ingreso += ing; pp.costo += cos; pp.ganancia += gan;
+});
+return r;
+}
+function lccHtmlVentas_(D, prueba) {
+var r = lccResumenVentas_(D);
+var margen = r.ingreso > 0 ? Math.round(r.ganancia / r.ingreso * 100) + '%' : '—';
+var kp = lccK_('Pedidos entregados', String(r.pedidos)) + lccK_('Vendido (entregados)', lccUsd_(r.vendido)) + lccK_('Platos vendidos', lccCant_(r.platos)) +
+lccK_('Ingreso por platos', lccUsd_(r.ingreso)) + lccK_('Costo', lccUsd_(r.costo)) + lccK_('Ganancia', lccUsd_(r.ganancia) + ' (' + margen + ')', r.ganancia >= 0 ? 'bien' : 'mal');
+var dias = [];
+for (var i = 0; i < 7; i++) {
+var f = lccSuma_(D.sem.desde, i);
+if (f > D.hastaDia) break;
+var x = r.dias[f] || { pedidos: 0, vendido: 0, platos: 0, ingreso: 0, costo: 0, ganancia: 0 };
+dias.push([lccDiaTxt_(f), String(x.pedidos), lccUsd_(x.vendido), lccCant_(x.platos), lccUsd_(x.ingreso), lccUsd_(x.costo), lccUsd_(x.ganancia)]);
+}
+var totD = ['Total', String(r.pedidos), lccUsd_(r.vendido), lccCant_(r.platos), lccUsd_(r.ingreso), lccUsd_(r.costo), lccUsd_(r.ganancia)];
+var prods = Object.keys(r.prods).sort(function (a, b) { return r.prods[b].ganancia - r.prods[a].ganancia; }).map(function (k) {
+var p = r.prods[k];
+return [k, lccCant_(p.cant), lccUsd_(p.ingreso), lccUsd_(p.costo), lccUsd_(p.ganancia), p.ingreso > 0 ? Math.round(p.ganancia / p.ingreso * 100) + '%' : '—'];
+});
+var est = {};
+var ped = D.pedidos.map(function (p) {
+var e = String(p['Estado'] || '').trim() || '—'; est[e] = (est[e] || 0) + 1;
+var quien = String(p['Tipo'] || '') === 'mesonero' || p['Mesa'] ? 'Mesa ' + (p['Mesa'] || '') : (p['Cliente'] || '');
+var det = String(p['Pedido'] || ''); if (det.length > 80) det = det.slice(0, 80) + '…';
+return [p['Num'] || '', lccDiaTxt_(p._fecha) + ' ' + p._hora, p['Tipo'] || '', quien, det, lccUsd_(lccN_(p['Total'])), e];
+});
+var estTxt = Object.keys(est).map(function (k) { return k + ': ' + est[k]; }).join(' · ');
+var tic = D.tickets.map(function (t) { return [t['Ticket'] || '', lccDiaTxt_(t._fecha) + ' ' + t._hora, t['Mesa'] || '', lccUsd_(lccN_(t['Total'])), t['Pago'] || '', t['Cajero'] || '']; });
+var cuerpo = '<h2>Resumen</h2>' + kp +
+'<p>Vendido = total de los pedidos entregados. Ingreso, costo y ganancia salen de los platos con receta que aprobó la caja (costo de los insumos de la receta).</p>' +
+'<h2>Por día</h2>' + lccTablaHtml_(['Día', 'Pedidos', 'Vendido', 'Platos', 'Ingreso', 'Costo', 'Ganancia'], dias, [1, 2, 3, 4, 5, 6], totD) +
+'<h2>Por producto</h2>' + lccTablaHtml_(['Producto', 'Cantidad', 'Ingreso', 'Costo', 'Ganancia', 'Margen'], prods, [1, 2, 3, 4, 5]) +
+'<h2>Pedidos de la semana</h2>' + (estTxt ? '<p>' + lccEsc_(estTxt) + '</p>' : '') + lccTablaHtml_(['N.º', 'Fecha', 'Tipo', 'Cliente / mesa', 'Pedido', 'Total', 'Estado'], ped, [5]) +
+'<h2>Tickets de mesa</h2>' + lccTablaHtml_(['Ticket', 'Fecha', 'Mesa', 'Total', 'Pago', 'Cajero'], tic, [3]);
+return lccDoc_('Ventas y ganancias', D, prueba, cuerpo);
+}
+function lccCarpeta_() {
+var it = DriveApp.getFoldersByName(LCC_CARPETA);
+return it.hasNext() ? it.next() : DriveApp.createFolder(LCC_CARPETA);
+}
+function lccReportes_(D, prueba) {
+var correos = lccLeeCorreos_();
+var carpeta = lccCarpeta_();
+var html = { cocina: lccHtmlCocina_(D, prueba), inventario: lccHtmlInventario_(D, prueba), ventas: lccHtmlVentas_(D, prueba) };
+var rango = lccRango_(D.sem);
+var out = [];
+LCC_AREAS.forEach(function (a) {
+var nombre = LCC_NEGOCIO + ' - ' + a.nombre + ' - semana ' + D.sem.desde + ' a ' + D.sem.hasta + (prueba ? ' (PRUEBA ' + Utilities.formatDate(new Date(), LCC_TZ, 'yyyy-MM-dd HHmm') + ')' : '');
+var pdf = Utilities.newBlob(html[a.id], 'text/html', nombre + '.html').getAs('application/pdf').setName(nombre + '.pdf');
+var f = carpeta.createFile(pdf);
+var r = { area: a.id, nombre: a.nombre, pdf: f.getId(), a: correos[a.id] || [], enviado: false };
+if (r.a.length) {
+try {
+var asunto = LCC_NEGOCIO + ' · ' + a.nombre + ' · semana ' + rango + (prueba ? ' (prueba)' : '');
+var cuerpo = '<p>Hola,</p><p>Adjunto el reporte de <b>' + lccEsc_(a.nombre) + '</b> de ' + lccEsc_(LCC_NEGOCIO) + ', semana del ' + lccEsc_(lccDiaTxt_(D.sem.desde)) + ' al ' + lccEsc_(lccDiaTxt_(D.sem.hasta)) + '.</p>' +
+(prueba ? '<p><i>Es un envío de prueba con lo que va de la semana en curso. No se cerró ni se movió nada.</i></p>' : '<p>La semana quedó cerrada y guardada.</p>') +
+'<p>— ' + lccEsc_(LCC_NEGOCIO) + '</p>';
+MailApp.sendEmail({ to: r.a.join(','), subject: asunto, htmlBody: cuerpo, attachments: [pdf], name: LCC_NEGOCIO });
+r.enviado = true;
+} catch (err) { r.error = String(err && err.message || err); }
+}
+out.push(r);
+});
+return out;
+}
+function lccPrueba_(d) {
+if (!lccPin_(d, ['encargado'])) return { ok: false, error: 'PIN' };
+var cache = CacheService.getScriptCache();
+if (cache.get('lcc_prueba')) return { ok: false, error: 'Espera un minuto antes de enviar otra prueba' };
+cache.put('lcc_prueba', '1', 60);
+var hoy = lccHoy_();
+var sem = lccSemana_(hoy);
+var D = lccDatos_(sem, hoy);
+var rep = lccReportes_(D, true);
+return { ok: true, semana: sem, hasta: hoy, reportes: rep.map(function (r) { return { area: r.area, nombre: r.nombre, a: r.a, enviado: r.enviado, error: r.error || '' }; }) };
+}
+function lccMover_(sh, T, filas, destino) {
+if (!filas.length) return 0;
+var head = T.head;
+var dsh = destino.getSheetByName(sh.getName()) || destino.insertSheet(sh.getName());
+if (dsh.getLastRow() === 0) {
+dsh.getRange(1, 1, 1, head.length).setNumberFormat('@').setValues([head]).setFontWeight('bold');
+dsh.setFrozenRows(1);
+}
+var mover = filas.map(function (i) { return T.ver[i]; });
+dsh.getRange(dsh.getLastRow() + 1, 1, mover.length, head.length).setNumberFormat('@').setValues(mover);
+var frozen = sh.getFrozenRows() || 1;
+if (sh.getMaxRows() - filas.length <= frozen) sh.insertRowsAfter(sh.getMaxRows(), 1);
+var bloques = [], ini = filas[0], fin = filas[0];
+for (var k = 1; k < filas.length; k++) {
+if (filas[k] === fin + 1) fin = filas[k]; else { bloques.push([ini, fin]); ini = fin = filas[k]; }
+}
+bloques.push([ini, fin]);
+for (var b = bloques.length - 1; b >= 0; b--) sh.deleteRows(bloques[b][0] + 1, bloques[b][1] - bloques[b][0] + 1);
+return filas.length;
+}
+function lccDestino_(sem) {
+var carpeta = lccCarpeta_();
+var nombre = LCC_NEGOCIO + ' - Cierre semana ' + sem.desde + ' a ' + sem.hasta;
+var fs = carpeta.getFilesByName(nombre);
+if (fs.hasNext()) return SpreadsheetApp.open(fs.next());
+var nuevo = SpreadsheetApp.create(nombre);
+DriveApp.getFileById(nuevo.getId()).moveTo(carpeta);
+return nuevo;
+}
+function lccHojaCierres_(ss) {
+var cs = ss.getSheetByName('Cierres');
+var head = ['Fecha cierre', 'Semana desde', 'Semana hasta', 'Pedidos entregados', 'Vendido $', 'Platos vendidos', 'Ingreso $', 'Costo $', 'Ganancia $', 'Turnos', 'Compras', 'Filas archivadas', 'Archivo', 'PDF', 'Enviado a', 'Nota'];
+if (!cs) {
+cs = ss.insertSheet('Cierres');
+cs.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold');
+cs.setFrozenRows(1);
+}
+return cs;
+}
+function lccCerrar_(sem, soloProbar) {
+var lock = LockService.getScriptLock();
+lock.waitLock(30000);
+try {
+var ss = SpreadsheetApp.openById(LCC_HOJA);
+var cs = lccHojaCierres_(ss);
+var cv = cs.getDataRange().getDisplayValues();
+for (var i = 1; i < cv.length; i++) if (lccFecha_(cv[i][1]) === sem.desde) return { ok: true, ya: true, semana: sem };
+var D = lccDatos_(sem, sem.hasta);
+var rv = lccResumenVentas_(D);
+var nTurnos = {}; D.turnos.forEach(function (t) { nTurnos[t['Turno'] || t._fecha] = 1; });
+var res = { ok: true, semana: sem, probar: !!soloProbar, hojas: {}, archivo: '' };
+if (soloProbar) return res;
+var rep = lccReportes_(D, false);
+var corte = sem.hasta;
+var TT = lccTabla_(ss, 'Turnos');
+var ultimo = '', ultimoTs = '';
+for (var t = 1; t < TT.val.length; t++) {
+var o = lccObj_(TT, t);
+var ts = o._fecha + ' ' + o._hora;
+if (o._fecha && ts >= ultimoTs) { ultimoTs = ts; ultimo = o['Turno']; }
+}
+var tsCorte = corte + ' 99:99';
+if (ultimoTs && ultimoTs.slice(0, 10) <= corte) tsCorte = ultimoTs;
+var destino = null, total = 0;
+var reglas = ['Pedidos', 'Tickets', 'Turnos', 'Compras', 'Movimientos', 'Producción', 'Ventas'];
+var corte90 = Utilities.formatDate(new Date(Date.now() - 90 * 864e5), LCC_TZ, 'yyyy-MM-dd');
+reglas.forEach(function (nom) {
+var T = nom === 'Turnos' ? TT : lccTabla_(ss, nom);
+if (!T.sh || T.val.length < 2) { res.hojas[nom] = 0; return; }
+var cE = T.col('Estado'), filas = [];
+for (var k = 1; k < T.val.length; k++) {
+var x = lccObj_(T, k);
+if (!x._fecha) continue;
+var ok = false;
+if (nom === 'Pedidos') ok = x._fecha <= corte && cE >= 0 && LCC_CERRADOS.indexOf(String(T.ver[k][cE]).toLowerCase().trim()) >= 0;
+else if (nom === 'Tickets') ok = x._fecha <= corte;
+else if (nom === 'Turnos') ok = x._fecha <= corte && String(x['Turno']) !== String(ultimo);
+else if (nom === 'Ventas') ok = x._fecha < corte90;
+else ok = x._fecha <= corte && (x._fecha + ' ' + x._hora) < tsCorte;
+if (ok) filas.push(k);
+}
+res.hojas[nom] = filas.length;
+if (!filas.length) return;
+if (!destino) destino = lccDestino_(sem);
+total += lccMover_(T.sh, T, filas, destino);
+});
+if (destino) {
+res.archivo = destino.getUrl();
+var hd = destino.getSheetByName('Hoja 1') || destino.getSheetByName('Sheet1');
+if (hd && destino.getSheets().length > 1) destino.deleteSheet(hd);
+}
+var enviados = rep.filter(function (r) { return r.enviado; }).map(function (r) { return r.nombre + ': ' + r.a.join(' '); }).join(' | ');
+var errores = rep.filter(function (r) { return r.error; }).map(function (r) { return r.nombre + ': ' + r.error; }).join(' | ');
+cs.appendRow([lccHoy_() + ' ' + lccAhora_(), sem.desde, sem.hasta, rv.pedidos, lccR2_(rv.vendido), lccR2_(rv.platos), lccR2_(rv.ingreso), lccR2_(rv.costo), lccR2_(rv.ganancia),
+Object.keys(nTurnos).length, D.compras.length, total, res.archivo, rep.map(function (r) { return r.pdf; }).join(' '), enviados, errores]);
+cs.getRange(cs.getLastRow(), 1, 1, 3).setNumberFormat('@');
+res.reportes = rep;
+return res;
+} finally {
+lock.releaseLock();
+}
+}
+function lccLista_(d) {
+if (!lccPin_(d, ['encargado'])) return { ok: false, error: 'PIN' };
+var hoy = lccHoy_();
+var sem = lccSemana_(hoy);
+var D = lccDatos_(sem, hoy);
+var rv = lccResumenVentas_(D);
+var actual = { desde: sem.desde, hasta: hoy, cierra: sem.hasta, pedidos: rv.pedidos, totalUsd: lccR2_(rv.vendido), ingreso: lccR2_(rv.ingreso), costo: lccR2_(rv.costo), ganancia: lccR2_(rv.ganancia), platos: lccR2_(rv.platos) };
+var cierres = [];
+var cs = D.ss.getSheetByName('Cierres');
+if (cs && cs.getLastRow() > 1) {
+var c = cs.getDataRange().getDisplayValues(), h = c[0].map(String);
+var ix = function (n) { return h.indexOf(n); };
+if (ix('Semana desde') >= 0) {
+for (var j = c.length - 1; j >= 1; j--) {
+var r = c[j];
+cierres.push({ fecha: r[ix('Fecha cierre')], desde: lccFecha_(r[ix('Semana desde')]), hasta: lccFecha_(r[ix('Semana hasta')]), pedidos: lccN_(r[ix('Pedidos entregados')]), totalUsd: lccN_(r[ix('Vendido $')]),
+ingreso: lccN_(r[ix('Ingreso $')]), costo: lccN_(r[ix('Costo $')]), ganancia: lccN_(r[ix('Ganancia $')]), platos: lccN_(r[ix('Platos vendidos')]), enviado: !!String(r[ix('Enviado a')] || '').trim() });
+}
+}
+}
+return { ok: true, actual: actual, cierres: cierres, rango: lccRango_(sem) };
+}
+function lccUltimo_(T) {
+var codigo = '', ts = '';
+for (var i = 1; i < T.val.length; i++) {
+var o = lccObj_(T, i);
+var t = o._fecha + ' ' + o._hora;
+if (o['Turno'] && t >= ts) { ts = t; codigo = o['Turno']; }
+}
+if (!codigo) return null;
+var r = { turno: codigo, fecha: '', hora: '', cocinero: '', recibio: '', fechaRecibo: '', horaRecibo: '', cantidades: [] };
+for (var k = 1; k < T.val.length; k++) {
+var x = lccObj_(T, k);
+if (String(x['Turno']) !== String(codigo)) continue;
+r.fecha = x._fecha; r.hora = x._hora; r.cocinero = x['Cocinero'] || '';
+if (String(x['Recibió'] || '').trim()) { r.recibio = x['Recibió']; r.fechaRecibo = lccFecha_(x['Fecha recibo']); r.horaRecibo = String(x['Hora recibo'] || '').slice(0, 5); }
+var rc = x['Recibido cantidad'];
+r.cantidades.push({ insumo: x['Insumo'], unidad: x['Unidad'], quedo: lccN_(x['Quedó']), recibido: rc === undefined || rc === '' ? null : lccN_(rc) });
+}
+return r;
+}
+function lccUltimoResp_(d) {
+if (!lccPin_(d, ['cocina', 'encargado'])) return { ok: false, error: 'PIN' };
+var T = lccTabla_(SpreadsheetApp.openById(LCC_HOJA), 'Turnos');
+return { ok: true, ultimo: lccUltimo_(T) };
+}
+function lccTurnoMas_(d) {
+if (typeof lcRuta !== 'function') return null;
+var r = lcRuta(d);
+if (r && typeof r.getContent === 'function') { try { r = JSON.parse(r.getContent()); } catch (x) { return null; } }
+if (!r || !r.ok) return r || null;
+try {
+var u = lccUltimo_(lccTabla_(SpreadsheetApp.openById(LCC_HOJA), 'Turnos'));
+if (u) {
+if (!r.ultimo) r.ultimo = { turno: u.turno, fecha: u.fecha, hora: u.hora, cocinero: u.cocinero };
+r.ultimo.cantidades = u.cantidades; r.ultimo.recibio = u.recibio; r.ultimo.fechaRecibo = u.fechaRecibo; r.ultimo.horaRecibo = u.horaRecibo;
+if (!r.ultimo.turno) r.ultimo.turno = u.turno;
+}
+} catch (x) { }
+r.semanal = true;
+return r;
+}
+function lccRecibir_(d) {
+if (!lccPin_(d, ['cocina', 'encargado'])) return { ok: false, error: 'PIN' };
+var quien = String(d.recibe || '').trim().slice(0, 60);
+if (!quien) return { ok: false, error: 'Escribe el nombre de quien recibe' };
+var lista = [];
+try { lista = JSON.parse(d.recibo || '[]') || []; } catch (x) { return { ok: false, error: 'Datos de recibo inválidos' }; }
+var mapa = {};
+lista.forEach(function (it) { if (it && it.insumo != null) mapa[String(it.insumo)] = it.cantidad; });
+var lock = LockService.getScriptLock(); lock.waitLock(20000);
+try {
+var ss = SpreadsheetApp.openById(LCC_HOJA);
+var sh = ss.getSheetByName('Turnos');
+if (!sh || sh.getLastRow() < 2) return { ok: false, error: 'Todavía no hay turnos entregados' };
+var lc = sh.getLastColumn();
+var head = sh.getRange(1, 1, 1, lc).getDisplayValues()[0].map(function (h) { return String(h).trim(); });
+var falt = LCC_TCOLS.filter(function (c) { return head.indexOf(c) < 0; });
+if (falt.length) {
+if (sh.getMaxColumns() < lc + falt.length) sh.insertColumnsAfter(sh.getMaxColumns(), lc + falt.length - sh.getMaxColumns());
+sh.getRange(1, lc + 1, 1, falt.length).setValues([falt]).setFontWeight('bold');
+head = head.concat(falt);
+}
+var T = lccTabla_(ss, 'Turnos');
+var codigo = String(d.turno || '').trim();
+if (!codigo) { var u = lccUltimo_(T); codigo = u ? u.turno : ''; }
+var cT = T.col('Turno'), cQ = T.col('Quedó'), cI = T.col('Insumo'), cU = T.col('Unidad');
+var C = LCC_TCOLS.map(function (n) { return T.col(n); });
+var fecha = lccHoy_(), hora = lccAhora_();
+var out = [], antes = '';
+for (var i = 1; i < T.val.length; i++) {
+if (String(T.ver[i][cT]) !== codigo) continue;
+if (String(T.ver[i][C[0]] || '').trim()) antes = T.ver[i][C[0]];
+var insumo = T.ver[i][cI], quedo = lccN_(T.ver[i][cQ]);
+var v = mapa[insumo], rec = quedo;
+if (v !== undefined && v !== null && String(v).trim() !== '') {
+rec = lccN_(v);
+if (rec < 0) return { ok: false, error: 'Cantidad inválida en ' + insumo };
+}
+var dif = Math.round((rec - quedo) * 10000) / 10000;
+var fila = [quien, fecha, hora, rec, dif];
+for (var c = 0; c < fila.length; c++) sh.getRange(i + 1, C[c] + 1).setNumberFormat('@').setValue(String(fila[c]));
+out.push({ insumo: insumo, unidad: T.ver[i][cU], quedo: quedo, recibido: rec, dif: dif });
+}
+if (!out.length) return { ok: false, error: 'No encontré ese turno' };
+return { ok: true, turno: codigo, recibio: quien, fecha: fecha, hora: hora, lineas: out, antes: antes };
+} finally { lock.releaseLock(); }
+}
+function lccPagosVer_(d) {
+if (!lccPin_(d, ['encargado'])) return { ok: false, error: 'PIN' };
+var sh = SpreadsheetApp.openById(LCC_HOJA).getSheetByName('Config');
+var out = { pagomovil: '', zelle: '', binance: '' };
+if (!sh) return { ok: true, pagos: out };
+var v = sh.getDataRange().getDisplayValues();
+var m = { 'Pago Móvil': 'pagomovil', 'Zelle': 'zelle', 'Binance': 'binance' };
+for (var i = 0; i < v.length; i++) { var k = m[String(v[i][0]).trim()]; if (k) out[k] = v[i][1]; }
+return { ok: true, pagos: out };
+}
