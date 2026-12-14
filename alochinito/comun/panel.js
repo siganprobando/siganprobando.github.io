@@ -353,7 +353,7 @@ function resumenMotos(ms){
   const tot=ms.reduce((s,m)=>s+m.pedidos,0), cam=ms.reduce((s,m)=>s+m.enCamino,0);
   const filas=ms.map(m=>`<details class="moto-fila" data-moto="${esc(m.nombre)}" ${MOTO_ABIERTOS.has(m.nombre)?"open":""}><summary><span>🛵 ${esc(m.nombre)}</span><span class="moto-n">${m.pedidos} ${m.pedidos==1?"pedido":"pedidos"}</span></summary>
     <div class="moto-sub">${m.entregados} entregado${m.entregados==1?"":"s"}${m.enCamino?` · <span class="moto-cam">${m.enCamino} en camino</span>`:""} · $${Number(m.total).toFixed(2)}</div>
-    <div class="moto-l">${m.lista.map(x=>`N.º ${esc(x.num)} · tomó ${esc(x.tomado)}${x.entregado?" → entregó "+esc(x.entregado):" · <span class='moto-cam'>en camino</span>"} · $${esc(x.total)}${x.cliente?" · "+esc(x.cliente):""}`).join("<br>")}</div></details>`).join("");
+    <div class="moto-l">${m.lista.map(x=>`<b>N.º ${esc(x.num)}</b> · ${esc(x.pedido||"")}<br><small>tomó ${esc(x.tomado)}${x.entregado?" → entregó "+esc(x.entregado)+(x.cliente?" a "+esc(x.cliente):""):" · <span class='moto-cam'>en camino</span>"+(x.cliente?" · para "+esc(x.cliente):"")}</small>`).join("<br>")}</div></details>`).join("");
   return `<section class="moto"><div class="moto-top"><b>🛵 Motorizados hoy · ${tot} ${tot==1?"pedido":"pedidos"}${cam?` · <span class="moto-cam">${cam} en camino</span>`:""}</b><button data-reporte>📊 Reporte del día</button></div>
     ${filas||`<div class="moto-vacio">Todavía ningún motorizado ha tomado pedidos hoy. Cuando uno toque «Lo llevo yo», aparece aquí con su nombre.</div>`}</section>`;
 }
@@ -361,7 +361,7 @@ function resumenMotos(ms){
 function textoReporte(r){
   const L=[`📊 *${r.negocio} · Cierre ${r.fecha}* (${r.hora})`,`Pedidos: ${r.pedidos} · Ventas: $${Number(r.ventas).toFixed(2)} · Entregados: ${r.entregados}`,...(r.enLocal?[`En el local: ${r.enLocal} pedidos · $${Number(r.ventasLocal).toFixed(2)}`]:[]),"","🛵 *Motorizados*"];
   if(!r.motorizados.length) L.push("Ninguno tomó pedidos.");
-  r.motorizados.forEach(m=>{ L.push(`• ${m.nombre}: ${m.pedidos} pedido${m.pedidos==1?"":"s"} ($${Number(m.total).toFixed(2)})${m.enCamino?" · "+m.enCamino+" en camino":""}`); m.lista.forEach(x=>L.push(`   N.º ${x.num} · ${x.tomado} · $${x.total}${x.estado=="en camino"?" · EN CAMINO":""}`)); });
+  r.motorizados.forEach(m=>{ L.push(`• ${m.nombre}: ${m.pedidos} pedido${m.pedidos==1?"":"s"} ($${Number(m.total).toFixed(2)})${m.enCamino?" · "+m.enCamino+" en camino":""}`); m.lista.forEach(x=>L.push(`   N.º ${x.num} · ${x.pedido||""} · ${x.entregado?"entregó "+x.entregado+(x.cliente?" a "+x.cliente:""):"tomó "+x.tomado+" · EN CAMINO"}`)); });
   if(r.sinMotorizado.length) L.push("", "⚠️ Sin motorizado: "+r.sinMotorizado.map(x=>"N.º "+x.num+" ("+x.estado+")").join(", "));
   L.push("","🛒 *Falta comprar*"); if(!r.faltantes.length) L.push("Nada, todo está sobre el mínimo.");
   r.faltantes.forEach(f=>L.push(`• ${f.insumo}: comprar ${f.falta} ${f.unidad} (hay ${f.cantidad}, mínimo ${f.minimo})`));
@@ -372,7 +372,7 @@ function verReporte(alCerrar){
   v.innerHTML=`<div class="rep"><p>Cargando reporte…</p></div>`;
   api({accion:"cierre",rol:"caja",pin:PIN}).then(r=>{
     if(!r.ok){ v.remove(); return alert(r.error=="PIN"?"PIN incorrecto":r.error); }
-    const motos=r.motorizados.map(m=>`<tr><td><b>${esc(m.nombre)}</b><br><small>${m.lista.map(x=>"N.º "+esc(x.num)+" "+esc(x.tomado)+(x.estado=="en camino"?" 🔴":"")).join(" · ")}</small></td><td class="r">${m.pedidos}</td><td class="r">${m.enCamino||"–"}</td><td class="r">$${Number(m.total).toFixed(2)}</td></tr>`).join("");
+    const motos=r.motorizados.map(m=>`<tr><td><b>${esc(m.nombre)}</b><br><small>${m.lista.map(x=>"N.º "+esc(x.num)+" · "+esc(x.pedido||"")+" · "+(x.entregado?"entregó "+esc(x.entregado)+(x.cliente?" a "+esc(x.cliente):""):"🔴 en camino")).join("<br>")}</small></td><td class="r">${m.pedidos}</td><td class="r">${m.enCamino||"–"}</td><td class="r">$${Number(m.total).toFixed(2)}</td></tr>`).join("");
     const falt=r.faltantes.map(f=>`<tr><td>${esc(f.insumo)}</td><td class="r">${f.cantidad} ${esc(f.unidad)}</td><td class="r">${f.minimo}</td><td class="r falta">${f.falta} ${esc(f.unidad)}</td></tr>`).join("");
     v.innerHTML=`<div class="rep"><h3>📊 ${esc(r.negocio)} · Cierre del día</h3><small>${esc(r.fecha)} · ${esc(r.hora)}</small>
       <h4>Resumen</h4><div><b>${r.pedidos}</b> pedidos · <b>$${Number(r.ventas).toFixed(2)}</b> en ventas · ${r.entregados} entregados${r.rechazados?` · ${r.rechazados} rechazados`:""}</div>${r.enLocal?`<div>🍽️ En el local: <b>${r.enLocal}</b> pedidos · $${Number(r.ventasLocal).toFixed(2)}${r.mesasAbiertas?` · <span class="falta">${r.mesasAbiertas} mesa(s) sin cerrar</span>`:""}</div>`:""}
