@@ -80,7 +80,7 @@ function tarjeta(o){
   else {
     titulo="🍽️ "+lugar;
     if(ROL=="caja" && o.Estado=="nuevo") botones=`<button data-id="${o.ID}" data-n="en cocina">✓ Confirmar y enviar a cocina</button><button class="no" data-id="${o.ID}" data-n="rechazado">✕ Rechazar</button>`;
-    if(ROL=="cocina" && o.Estado=="en cocina") botones=`<button data-id="${o.ID}" data-n="listo">✓ Listo para servir</button>`;
+    if(ROL=="cocina" && o.Estado=="en cocina") botones=`<button data-id="${o.ID}" data-n="listo">✓ Listo para enviar</button>`;
     if(ROL=="repartidor" && o.Estado=="listo"){ clase="alerta"; titulo="🛵 Pedido listo para llevar"; botones=`<button data-id="${o.ID}" data-n="en camino">🙋 Lo llevo yo (${esc(MESERO)})</button>`; }
     if(ROL=="repartidor" && o.Estado=="en camino"){ titulo="🛵 "+lugar+" · tu entrega"; botones=`<button data-id="${o.ID}" data-n="entregado">✓ Entregado al cliente</button>`; }
     if(ROL=="caja" && o.Estado=="en camino" && o.Mesero) titulo+=" · 🛵 "+esc(o.Mesero);
