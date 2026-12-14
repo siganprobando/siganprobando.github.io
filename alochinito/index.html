@@ -503,10 +503,11 @@ function pintarPagos(){const L=(window.LC&&LC.PAGOS)||[];const box=$("pago-ops")
   const wa=$("pago-wa"), ok=PAGO&&PIDIO[PAGO.id];
   $("pago-datos").innerHTML=PAGO?`<b>Monto a pagar: ${montoTxt()}</b><br>${ok?"✅ Ya pediste los datos. Cuando pagues, escribe la referencia aquí abajo.":"Toca el botón para recibir los datos de "+esc(PAGO.nombre)+" por WhatsApp."}`:"";
   if(wa){ if(PAGO&&waNum()){ wa.style.display="block"; wa.textContent=ok?"📲 Volver a pedir los datos":"📲 Pedir datos de "+PAGO.nombre+" por WhatsApp";
-      wa.href="https://wa.me/"+waNum()+"?text="+encodeURIComponent("Hola, quiero pagar mi pedido de Aló Chinito por "+PAGO.nombre+". Monto: "+montoTxt()+". ¿Me pasan los datos de pago?");
+      wa.href="https://wa.me/"+waNum()+"?text="+encodeURIComponent(clavePago(PAGO.nombre)+" - Hola, quiero pagar mi pedido de Aló Chinito por "+PAGO.nombre+". Monto: "+montoTxt()+". ¿Me pasan los datos de pago?");
       wa.onclick=()=>{ PIDIO[PAGO.id]=true; setTimeout(pintarPagos,300); }; } else wa.style.display="none"; }
   const r=$("pago-ref"); r.style.display=PAGO&&PAGO.ref?"block":"none"; r.disabled=!ok; r.placeholder=ok?"N.º de referencia o ID de la transacción":"🔒 Primero pide los datos por WhatsApp";
   $("pago-vuelto").style.display=PAGO&&PAGO.vuelto?"block":"none";}
+function clavePago(n){const t=String(n||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z]/g,"");return t||"PAGO";}
 setTimeout(pintarPagos,0);
 function textoWA(q,num){return "🥡 *Pedido Alo Chinito*"+(num?" N.º "+num:"")+"\n\n"+q.pedido+"\n\n*Total: $"+q.total.replace(/\.00$/,"")+"*"+(bsDe(q.total)?" (≈ "+bsDe(q.total)+")":"")+
   "\n\n👤 "+q.cliente+" · "+q.tel+"\n📍 https://maps.google.com/?q="+String(GPS||"").replace(/\s/g,"")+(q._ref?" ("+q._ref+")":"")+"\n💳 "+(q._pago||"")+(q._nota?"\n📝 "+q._nota:"");}
