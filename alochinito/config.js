@@ -3,10 +3,10 @@
 window.LC = { API: "https://script.google.com/macros/s/AKfycbyxIzzHfhv54Op7CEXw88ZwcH2FTJBgSUtRekEld0RcWIm5zdWeSYONuRbOS3-OUsg/exec", APP: "lochinito", NOMBRE: "Alo Chinito" };
 
 // Métodos de pago para delivery: solo pagos verificables antes de enviar (sin efectivo ni contra entrega).
-// Cambiar los datos por los reales del negocio.
+// Los datos de cobro NO van aquí: el cliente los pide por WhatsApp (seguridad).
 window.LC.WA = "584122722188";
 window.LC.PAGOS = [
-  { id:"pagomovil", nombre:"Pago Móvil", datos:"Banco: (por confirmar)<br>Teléfono: (por confirmar)<br>Cédula/RIF: (por confirmar)", ref:true, bs:true },
-  { id:"zelle", nombre:"Zelle", datos:"Correo: (por confirmar)<br>Titular: (por confirmar)", ref:true },
-  { id:"binance", nombre:"Binance", datos:"Binance Pay ID o correo: (por confirmar)<br>Moneda: USDT", ref:true }
+  { id:"pagomovil", nombre:"Pago Móvil", ref:true, bs:true },
+  { id:"zelle", nombre:"Zelle", ref:true },
+  { id:"binance", nombre:"Binance", ref:true }
 ];

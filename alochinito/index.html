@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="icono-192.png" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#7a0d0d">
 <meta property="og:title" content="Alo Chinito · Delivery"><meta property="og:image" content="logo.png">
-<script src="config.js?v4"></script>
+<script src="config.js?v5"></script>
 <title>Alo Chinito · Delivery de comida china en Mérida</title>
 <style>
 :root{--cafe:#5a3825;--crema:#fff8ef;--dorado:#d99a3d;--verde:#25d366}
@@ -332,7 +332,7 @@ body.menu{padding-bottom:92px}
   <div id="carro-items"></div>
   <textarea id="nota" placeholder="Nota (ej: salsa agridulce aparte…)"></textarea>
   <div class="tot" id="carro-tot"></div>
-  <div id="datos" style="display:none"><input id="cli-nombre" placeholder="Tu nombre" class="campo"><input id="cli-tel" placeholder="Tu teléfono" inputmode="tel" class="campo"><button type="button" class="btn sec" id="gps-btn">📍 Marcar mi ubicación (GPS)</button><div id="gps-ok" style="margin:6px 0 8px;font-size:.9rem"></div><input id="cli-ref" placeholder="Referencia opcional (ej: casa azul, piso 2)" class="campo"><div id="pago-box"><b class="pago-t">💳 ¿Cómo vas a pagar?</b><small style="display:block;margin:-2px 0 8px;opacity:.85">Paga antes de enviar tu pedido y escribe la referencia. Lo despachamos cuando la caja verifique el pago.</small><div id="pago-ops"></div><div id="pago-datos"></div><input id="pago-ref" class="campo" placeholder="N.º de referencia o ID de la transacción" inputmode="numeric" style="display:none"><input id="pago-vuelto" class="campo" placeholder="¿Con cuánto pagas? (ej: $20)" style="display:none"></div></div>
+  <div id="datos" style="display:none"><input id="cli-nombre" placeholder="Tu nombre" class="campo"><input id="cli-tel" placeholder="Tu teléfono" inputmode="tel" class="campo"><button type="button" class="btn sec" id="gps-btn">📍 Marcar mi ubicación (GPS)</button><div id="gps-ok" style="margin:6px 0 8px;font-size:.9rem"></div><input id="cli-ref" placeholder="Referencia opcional (ej: casa azul, piso 2)" class="campo"><div id="pago-box"><b class="pago-t">💳 ¿Cómo vas a pagar?</b><small style="display:block;margin:-2px 0 8px;opacity:.85">Por tu seguridad, los datos de pago solo se dan por nuestro WhatsApp oficial. Pídelos, paga y escribe la referencia. Despachamos cuando la caja verifique el pago.</small><div id="pago-ops"></div><div id="pago-datos"></div><a id="pago-wa" class="btn wa-btn" target="_blank" rel="noopener" style="display:none">📲 Pedir datos de pago por WhatsApp</a><input id="pago-ref" class="campo" placeholder="N.º de referencia o ID de la transacción" inputmode="numeric" style="display:none"><input id="pago-vuelto" class="campo" placeholder="¿Con cuánto pagas? (ej: $20)" style="display:none"></div></div>
   <button class="btn" id="enviar">✅ Enviar pedido</button>
   <div id="seguimiento" style="display:none"></div>
   <div id="acum" style="display:none"></div>
@@ -491,12 +491,21 @@ function pintarCarro(){
 }
 let ultimo={ks:[],tot:0}, seguir=null;
 // ===== PAGO (solo delivery) =====
-let PAGO=null;
+// Seguridad (David 2026-12-14): los datos de cobro NO se muestran en la página; el cliente los pide por WhatsApp
+// y al pedirlos se desbloquea el campo de referencia.
+let PAGO=null, PIDIO={};
+function waNum(){ return String(window._waNeg||(window.LC&&LC.WA)||"").replace(/\D/g,""); }
+function montoTxt(){ return PAGO&&PAGO.bs&&bsDe(ultimo.tot)?bsDe(ultimo.tot):"$"+ultimo.tot.toFixed(2).replace(/\.00$/,""); }
 function pintarPagos(){const L=(window.LC&&LC.PAGOS)||[];const box=$("pago-ops");if(!box)return;
   box.innerHTML=L.map(m=>`<button type="button" data-p="${m.id}" class="${PAGO&&PAGO.id==m.id?"on":""}">${esc(m.nombre)}</button>`).join("");
   box.querySelectorAll("button").forEach(b=>b.onclick=()=>{PAGO=L.find(m=>m.id==b.dataset.p);pintarPagos();});
-  $("pago-datos").innerHTML=PAGO?PAGO.datos+(PAGO.bs&&bsDe(ultimo.tot)?`<br><b>Monto: ${bsDe(ultimo.tot)}</b>`:(PAGO.ref?`<br><b>Monto: $${ultimo.tot.toFixed(2).replace(/\.00$/,"")}</b>`:"")):"";
-  $("pago-ref").style.display=PAGO&&PAGO.ref?"block":"none"; $("pago-vuelto").style.display=PAGO&&PAGO.vuelto?"block":"none";}
+  const wa=$("pago-wa"), ok=PAGO&&PIDIO[PAGO.id];
+  $("pago-datos").innerHTML=PAGO?`<b>Monto a pagar: ${montoTxt()}</b><br>${ok?"✅ Ya pediste los datos. Cuando pagues, escribe la referencia aquí abajo.":"Toca el botón para recibir los datos de "+esc(PAGO.nombre)+" por WhatsApp."}`:"";
+  if(wa){ if(PAGO&&waNum()){ wa.style.display="block"; wa.textContent=ok?"📲 Volver a pedir los datos":"📲 Pedir datos de "+PAGO.nombre+" por WhatsApp";
+      wa.href="https://wa.me/"+waNum()+"?text="+encodeURIComponent("Hola, quiero pagar mi pedido de Aló Chinito por "+PAGO.nombre+". Monto: "+montoTxt()+". ¿Me pasan los datos de pago?");
+      wa.onclick=()=>{ PIDIO[PAGO.id]=true; setTimeout(pintarPagos,300); }; } else wa.style.display="none"; }
+  const r=$("pago-ref"); r.style.display=PAGO&&PAGO.ref?"block":"none"; r.disabled=!ok; r.placeholder=ok?"N.º de referencia o ID de la transacción":"🔒 Primero pide los datos por WhatsApp";
+  $("pago-vuelto").style.display=PAGO&&PAGO.vuelto?"block":"none";}
 setTimeout(pintarPagos,0);
 function textoWA(q,num){return "🥡 *Pedido Alo Chinito*"+(num?" N.º "+num:"")+"\n\n"+q.pedido+"\n\n*Total: $"+q.total.replace(/\.00$/,"")+"*"+(bsDe(q.total)?" (≈ "+bsDe(q.total)+")":"")+
   "\n\n👤 "+q.cliente+" · "+q.tel+"\n📍 https://maps.google.com/?q="+String(GPS||"").replace(/\s/g,"")+(q._ref?" ("+q._ref+")":"")+"\n💳 "+(q._pago||"")+(q._nota?"\n📝 "+q._nota:"");}
@@ -543,6 +552,7 @@ $("enviar").onclick=()=>{
     const ref=$("cli-ref").value.trim().replace(/·/g,"-");
     if(!PAGO){ aviso("Elige cómo vas a pagar"); return; }
     const pref=$("pago-ref").value.trim(), vu=$("pago-vuelto").value.trim();
+    if(PAGO.ref&&!PIDIO[PAGO.id]){ aviso("Primero pide los datos de pago por WhatsApp"); return; }
     if(PAGO.ref&&!pref){ aviso("Escribe el número de referencia del pago"); return; }
     q._pago=PAGO.nombre+(pref?" · Ref "+pref:"")+(vu?" · paga con "+vu:""); q._dir=GPS+(ref?" ("+ref+")":""); q._ref=ref; q._nota=nota;
     q.nota=("Pago: "+q._pago+" · Dirección: "+q._dir+(nota?" · "+nota:"")).slice(0,290);
@@ -555,7 +565,7 @@ $("enviar").onclick=()=>{
     if(MESA){const a=leerAcum();a.pedidos.push({id:String(r.id),items:SG.items,total:Number(q.total),hora:new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})});guardarAcum(a);}
     pintarSeguimiento("nuevo"); clearInterval(seguir); verEstado(r.id); seguir=setInterval(()=>verEstado(r.id),6000);
     if(!MESA&&window.LC&&LC.WA){ const url="https://wa.me/"+LC.WA+"?text="+encodeURIComponent(textoWA(q,r.num)); window._waUrl=url;
-      $("pago-ref").value=""; $("pago-vuelto").value=""; PAGO=null; pintarPagos(); }
+      $("pago-ref").value=""; $("pago-vuelto").value=""; PAGO=null; PIDIO={}; pintarPagos(); }
     setTimeout(()=>$("seguimiento").scrollIntoView({behavior:"smooth",block:"center"}),300);
   }).catch(e=>{ $("enviar").disabled=false; $("enviar").textContent="✅ Enviar pedido"; aviso("⚠️ "+e.message); });
 };
@@ -680,10 +690,8 @@ API = (window.LC&&/^https:\/\/script\.google\.com\//.test(window.LC.API)) ? wind
    if(c.Lema&&!MESA&&!KIOSCO) $("lema").textContent=c.Lema;
    if(c.Zona&&!MESA&&!KIOSCO) $("tag").textContent=c.Zona;
    if(c.Horario) $("horario").textContent="🕗 "+c.Horario;
-   // Datos de cobro que carga el dueño (Inventario · Pagos)
-   if(window.LC&&LC.PAGOS){ const M={pagomovil:"Pago Móvil",zelle:"Zelle",binance:"Binance"};
-     LC.PAGOS.forEach(p=>{ const v=String(c[M[p.id]]||"").trim(); if(v) p.datos=esc(v).replace(/\n/g,"<br>"); else p.datos="Datos de pago por cargar."; }); pintarPagos(); }
-   if(c.WhatsApp&&$("hero-wa")){ const w=String(c.WhatsApp).replace(/\D/g,""); if(w) $("hero-wa").href="https://wa.me/"+w; }
+   // Datos de cobro: ya no se muestran en la página (se piden por WhatsApp).
+   if(c.WhatsApp){ const w=String(c.WhatsApp).replace(/\D/g,""); if(w){ window._waNeg=w; if($("hero-wa")) $("hero-wa").href="https://wa.me/"+w; pintarPagos(); } }
    pintarTasa(); topLinks();
    productos=r.productos.filter(p=>!/^prueba$/i.test(p.cat||"")).map(p=>({nombre:p.nombre,desc:p.desc||"",precio:p.precio||"",cat:p.cat||"",foto:p.foto||"",ok:p.ok&&!p.agotado,agot:!!p.agotado}));
    pintarCarro();
