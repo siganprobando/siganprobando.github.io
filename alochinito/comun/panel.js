@@ -110,8 +110,11 @@ function esMia(m){ return ROL!="mesero" || misMesas().includes(String(m)); }
 function pintarMisMesas(){ if(ROL!="mesero") return; let b=$("mis-mesas");
   if(!b){ b=document.createElement("span"); b.id="mis-mesas"; b.style.cssText="font-weight:700;margin:0 8px"; $("salir").before(b); }
   const l=misMesas(); b.textContent= l.length ? "🪑 Tus mesas: "+l.join(", ") : ""; }
+// Delivery con pago en línea: no llega a caja hasta que el cliente envía la referencia.
+function esperaRef(o){ const n=String(o.Nota||""); return o.Tipo=="pedido"&&!o.Mesa&&o.Estado=="nuevo"&&/^Pago: (Pago Móvil|Zelle|Binance)/.test(n)&&!/(^| · )Ref /.test(n); }
+let ESPERAN=0, VER_ESPERAN=false;
 function filtrar(ps){
-  if(ROL=="caja") return ps.filter(o=>o.Tipo=="pedido");
+  if(ROL=="caja"){ ESPERAN=ps.filter(esperaRef).length; return ps.filter(o=>o.Tipo=="pedido"&&(VER_ESPERAN||!esperaRef(o))); }
   if(ROL=="cocina") return ps.filter(o=>o.Tipo=="pedido"&&o.Estado=="en cocina");
   if(ROL=="repartidor") return ps.filter(o=>o.Tipo=="pedido"&&!o.Mesa&&(o.Estado=="listo"||(o.Estado=="en camino"&&o.Mesero==MESERO)));
   return ps.filter(o=>o.Mesa&&o.Mesa!="Kiosco"&&esMia(o.Mesa)&&((o.Tipo=="pedido"&&o.Estado=="listo")||o.Tipo=="mesonero"||o.Tipo=="cuenta"));
@@ -394,10 +397,11 @@ function cargar(){
     if(vistos && claves.some(k=>!vistos.has(k))) sonar();
     vistos = new Set(claves);
     const escribiendo = document.activeElement && document.activeElement.tagName=="TEXTAREA";
-    const motoHTML = ROL=="caja" ? resumenMotos(r.motorizados||[]) : "";
+    const motoHTML = (ROL=="caja" ? resumenMotos(r.motorizados||[]) : "") + (ROL=="caja"&&ESPERAN ? `<p class="vacio" style="margin:6px 0">⏳ ${ESPERAN} pedido${ESPERAN>1?"s":""} de delivery esperando que el cliente envíe la referencia de pago. <button type="button" id="ver-esperan" style="margin-left:6px">${VER_ESPERAN?"Ocultar":"Ver"}</button></p>` : "");
     if(ROL=="mesero" && !misMesas().length){ $("lista").innerHTML=`<p class="vacio">${ASIGNA?"🪑 "+esc(MESERO)+", todavía no tienes mesas asignadas. Pídele al encargado que te asigne tus mesas.":"Cargando tus mesas…"}</p>`; return; }
     if(!escribiendo) $("lista").innerHTML = motoHTML + ((ps.length||((ROL=="caja"||ROL=="mesero")&&MESAS.length)) ? (ROL!="repartidor" ? porMesa(ps.reverse()) : ps.reverse().map(tarjeta).join("")) : `<p class="vacio">Sin pedidos por ahora. Esta pantalla se actualiza sola.</p>`);
     if(ROL=="caja"){ const b=$("lista").querySelector("[data-reporte]"); if(b) b.onclick=()=>verReporte(); }
+    if(ROL=="caja"){ const v=$("ver-esperan"); if(v) v.onclick=()=>{ VER_ESPERAN=!VER_ESPERAN; cargar(); }; }
     $("lista").querySelectorAll("button[data-id]").forEach(b=>b.onclick=()=>cambiar(b));
     if(ROL!="repartidor") activarMesas();
     activarCierre();

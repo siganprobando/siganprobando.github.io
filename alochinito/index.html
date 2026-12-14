@@ -516,7 +516,7 @@ function pintarPagoPedido(){
   if(!SG||!SG.pago||MESA){ box.style.display="none"; return; }
   box.style.display="block";
   const monto=SG.pago.bs&&bsDe(SG.total)?bsDe(SG.total)+" <small>($"+SG.total+")</small>":"$"+SG.total;
-  if(SG.refOk){ box.innerHTML=`<b class="pago-t">💳 Pago ${esc(SG.pago.nombre)}</b><div class="sg-info">✅ Referencia <b>${esc(SG.refOk)}</b> enviada. La caja la verifica y tu pedido sigue su curso.</div>`; return; }
+  if(SG.refOk){ box.innerHTML=`<b class="pago-t">💳 Pago ${esc(SG.pago.nombre)}</b><div class="sg-info">✅ Referencia <b>${esc(SG.refOk)}</b> enviada. Tu pedido ya está en la caja: ahí verifican el pago y lo pasan a cocina.</div>`; return; }
   box.innerHTML=`<b class="pago-t">💳 Paga tu pedido</b><div class="sg-info">Monto: <b>${monto}</b><div id="pp-datos" style="margin-top:6px">Cargando datos de ${esc(SG.pago.nombre)}…</div></div>
    <input id="pp-ref" class="campo" placeholder="N.º de referencia o ID de la transacción" inputmode="text" style="margin-top:8px"><button type="button" class="btn" id="pp-env">📨 Enviar referencia</button>
    <small style="display:block;margin-top:6px;opacity:.85">⚠️ Solo paga a los datos que ves aquí. Nunca pedimos pagos por otro medio.</small>`;
@@ -532,7 +532,7 @@ function pintarPagoPedido(){
     const b=$("pp-env"); b.disabled=true; b.textContent="Enviando…";
     fetch(API+"?app=lochinito&accion=pagoref&id="+encodeURIComponent(SG.id)+"&m="+encodeURIComponent(SG.pago.id)+"&ref="+encodeURIComponent(ref)).then(r=>r.json()).then(r=>{
       if(!r.ok){ b.disabled=false; b.textContent="📨 Enviar referencia"; aviso("⚠️ "+(r.error||"No se pudo enviar")); return; }
-      SG.refOk=ref; try{localStorage.setItem("sg_pedido",JSON.stringify(SG))}catch(e){} aviso("✅ Referencia enviada"); pintarPagoPedido();
+      SG.refOk=ref; try{localStorage.setItem("sg_pedido",JSON.stringify(SG))}catch(e){} aviso("✅ Referencia enviada. Tu pedido ya llegó a la caja"); pintarPagoPedido(); pintarSeguimiento(SG.estado||"nuevo");
     }).catch(()=>{ b.disabled=false; b.textContent="📨 Enviar referencia"; aviso("⚠️ Sin conexión, intenta de nuevo"); });
   };
 }
@@ -548,12 +548,14 @@ function pintarSeguimiento(estado){
   if(!SG) return;
   const box=$("seguimiento");
   if(estado=="rechazado"){ box.innerHTML="<b>❌ Tu pedido no pudo ser aceptado.</b><div class='sg-info'>"+(MESA?"Llama al mesero para saber qué pasó.":"Comunícate con el negocio para saber qué pasó.")+"</div>"; return; }
-  const i=Math.max(0,PASOS.findIndex(p=>p[0]==estado)), fin=estado=="entregado";
-  const pct=Math.round((i+(fin?1:0.5))/PASOS.length*100);
+  const PS=(!MESA&&SG.pago)?[["pago","💳 Paga y envía tu referencia","Paga con los datos de abajo y toca «Enviar referencia». Solo entonces tu pedido llega a la caja."],...PASOS]:PASOS;
+  if(PS!==PASOS&&!SG.refOk&&estado=="nuevo") estado="pago";
+  const i=Math.max(0,PS.findIndex(p=>p[0]==estado)), fin=estado=="entregado";
+  const pct=Math.round((i+(fin?1:0.5))/PS.length*100);
   box.innerHTML=`<div class="sg-top"><b>Tu pedido</b><span class="sg-num">N.º ${esc(String(SG.num||"…"))}</span></div>
-   <div>Paso ${i+1} de ${PASOS.length}${fin?"":" · <span class='sg-vivo'>se actualiza solo</span>"}</div>
+   <div>Paso ${i+1} de ${PS.length}${fin?"":" · <span class='sg-vivo'>se actualiza solo</span>"}</div>
    <div class="sg-bar"><i style="width:${pct}%"></i></div>`+
-   PASOS.map((p,j)=>`<div class="sg-paso ${j<i||fin?"hecho":j==i?"ahora":""}"><span class="pt">${j<i||fin?"✓":""}</span><div><b>${p[1]}</b>${j==i?"<small>"+p[2]+"</small>":""}</div></div>`).join("")+
+   PS.map((p,j)=>`<div class="sg-paso ${j<i||fin?"hecho":j==i?"ahora":""}"><span class="pt">${j<i||fin?"✓":""}</span><div><b>${p[1]}</b>${j==i?"<small>"+p[2]+"</small>":""}</div></div>`).join("")+
    `<div class="sg-info"><b>Pediste:</b><br>${SG.items.map(esc).join("<br>")}<br><b>Total: $${SG.total}</b>${bsDe(SG.total)?` <small>(≈ ${bsDe(SG.total)})</small>`:""}<br><small>Enviado ${hace(SG.t)}${SG.ult?" · revisado "+new Date(SG.ult).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}):""}</small></div>`+
    (!MESA&&waNum()&&!fin?`<a class="btn wa-btn" href="https://wa.me/${waNum()}?text=${encodeURIComponent("Hola, tengo una duda con el pago de mi pedido N.º "+(SG.num||"")+" de Aló Chinito.")}" target="_blank" rel="noopener">📲 ¿Dudas con el pago? Escríbenos</a>`:"")+
    (fin?"":`<div class="sg-info">💡 No cierres esta página: aquí verás cada cambio. ${MESA?"Si necesitas algo, llama al mesero.":"Si cambias de lugar, avísale al negocio."}</div>`);
