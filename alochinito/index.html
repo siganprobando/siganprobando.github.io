@@ -33,7 +33,7 @@ h2{font-family:Georgia,serif;color:var(--cafe);font-size:1.7rem;margin:10px 0 14
 .card p{font-size:.9rem;color:#6b5a4d;flex:1}
 .price{font-size:1.3rem;font-weight:800;color:var(--dorado)}
 .card .btn{justify-content:center;padding:10px;font-size:.92rem}
-.agotado{opacity:.55}.agotado .btn{background:#999;pointer-events:none}
+.agotado{opacity:.55}.badge.disp-b{position:absolute;top:8px;left:8px;background:#1f9d55;color:#fff;font-weight:700;font-size:.78rem;padding:4px 8px;border-radius:999px;z-index:2}.agotado .btn{background:#999;pointer-events:none}
 .steps{counter-reset:s;list-style:none;display:grid;gap:10px;margin-bottom:26px}
 .steps li{background:#fff;border-radius:12px;padding:14px 14px 14px 52px;position:relative}
 .steps li:before{counter-increment:s;content:counter(s);position:absolute;left:14px;top:12px;width:28px;height:28px;border-radius:50%;background:var(--dorado);color:#fff;font-weight:800;display:grid;place-items:center}
@@ -666,6 +666,11 @@ function parseCSV(txt){
 }
 const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let productos=[],filtro="Todos";
+// Platos disponibles según lo que hay en el almacén (receta) o los platos listos (por tandas).
+let DISP={};
+function cargarDisp(){ if(!API) return; fetch(API+"?app=lochinito&accion=disponibles&t="+Date.now()).then(r=>r.json()).then(r=>{ if(!r||!r.ok) return; DISP=r.disp||{};
+  productos.forEach(p=>{ const d=DISP[p.nombre]; p.disp=(d==null?null:Number(d)); if(p.disp===0) p.ok=false; else if(p.disp>0&&!p.agot) p.ok=true; }); pintar(); }).catch(()=>{}); }
+function enCarro(n){ return carro[n]||0; }
 
 const esExtra=p=>/adicional|extra/i.test(p.cat||"");
 function pintar(){
@@ -673,7 +678,7 @@ function pintar(){
   g.innerHTML=V.filter(p=>filtro=="Todos"||p.cat==filtro).map(p=>`
     <div class="card ${p.ok?"":"agotado"}" data-ver="${esc(p.nombre)}">
       ${/^https?:|^data:image|\.(jpe?g|png|webp)(\?|$)/i.test(p.foto)?`<img src="${esc(p.foto)}" alt="${esc(p.nombre)}" loading="lazy">`:`<div class="emo" aria-hidden="true">${esc(p.foto||"🍚")}</div>`}
-      ${p.ok?"":`<span class="badge agot-b">✕ Agotado</span>`}<div class="b"><h3>${esc(p.nombre)}</h3><p>${esc(p.desc)}</p>
+      ${p.ok?(p.disp>0?`<span class="badge disp-b">🍱 ${p.disp} disponible${p.disp>1?"s":""}</span>`:""):`<span class="badge agot-b">✕ Agotado</span>`}<div class="b"><h3>${esc(p.nombre)}</h3><p>${esc(p.desc)}</p>
       <div class="price">$${esc(p.precio)}</div>${bsDe(n(p.precio))?`<div class="bs">≈ ${bsDe(n(p.precio))}</div>`:""}
       <button class="btn">${p.ok?"➕ Agregar":"Agotado"}</button></div>
     </div>`).join("");
@@ -702,7 +707,7 @@ function abrirFicha(k){
   f.onclick=e=>{ if(e.target==f) cerrar(); }; f.querySelector(".fi-x").onclick=cerrar;
   f.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{cant=Math.max(1,cant+ +b.dataset.c);tot();});
   f.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{const i=b.dataset.e;sel[i]=Math.max(0,(sel[i]||0)+ +b.dataset.d);f.querySelector("#fi-e"+i).textContent=sel[i];tot();});
-  f.querySelector("#fi-ok").onclick=()=>{ carro[p.nombre]=(carro[p.nombre]||0)+cant; EX.forEach((x,i)=>{ if(sel[i]) carro[x.nombre]=(carro[x.nombre]||0)+sel[i]; });
+  f.querySelector("#fi-ok").onclick=()=>{ if(p.disp>0&&enCarro(p.nombre)+cant>p.disp){ aviso("Solo quedan "+p.disp+" de "+p.nombre+(enCarro(p.nombre)?" (ya tienes "+enCarro(p.nombre)+" en el carrito)":"")); return; } carro[p.nombre]=(carro[p.nombre]||0)+cant; EX.forEach((x,i)=>{ if(sel[i]) carro[x.nombre]=(carro[x.nombre]||0)+sel[i]; });
     pintarCarro(); cerrar(); aviso("✓ "+p.nombre+" agregado a tu pedido"); };
   tot();
 }
@@ -722,6 +727,7 @@ API = (window.LC&&/^https:\/\/script\.google\.com\//.test(window.LC.API)) ? wind
    productos=r.productos.filter(p=>!/^prueba$/i.test(p.cat||"")).map(p=>({nombre:p.nombre,desc:p.desc||"",precio:p.precio||"",cat:p.cat||"",foto:p.foto||"",ok:p.ok&&!p.agotado,agot:!!p.agotado}));
    pintarCarro();
    document.getElementById("estado").remove();pintar();
+   cargarDisp(); setInterval(cargarDisp,60000);
    if(r.faqs&&r.faqs.length){ faqs=r.faqs; opciones(); }
  }).catch(()=>{document.getElementById("estado").textContent="No se pudo cargar el menú. Intenta de nuevo en un momento."});
 
