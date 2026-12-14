@@ -287,8 +287,15 @@ function verTickets(){
   const v=document.createElement("div"); v.className="alerta-cierre pos"; document.body.appendChild(v);
   v.innerHTML=`<div class="pos-caja"><div class="pos-top"><b>🧾 Tickets de hoy</b><button data-x>✕</button></div><p>Cargando…</p></div>`;
   v.querySelector("[data-x]").onclick=()=>v.remove();
-  api({accion:"tickets",pin:PIN}).then(r=>{
+  Promise.all([api({accion:"tickets",pin:PIN}),api({accion:"cierre",rol:"caja",pin:PIN}).catch(()=>({}))]).then(([r,c])=>{
     if(!r.ok) return alert(r.error);
+    const del=[]; ((c&&c.motorizados)||[]).forEach(m=>m.lista.forEach(x=>del.push({...x,moto:m.nombre})));
+    del.sort((a,b)=>Number(b.num)-Number(a.num));
+    const listaDel=del.map(x=>{ const txt="🧾 Pedido N.º "+x.num+" · Delivery\n"+x.pedido+"\n*TOTAL $"+x.total+"*\nCliente: "+(x.cliente||"")+"\n🛵 "+x.moto+(x.entregado?" · entregado "+x.entregado:" · en camino")+"\n¡Gracias por tu compra!";
+      return `<div class="card"><div class="top"><b>N.º ${esc(x.num)} · 🛵 Delivery</b><span>${esc(x.entregado||x.tomado)} · ${esc(x.cliente||"")}</span></div>
+        <div class="items" style="font-size:.95rem">${esc(x.pedido||"")}</div><div class="tot">Total: $${esc(x.total)}</div>
+        <div class="nota">🛵 ${esc(x.moto)} · tomó ${esc(x.tomado)}${x.entregado?" → entregó "+esc(x.entregado):" · en camino"}</div>
+        <div class="bts"><a class="pos-mini wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">🟢 WhatsApp</a></div></div>`; }).join("");
     const lista=r.tickets.map(o=>{ const pdf=String(o.PDF||"").split(" ")[0], tel=waNumero(o.WhatsApp);
       const txt="🧾 Ticket "+o.Ticket+" · Mesa "+o.Mesa+"\n"+String(o.Detalle).replace(/ @ [^=]+=/g,"")+"\n*TOTAL $"+o.Total+"*\nPago: "+o.Pago+(pdf?"\n📄 "+pdf:"")+"\n¡Gracias por tu visita!";
       return `<div class="card"><div class="top"><b>${esc(o.Ticket)} · Mesa ${esc(o.Mesa)}</b><span>${esc(o.Hora)} · ${esc(o.Cajero)}</span></div>
@@ -297,7 +304,7 @@ function verTickets(){
         <div class="bts">${pdf?`<a class="pos-mini" target="_blank" rel="noopener" href="${esc(pdf)}">📄 PDF</a>`:""}
         <a class="pos-mini wa" target="_blank" rel="noopener" href="https://wa.me/${tel}?text=${encodeURIComponent(txt)}">🟢 WhatsApp</a>
         <button class="pos-mini" data-mail="${esc(o.Ticket)}" data-c="${esc(o.Correo)}">✉️ Correo</button></div></div>`; }).join("");
-    v.querySelector(".pos-caja").innerHTML=`<div class="pos-top"><b>🧾 Tickets de hoy</b><button data-x>✕</button></div>${lista||`<p class="vacio">Todavía no hay tickets hoy.</p>`}`;
+    v.querySelector(".pos-caja").innerHTML=`<div class="pos-top"><b>🧾 Tickets de hoy</b><button data-x>✕</button></div>${(lista||listaDel)?(lista?`<div class="pos-lbl">🍽️ Mesas</div>${lista}`:"")+(listaDel?`<div class="pos-lbl">🛵 Delivery</div>${listaDel}`:""):`<p class="vacio">Todavía no hay tickets hoy.</p>`}`;
     v.querySelector("[data-x]").onclick=()=>v.remove();
     v.querySelectorAll("[data-mail]").forEach(b=>b.onclick=()=>{ const c=prompt("Correo del cliente",b.dataset.c||""); if(!c) return; b.textContent="Enviando…";
       api({accion:"reenviar",pin:PIN,ticket:b.dataset.mail,correo:c.trim()}).then(x=>{ b.textContent=x.ok?"✅ Enviado":"✉️ Correo"; if(!x.ok) alert(x.error); }).catch(()=>{ b.textContent="✉️ Correo"; alert("Sin conexión"); }); });
