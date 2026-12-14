@@ -444,7 +444,7 @@ setInterval(revisarMesa,20000);
 // Menú interno (mesa o kiosco): nada de delivery ni WhatsApp; solo conecta con caja y mesero.
 function sinDelivery(){
   const w=$("hero-wa"); if(w) w.remove();
-  const lg=document.querySelector(".hero-logo"); if(lg){lg.src="logo-mesa.png";lg.alt="Alo Chinito";}
+  const lg=document.querySelector(".hero-logo"); if(lg){lg.src="logo-mesa.png";lg.alt="Alo Chinito";} document.title="Alo Chinito · Restaurante";
   document.querySelector(".info").innerHTML='<span id="horario">'+$("horario").innerHTML+'</span><br>📍 Alo Chinito · Mérida, Venezuela<br>📸 Instagram: <a href="https://instagram.com/Alochinitomerida" target="_blank" rel="noopener">@Alochinitomerida</a>';
   document.querySelector("footer").innerHTML='Alo Chinito · Mérida<small>Menú del local.</small>';
   document.querySelectorAll("h2").forEach(h=>{if(/contacto/i.test(h.textContent))h.textContent="Horario";});
