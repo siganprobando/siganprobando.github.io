@@ -399,10 +399,10 @@ function kpis(a){ $("kpis").innerHTML=a.map(([t,v,c])=>`<div class="kpi vidrio $
 
 function pintar(){
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t==TAB));
-  ["men","alm","rec","pre","gan","tur","pag"].forEach(t=>$("v-"+t).style.display=t==TAB?"block":"none");
+  ["men","alm","rec","pre","gan","tur","pag","cor"].forEach(t=>$("v-"+t).style.display=t==TAB?"block":"none");
   $("nuevo").style.display=TAB=="alm"?"":"none";
   const nb=(D.insumos||[]).filter(i=>estado(i)!="ok").length; $("t-alm").style.display=nb?"inline-block":"none"; $("t-alm").textContent=nb;
-  ({men:pintarMen,alm:pintarAlm,rec:pintarRec,pre:pintarPre,gan:pintarGan,tur:pintarTur,pag:pintarPag})[TAB]();
+  ({men:pintarMen,alm:pintarAlm,rec:pintarRec,pre:pintarPre,gan:pintarGan,tur:pintarTur,pag:pintarPag,cor:pintarCor})[TAB]();
 }
 
 /* ---------- costo por g / ml / unidad ---------- */
@@ -592,7 +592,7 @@ function filaVenta(v,tasa){
   return {fecha:String(campo(v,"fecha","Fecha","dia")||"").slice(0,10)||"—",producto:campo(v,"producto","Producto","plato")||"—",cant,ing,cbs,cus,g,gbs,t};
 }
 function pintarGan(){
-  $("chips-gan").innerHTML=[[1,"Hoy"],[7,"7 días"],[30,"30 días"],[90,"90 días"],["q","📆 Quincenas"]].map(([d,t])=>`<button class="chip ${GDIAS==d?"on":""}" data-d="${d}">${t}</button>`).join("");
+  $("chips-gan").innerHTML=[[1,"Hoy"],[7,"7 días"],[30,"30 días"],[90,"90 días"],["q","📆 Semanas"]].map(([d,t])=>`<button class="chip ${GDIAS==d?"on":""}" data-d="${d}">${t}</button>`).join("");
   $("chips-gan").querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{ if(b.dataset.d=="q"){ GDIAS="q"; pintarGan(); cargarQuincenas(); return; } GDIAS=Number(b.dataset.d); GAN=null; pintarGan(); cargarGanancias(); });
   if(GDIAS=="q"){ pintarQuin(); return; }
   if(!GAN){ kpis([]); $("l-gan").innerHTML=`<div class="vacio vidrio">Cargando ganancias…</div>`; return; }
@@ -611,25 +611,61 @@ function pintarGan(){
     orden.map(f=>{ const L=dias[f], gi=S(L.map(v=>v.g)); return `<div class="g-dia vidrio"><h3><span>📅 ${esc(fDia(f))}</span><small>${fmt(S(L.map(v=>v.cant)))} platos · <b class="${gi>=0?"mg-ok":"mg-no"}">${esc(usd(gi))}</b></small></h3>${tabla(L)}</div>`; }).join("");
 }
 
-/* ---------- Quincenas: cierre automático cada 1 y 16 ---------- */
+/* ---------- Semanas: cierre automático cada domingo a medianoche ---------- */
 let QUI=null;
 const cargarQuincenas=()=>api({accion:"cierres"}).then(r=>{ if(r.ok){ QUI=r; if(TAB=="gan"&&GDIAS=="q") pintarGan(); } else if(r.error=="PIN"){ PIN="";localStorage.removeItem("pin_encargado");login("PIN incorrecto"); } }).catch(()=>{});
 function pintarQuin(){
-  if(!QUI){ kpis([]); $("l-gan").innerHTML=`<div class="vacio vidrio">Cargando quincenas…</div>`; return; }
+  if(!QUI){ kpis([]); $("l-gan").innerHTML=`<div class="vacio vidrio">Cargando semanas…</div>`; return; }
   const a=QUI.actual||{}, C=QUI.cierres||[];
-  kpis([["Quincena en curso",usd(a.totalUsd),"k-val"],["Pedidos entregados",fmt(a.pedidos)],["Cierres anteriores",fmt(C.length)]]);
-  const nota=`<div class="nota-v vidrio">Cada <b>1</b> y <b>16</b> del mes el sistema cierra la quincena solo: guarda los pedidos entregados y deja la caja limpia para que todo vaya rápido. Aquí ves lo vendido en cada una.</div>`;
-  const cur=`<div class="g-dia vidrio"><h3><span>🟢 En curso: ${esc(fDia(a.desde))} a hoy</span><small>${fmt(a.pedidos)} pedidos · <b class="mg-ok">${esc(usd(a.totalUsd))}</b></small></h3></div>`;
-  const ant=C.length?C.map(c=>`<div class="g-dia vidrio"><h3><span>📆 Cierre hasta ${esc(fDia(c.hasta))}</span><small>${fmt(c.pedidos)} pedidos · <b class="mg-ok">${esc(usd(c.totalUsd))}</b></small></h3></div>`).join(""):`<div class="vacio vidrio">Todavía no hay quincenas cerradas.<br><small>La primera se cierra sola el próximo 1 o 16.</small></div>`;
+  kpis([["Semana en curso",usd(a.totalUsd),"k-val"],["Pedidos entregados",fmt(a.pedidos)],["Ganancia (recetas)",usd(a.ganancia||0),(a.ganancia||0)>=0?"k-val":"k-agot"],["Semanas cerradas",fmt(C.length)]]);
+  const nota=`<div class="nota-v vidrio">Cada <b>domingo a las 12 de la noche</b> el sistema cierra la semana solo (lunes a domingo): envía los reportes en PDF a los correos de <b>📧 Correos</b>, guarda todo y deja las listas limpias para que vaya rápido. Los pedidos abiertos no se tocan.</div>`;
+  const cur=`<div class="g-dia vidrio"><h3><span>🟢 En curso: ${esc(fDia(a.desde))} a hoy</span><small>${fmt(a.pedidos)} pedidos · <b class="mg-ok">${esc(usd(a.totalUsd))}</b></small></h3><div class="tu-f2">Se cierra el domingo ${esc(fDia(a.cierra))} a medianoche · ganancia de platos con receta <b>${esc(usd(a.ganancia||0))}</b></div></div>`;
+  const ant=C.length?C.map(c=>`<div class="g-dia vidrio"><h3><span>📆 Semana ${esc(fDia(c.desde))} – ${esc(fDia(c.hasta))}</span><small>${fmt(c.pedidos)} pedidos · <b class="mg-ok">${esc(usd(c.totalUsd))}</b></small></h3><div class="tu-f2">Ganancia ${esc(usd(c.ganancia||0))} · ${c.enviado?"📧 reportes enviados":"reportes guardados"}</div></div>`).join(""):`<div class="vacio vidrio">Todavía no hay semanas cerradas.<br><small>La primera se cierra sola el domingo a medianoche.</small></div>`;
   $("l-gan").innerHTML=nota+cur+ant;
+}
+
+/* ---------- Correos de reportes: PDF semanal por área ---------- */
+const AREAS=[["cocina","👨‍🍳 Cocina","Entregas y recepciones de turno: lo que quedó, quién entregó y quién recibió, diferencias."],["inventario","📦 Inventario","Existencias al cierre, compras, movimientos y preparaciones."],["ventas","💰 Ventas y ganancias","Ventas, costo y ganancia por día y por producto; pedidos y tickets."]];
+let COR=null, CORL=false;
+const okMail=c=>/^[^\s@,;]+@[^\s@,;]+\.[a-z]{2,}$/i.test(c);
+function pintarCor(){ kpis([]);
+  if(!COR){ $("l-cor").innerHTML=`<div class="vacio vidrio">Cargando correos…</div>`; if(!CORL){ CORL=true; api({accion:"correos"}).then(r=>{ CORL=false; if(r.ok){ COR=r.correos||{}; if(TAB=="cor") pintarCor(); } else if(r.error=="PIN"){ PIN="";localStorage.removeItem("pin_encargado");login("PIN incorrecto"); } else $("l-cor").innerHTML=`<div class="vacio vidrio">⚠️ ${esc(r.error)}</div>`; }).catch(()=>{ CORL=false; $("l-cor").innerHTML=`<div class="vacio vidrio">Sin conexión</div>`; }); } return; }
+  $("l-cor").innerHTML=`<div class="nota-v vidrio">Cada <b>domingo a las 12 de la noche</b> se envía un PDF por área con lo de la semana (lunes a domingo). Cada área puede ir a <b>varios correos</b>. Si un área no tiene correos, el PDF igual queda guardado.</div>`+
+    AREAS.map(([k,t,d])=>`<div class="vidrio" style="padding:14px;border-radius:16px;margin-top:10px"><label style="font-weight:800">${t}</label><div class="gris" style="font-size:.82rem;margin:2px 0 8px">${d}</div>
+      <div id="cr-l-${k}">${(COR[k]||[]).map((c,i)=>`<div style="display:flex;gap:8px;align-items:center;margin:4px 0"><span style="flex:1;word-break:break-all">✉️ ${esc(c)}</span><button class="b3d rojo" data-q="${k}" data-i="${i}" style="padding:6px 12px">✕</button></div>`).join("")||`<div class="gris" style="font-size:.85rem">Sin correos todavía.</div>`}</div>
+      <div style="display:flex;gap:8px;margin-top:8px"><input id="cr-${k}" type="email" inputmode="email" autocomplete="off" placeholder="correo@ejemplo.com" style="flex:1;min-width:0"><button class="b3d vino" data-a="${k}">＋ Agregar</button></div></div>`).join("")+
+    `<div id="cr-msg" style="margin-top:10px;min-height:1.2em"></div>
+    <button class="b3d verde" id="cr-ok" style="width:100%;margin-top:6px">💾 Guardar correos</button>
+    <button class="b3d vino" id="cr-prueba" style="width:100%;margin-top:10px">📨 Enviar prueba ahora</button>
+    <div class="gris" style="font-size:.8rem;margin-top:6px">La prueba manda los 3 PDF con lo que va de esta semana a los correos guardados. No cierra ni borra nada.</div>`;
+  const msg=t=>$("cr-msg").innerHTML=t;
+  document.querySelectorAll("#l-cor [data-q]").forEach(b=>b.onclick=()=>{ COR[b.dataset.q].splice(Number(b.dataset.i),1); pintarCor(); msg("Toca <b>Guardar correos</b> para confirmar."); });
+  document.querySelectorAll("#l-cor [data-a]").forEach(b=>{ const k=b.dataset.a, inp=$("cr-"+k);
+    const add=()=>{ const cs=inp.value.split(/[\s,;]+/).map(x=>x.trim().toLowerCase()).filter(Boolean); if(!cs.length) return;
+      const mal=cs.filter(c=>!okMail(c)); if(mal.length){ msg("⚠️ Correo no válido: "+esc(mal.join(", "))); return; }
+      COR[k]=COR[k]||[]; cs.forEach(c=>{ if(!COR[k].includes(c)) COR[k].push(c); }); pintarCor(); msg("Toca <b>Guardar correos</b> para confirmar."); };
+    b.onclick=add; inp.onkeydown=e=>{ if(e.key=="Enter") add(); }; });
+  $("cr-ok").onclick=()=>{ const pend=AREAS.map(([k])=>$("cr-"+k).value.trim()).some(Boolean); if(pend){ msg("⚠️ Tienes un correo escrito sin agregar: toca <b>＋ Agregar</b>."); return; }
+    const b=$("cr-ok"); b.disabled=true; b.textContent="Guardando…";
+    api({accion:"correos",guardar:"1",cocina:(COR.cocina||[]).join(","),inventario:(COR.inventario||[]).join(","),ventas:(COR.ventas||[]).join(",")}).then(r=>{
+      b.disabled=false; b.textContent="💾 Guardar correos";
+      if(!r.ok){ if(r.error=="PIN"){ PIN="";localStorage.removeItem("pin_encargado");login("PIN incorrecto"); return; } msg("⚠️ "+esc(r.error)); return; }
+      COR=r.correos; pintarCor(); msg("✅ Correos guardados."); toast("✅ Correos guardados"); })
+    .catch(()=>{ b.disabled=false; b.textContent="💾 Guardar correos"; msg("Sin conexión"); }); };
+  $("cr-prueba").onclick=()=>{ const n=AREAS.reduce((a,[k])=>a+(COR[k]||[]).length,0); if(!n){ msg("⚠️ Primero agrega y guarda al menos un correo."); return; }
+    const b=$("cr-prueba"); b.disabled=true; b.textContent="Armando PDF y enviando… (hasta 1 min)";
+    api1({accion:"reporteprueba"},120000).then(r=>{ b.disabled=false; b.textContent="📨 Enviar prueba ahora";
+      if(!r.ok){ if(r.error=="PIN"){ PIN="";localStorage.removeItem("pin_encargado");login("PIN incorrecto"); return; } msg("⚠️ "+esc(r.error)); return; }
+      msg((r.reportes||[]).map(x=>x.enviado?`✅ ${esc(x.nombre)}: enviado a ${esc(x.a.join(", "))}`:x.error?`⚠️ ${esc(x.nombre)}: ${esc(x.error)}`:`• ${esc(x.nombre)}: sin correos (PDF guardado)`).join("<br>")); toast("📨 Prueba enviada"); })
+    .catch(()=>{ b.disabled=false; b.textContent="📨 Enviar prueba ahora"; msg("Sin respuesta a tiempo: revisa el correo en unos minutos antes de reintentar."); }); };
 }
 
 /* ---------- 5) Turnos ---------- */
 /* ---------- Pagos: el dueño carga sus datos de cobro (Config) ---------- */
 let PAGL=false;
-function pintarPag(){ if(PAGL) return; PAGL=true; $("pg-msg").textContent="Cargando…";
-  fetch(API+"?app="+(LC.APP||"lochinito")+"&accion=menu&t="+Date.now()).then(r=>r.json()).then(r=>{ const c=(r&&r.config)||{};
-    $("pg-pm").value=c["Pago Móvil"]||""; $("pg-ze").value=c["Zelle"]||""; $("pg-bi").value=c["Binance"]||""; $("pg-msg").textContent=""; })
+function pintarPag(){ if(PAGL) return; PAGL=true; $("pg-msg").textContent="Cargando…"; $("pg-ok").disabled=true;
+  api({accion:"pagosver"}).then(r=>{ if(!r.ok){ $("pg-msg").textContent="⚠️ "+(r.error||"No pude leer"); PAGL=false; $("pg-ok").disabled=true; return; } const c=r.pagos||{};
+    $("pg-pm").value=c.pagomovil||""; $("pg-ze").value=c.zelle||""; $("pg-bi").value=c.binance||""; $("pg-msg").textContent=""; $("pg-ok").disabled=false; })
    .catch(()=>{ $("pg-msg").textContent="Sin conexión"; PAGL=false; }); }
 $("pg-ok").onclick=()=>{ const b=$("pg-ok"); b.disabled=true; b.textContent="Guardando…";
   api({accion:"pagos",pagomovil:$("pg-pm").value.trim(),zelle:$("pg-ze").value.trim(),binance:$("pg-bi").value.trim()}).then(r=>{

@@ -242,7 +242,7 @@ body.app .plato-c.pausado{border-left-color:#9aa0a6!important;opacity:.85}
 <main>
   <section class="kpis" id="kpis"></section>
   <nav class="tabs vidrio" id="tabs">
-    <button data-t="men"><i>📖</i>Menú</button><button data-t="alm" class="on"><i>🥕</i>Almacén<span class="cnt" id="t-alm" style="display:none"></span></button><button data-t="rec"><i>🍱</i>Recetas</button><button data-t="pre"><i>👨‍🍳</i>Preparar</button><button data-t="gan"><i>💰</i>Ganancias</button><button data-t="tur"><i>📋</i>Turnos<span class="cnt" id="t-tur" style="display:none"></span></button><button data-t="pag"><i>💳</i>Pagos</button>
+    <button data-t="men"><i>📖</i>Menú</button><button data-t="alm" class="on"><i>🥕</i>Almacén<span class="cnt" id="t-alm" style="display:none"></span></button><button data-t="rec"><i>🍱</i>Recetas</button><button data-t="pre"><i>👨‍🍳</i>Preparar</button><button data-t="gan"><i>💰</i>Ganancias</button><button data-t="tur"><i>📋</i>Turnos<span class="cnt" id="t-tur" style="display:none"></span></button><button data-t="pag"><i>💳</i>Pagos</button><button data-t="cor"><i>📧</i>Correos</button>
   </nav>
   <section id="v-alm">
     <div class="bigbts"><button class="b3d verde" id="escanear"><i>📷</i>Escanear ticket<small>Foto de la factura</small></button><button class="b3d" id="manual"><i>✍️</i>Compra a mano<small>Cantidad y costo en Bs</small></button></div>
@@ -281,10 +281,13 @@ body.app .plato-c.pausado{border-left-color:#9aa0a6!important;opacity:.85}
       <button class="b3d verde" id="pg-ok" style="width:100%">💾 Guardar datos de pago</button><div id="pg-msg" style="margin-top:8px"></div>
     </div>
   </section>
+  <section id="v-cor" style="display:none">
+    <div id="l-cor"></div>
+  </section>
 </main>
 <button class="b3d fab" id="nuevo">➕ Insumo</button>
 <input type="file" id="foto" accept="image/*" capture="environment" style="display:none">
 <div class="capa" id="login" style="display:none"><div class="caja"><img class="logo-login" src="../logo.png" alt=""><h2>📦 Inventario</h2><p style="margin-bottom:10px">Solo el encargado.</p><div id="login-msg"></div>
 <input id="nombre" placeholder="Tu nombre"><input id="pin" type="password" inputmode="numeric" placeholder="PIN" style="margin-top:8px"><button id="entrar" style="margin-top:6px">🔓 Entrar</button></div></div>
-<script src="../config.js?v4"></script><script src="inventario.js?n4"></script>
+<script src="../config.js?v4"></script><script src="inventario.js?n5"></script>
 </body></html>
