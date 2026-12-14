@@ -209,7 +209,7 @@ function calcular(t){
   const base=IVA_INCLUIDO?neto/(1+IVA/100):neto, iva=IVA_INCLUIDO?neto-base:neto*IVA/100;
   return {ls,sub,desc,base,iva,total:Math.round((base+iva)*100)/100};
 }
-function waNumero(t){ let d=String(t||"").replace(/\D/g,""); if(d.startsWith("0")) d="58"+d.slice(1); return d; }
+function waNumero(t){ let d=String(t||"").replace(/\D/g,""); if(d.startsWith("0")) d="58"+d.slice(1); else if(d.length==10&&d.startsWith("4")) d="58"+d; return d; }
 function textoTicket(num,mesa,c,pago,pdf){
   return "🧾 Ticket "+num+" · Mesa "+mesa+"\n"+c.ls.map(l=>l.q+" x "+l.n+" "+m2(l.imp)).join("\n")+
     "\nSubtotal "+m2(c.sub)+(c.desc?"\nDescuento -"+m2(c.desc):"")+"\nIVA "+IVA+"% "+m2(c.iva)+"\n*TOTAL "+m2(c.total)+"*\nPago: "+pago+(pdf?"\n📄 "+pdf:"")+"\n¡Gracias por tu visita!";
@@ -277,9 +277,11 @@ function abrirPOS(mesa){
       <p style="opacity:.85">🧾 Este ticket es solo para el cliente.</p>
       ${r.correo?`<p>✉️ Enviado a ${esc(r.correo)}</p>`:""}
       ${r.pdf?`<a class="pos-big azul" target="_blank" rel="noopener" href="${esc(r.pdf)}">📄 Ver ticket PDF</a>`:""}
-      <a class="pos-big wa" target="_blank" rel="noopener" href="https://wa.me/${tel}?text=${encodeURIComponent(txt)}">🟢 Enviar al cliente por WhatsApp${tel?"":" (elegir contacto)"}</a>
+      <input id="fin-tel" inputmode="tel" placeholder="🟢 WhatsApp del cliente (ej: 04141234567)" value="${esc(t.tel||"")}" style="width:100%;margin:8px 0;padding:12px;font-size:1.05rem;border-radius:10px;box-sizing:border-box">
+      <button class="pos-big wa" data-wa>🟢 Enviar al cliente por WhatsApp</button>
       <button data-x class="pos-big gris">Listo</button></div>`;
     v.querySelector("[data-x]").onclick=()=>v.remove();
+    v.querySelector("[data-wa]").onclick=()=>{ const n=waNumero(v.querySelector("#fin-tel").value); if(n.length<11){ alert("Escribe el número de WhatsApp del cliente."); v.querySelector("#fin-tel").focus(); return; } window.open("https://wa.me/"+n+"?text="+encodeURIComponent(txt),"_blank"); };
   }
   pintar();
 }
