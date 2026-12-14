@@ -692,7 +692,7 @@ function pgCrear(){
 function pgCargar(){ if(PAGL) return; PAGL=true; pgGate(`<div class="gris">Abriendo…</div>`);
   api({accion:"pagosver",pindueno:PIND}).then(r=>{ PAGL=false; if(pgEncargadoMal(r)) return; if(!r.ok){ pgErr(r); return; } const c=r.pagos||{};
     $("pg-gate").style.display="none"; $("pg-zona").style.display="";
-    $("pg-pm").value=c.pagomovil||""; $("pg-ze").value=c.zelle||""; $("pg-bi").value=c.binance||""; $("pg-msg").textContent=""; $("pg-ok").disabled=false; })
+    $("pg-wa").value=c.whatsapp?pgWaVer(c.whatsapp):""; $("pg-pm").value=c.pagomovil||""; $("pg-ze").value=c.zelle||""; $("pg-bi").value=c.binance||""; $("pg-msg").textContent=""; $("pg-ok").disabled=false; })
    .catch(()=>{ PAGL=false; pgPedir("Sin conexión"); }); }
 function pintarPag(){ kpis([]); if(PIND){ if($("pg-zona").style.display=="none") pgCargar(); return; }
   if(PGEST){ if($("pg-pind")||$("pg-crear")) return; PGEST.creado?pgPedir():pgCrear(); return; }
@@ -700,9 +700,12 @@ function pintarPag(){ kpis([]); if(PIND){ if($("pg-zona").style.display=="none")
   api({accion:"duenoestado"}).then(r=>{ if(pgEncargadoMal(r)) return; if(!r.ok){ pgGate("⚠️ "+esc(r.error)); return; } PGEST=r;
     if(TAB=="pag") (r.creado?pgPedir(r.bloqueado?`⛔ Bloqueado por intentos fallidos. Intenta en ${r.bloqueado} min.`:""):pgCrear()); })
   .catch(()=>pgGate("Sin conexión")); }
-$("pg-salir").onclick=()=>{ PIND=""; $("pg-pm").value=$("pg-ze").value=$("pg-bi").value=""; PGEST={creado:true}; pgPedir(); };
-$("pg-ok").onclick=()=>{ const b=$("pg-ok"); b.disabled=true; b.textContent="Guardando…";
-  api1({accion:"pagos",pindueno:PIND,pagomovil:$("pg-pm").value.trim(),zelle:$("pg-ze").value.trim(),binance:$("pg-bi").value.trim()},40000).then(r=>{
+function pgWaVer(n){ n=String(n||"").replace(/\D/g,""); return n.startsWith("58")&&n.length==12?"0"+n.slice(2,5)+"-"+n.slice(5):n; }
+function pgWaNum(t){ let n=String(t||"").replace(/\D/g,""); if(!n) return ""; if(n.startsWith("0")) n="58"+n.slice(1); else if(n.length==10&&n.startsWith("4")) n="58"+n; return n; }
+$("pg-salir").onclick=()=>{ PIND=""; $("pg-wa").value=""; $("pg-pm").value=$("pg-ze").value=$("pg-bi").value=""; PGEST={creado:true}; pgPedir(); };
+$("pg-ok").onclick=()=>{ const wa=pgWaNum($("pg-wa").value); if($("pg-wa").value.trim()&&(wa.length<11||wa.length>15)){ $("pg-msg").textContent="⚠️ Revisa el número de WhatsApp (ej: 0412-2722188)"; return; }
+  const b=$("pg-ok"); b.disabled=true; b.textContent="Guardando…";
+  api1({accion:"pagos",pindueno:PIND,whatsapp:wa,pagomovil:$("pg-pm").value.trim(),zelle:$("pg-ze").value.trim(),binance:$("pg-bi").value.trim()},40000).then(r=>{
     b.disabled=false; b.textContent="💾 Guardar datos de pago";
     if(pgEncargadoMal(r)) return; if(!r.ok){ if(/PIN_DUENO|BLOQUEADO|SIN_PIN_DUENO/.test(r.error)){ pgErr(r); return; } $("pg-msg").textContent="⚠️ "+r.error; return; }
     $("pg-msg").textContent=(r.cambios&&r.cambios.length)?"✅ Guardado. Se avisó al correo del dueño.":"✅ Sin cambios."; toast("✅ Datos de pago guardados"); })
