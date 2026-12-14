@@ -661,17 +661,51 @@ function pintarCor(){ kpis([]);
 }
 
 /* ---------- 5) Turnos ---------- */
-/* ---------- Pagos: el dueño carga sus datos de cobro (Config) ---------- */
-let PAGL=false;
-function pintarPag(){ if(PAGL) return; PAGL=true; $("pg-msg").textContent="Cargando…"; $("pg-ok").disabled=true;
-  api({accion:"pagosver"}).then(r=>{ if(!r.ok){ $("pg-msg").textContent="⚠️ "+(r.error||"No pude leer"); PAGL=false; $("pg-ok").disabled=true; return; } const c=r.pagos||{};
+/* ---------- Pagos: solo con PIN de DUEÑO (aparte del PIN de encargado). El PIN de dueño vive solo en memoria de esta pestaña. ---------- */
+let PAGL=false, PIND="", PGEST=null;
+const pgGate=h=>{ $("pg-zona").style.display="none"; $("pg-gate").style.display=""; $("pg-gate").innerHTML=h; };
+const pgEncargadoMal=r=>{ if(r&&r.error=="PIN"){ PIN="";localStorage.removeItem("pin_encargado");login("PIN incorrecto"); return true; } return false; };
+function pgErr(r){ if(r.error=="SIN_PIN_DUENO"){ PIND=""; PGEST=null; pintarPag(); return; }
+  if(r.error=="BLOQUEADO"){ PIND=""; pgPedir(`⛔ Bloqueado por intentos fallidos. Intenta en ${r.minutos} min.`); return; }
+  if(r.error=="PIN_DUENO"){ PIND=""; pgPedir(`⚠️ PIN de dueño incorrecto. Te quedan ${r.quedan} intento${r.quedan==1?"":"s"}.`); return; }
+  pgPedir("⚠️ "+esc(r.error||"No pude leer")); }
+function pgEnlace(btn,msg){ btn.disabled=true; const t=btn.textContent; btn.textContent="Enviando…";
+  api1({accion:"duenoenlace"},40000).then(r=>{ btn.disabled=false; btn.textContent=t; if(pgEncargadoMal(r)) return;
+    $(msg).innerHTML=r.ok?"📨 Listo. Enviamos un enlace al <b>correo del dueño</b>. Ábrelo desde el teléfono del dueño; vence en 30 minutos y sirve una sola vez.":"⚠️ "+esc(r.error); })
+  .catch(()=>{ btn.disabled=false; btn.textContent=t; $(msg).textContent="Sin conexión"; }); }
+function pgPedir(aviso){
+  pgGate(`<div style="font-size:2rem">🔐</div><h3 style="margin:4px 0 6px">PIN de dueño</h3><div class="gris" style="font-size:.88rem;margin-bottom:10px">Los datos de cobro solo los ve y cambia el dueño.</div>
+    <input id="pg-pind" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="••••••" style="width:100%;text-align:center;font-size:1.4rem;letter-spacing:6px">
+    <div id="pg-gmsg" style="min-height:1.2em;margin:8px 0">${aviso||""}</div>
+    <button class="b3d verde" id="pg-entrar" style="width:100%">🔓 Abrir Pagos</button>
+    <button class="b3d vino" id="pg-olv" style="width:100%;margin-top:10px">¿Olvidaste el PIN?</button>`);
+  const go=()=>{ const v=$("pg-pind").value.trim(); if(!/^\d{6,8}$/.test(v)){ $("pg-gmsg").textContent="El PIN de dueño tiene de 6 a 8 números."; return; } PIND=v; pgCargar(); };
+  $("pg-entrar").onclick=go; $("pg-pind").onkeydown=e=>{ if(e.key=="Enter") go(); };
+  $("pg-olv").onclick=()=>pgEnlace($("pg-olv"),"pg-gmsg"); }
+function pgCrear(){
+  pgGate(`<div style="font-size:2rem">🔐</div><h3 style="margin:4px 0 6px">Crear PIN de dueño</h3>
+    <div class="gris" style="font-size:.9rem;margin-bottom:12px">Para proteger los datos de cobro, el dueño crea su propio PIN. Enviaremos un enlace al <b>correo del dueño</b>: solo quien tenga ese correo puede crearlo.</div>
+    <button class="b3d verde" id="pg-crear" style="width:100%">📨 Crear PIN de dueño</button><div id="pg-gmsg" style="min-height:1.2em;margin-top:10px"></div>
+    <button class="b3d vino" id="pg-ya" style="width:100%;margin-top:10px">Ya lo creé</button>`);
+  $("pg-crear").onclick=()=>pgEnlace($("pg-crear"),"pg-gmsg");
+  $("pg-ya").onclick=()=>{ PGEST=null; pintarPag(); }; }
+function pgCargar(){ if(PAGL) return; PAGL=true; pgGate(`<div class="gris">Abriendo…</div>`);
+  api({accion:"pagosver",pindueno:PIND}).then(r=>{ PAGL=false; if(pgEncargadoMal(r)) return; if(!r.ok){ pgErr(r); return; } const c=r.pagos||{};
+    $("pg-gate").style.display="none"; $("pg-zona").style.display="";
     $("pg-pm").value=c.pagomovil||""; $("pg-ze").value=c.zelle||""; $("pg-bi").value=c.binance||""; $("pg-msg").textContent=""; $("pg-ok").disabled=false; })
-   .catch(()=>{ $("pg-msg").textContent="Sin conexión"; PAGL=false; }); }
+   .catch(()=>{ PAGL=false; pgPedir("Sin conexión"); }); }
+function pintarPag(){ kpis([]); if(PIND){ if($("pg-zona").style.display=="none") pgCargar(); return; }
+  if(PGEST){ if($("pg-pind")||$("pg-crear")) return; PGEST.creado?pgPedir():pgCrear(); return; }
+  pgGate(`<div class="gris">Cargando…</div>`);
+  api({accion:"duenoestado"}).then(r=>{ if(pgEncargadoMal(r)) return; if(!r.ok){ pgGate("⚠️ "+esc(r.error)); return; } PGEST=r;
+    if(TAB=="pag") (r.creado?pgPedir(r.bloqueado?`⛔ Bloqueado por intentos fallidos. Intenta en ${r.bloqueado} min.`:""):pgCrear()); })
+  .catch(()=>pgGate("Sin conexión")); }
+$("pg-salir").onclick=()=>{ PIND=""; $("pg-pm").value=$("pg-ze").value=$("pg-bi").value=""; PGEST={creado:true}; pgPedir(); };
 $("pg-ok").onclick=()=>{ const b=$("pg-ok"); b.disabled=true; b.textContent="Guardando…";
-  api({accion:"pagos",pagomovil:$("pg-pm").value.trim(),zelle:$("pg-ze").value.trim(),binance:$("pg-bi").value.trim()}).then(r=>{
+  api1({accion:"pagos",pindueno:PIND,pagomovil:$("pg-pm").value.trim(),zelle:$("pg-ze").value.trim(),binance:$("pg-bi").value.trim()},40000).then(r=>{
     b.disabled=false; b.textContent="💾 Guardar datos de pago";
-    if(!r.ok){ if(r.error=="PIN"){ PIN="";localStorage.removeItem("pin_encargado");login("PIN incorrecto"); return; } $("pg-msg").textContent="⚠️ "+r.error; return; }
-    $("pg-msg").textContent="✅ Guardado. Ya aparece en el menú de delivery."; toast("✅ Datos de pago guardados"); })
+    if(pgEncargadoMal(r)) return; if(!r.ok){ if(/PIN_DUENO|BLOQUEADO|SIN_PIN_DUENO/.test(r.error)){ pgErr(r); return; } $("pg-msg").textContent="⚠️ "+r.error; return; }
+    $("pg-msg").textContent=(r.cambios&&r.cambios.length)?"✅ Guardado. Se avisó al correo del dueño.":"✅ Sin cambios."; toast("✅ Datos de pago guardados"); })
   .catch(()=>{ b.disabled=false; b.textContent="💾 Guardar datos de pago"; $("pg-msg").textContent="Sin conexión"; }); };
 function pintarTur(){
   kpis([]);
