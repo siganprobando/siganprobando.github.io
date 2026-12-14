@@ -557,7 +557,6 @@ function pintarSeguimiento(estado){
    <div class="sg-bar"><i style="width:${pct}%"></i></div>`+
    PS.map((p,j)=>`<div class="sg-paso ${j<i||fin?"hecho":j==i?"ahora":""}"><span class="pt">${j<i||fin?"✓":""}</span><div><b>${p[1]}</b>${j==i?"<small>"+p[2]+"</small>":""}</div></div>`).join("")+
    `<div class="sg-info"><b>Pediste:</b><br>${SG.items.map(esc).join("<br>")}<br><b>Total: $${SG.total}</b>${bsDe(SG.total)?` <small>(≈ ${bsDe(SG.total)})</small>`:""}<br><small>Enviado ${hace(SG.t)}${SG.ult?" · revisado "+new Date(SG.ult).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}):""}</small></div>`+
-   (!MESA&&waNum()&&!fin?`<a class="btn wa-btn" href="https://wa.me/${waNum()}?text=${encodeURIComponent("Hola, tengo una duda con el pago de mi pedido N.º "+(SG.num||"")+" de Aló Chinito.")}" target="_blank" rel="noopener">📲 ¿Dudas con el pago? Escríbenos</a>`:"")+
    (fin?"":`<div class="sg-info">💡 No cierres esta página: aquí verás cada cambio. ${MESA?"Si necesitas algo, llama al mesero.":"Si cambias de lugar, avísale al negocio."}</div>`);
 }
 function verEstado(id){
