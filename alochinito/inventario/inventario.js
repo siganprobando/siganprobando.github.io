@@ -417,8 +417,9 @@ function pintarAlm(){
   const I=D.insumos||[];
   const val=I.reduce((a,i)=>a+(i.costo!==""&&i.costo!=null&&(i.moneda||"Bs")=="Bs"?Math.max(0,i.cantidad)*Number(i.costo):0),0);
   kpis([["Insumos",I.length],["Bajo mínimo",I.filter(i=>estado(i)=="bajo").length,"k-bajo"],["Agotados",I.filter(i=>estado(i)=="agotado").length,"k-agot"],["Valor en stock",bs(val),"k-val"]]);
-  $("chips-alm").innerHTML=[["stock","🥕 Stock"],["compras","🧾 Compras"],["mov","🕘 Movimientos"]].map(([k,t])=>`<button class="chip ${ALMV==k?"on":""}" data-v="${k}">${t}</button>`).join("");
+  $("chips-alm").innerHTML=[["stock","🥕 Stock"],["compras","🧾 Compras"],["mov","🕘 Movimientos"]].map(([k,t])=>`<button class="chip ${ALMV==k?"on":""}" data-v="${k}">${t}</button>`).join("")+`<button class="chip" data-compra>✍️ Agregar compra</button>`;
   $("chips-alm").querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{ALMV=b.dataset.v;pintarAlm();});
+  $("chips-alm").querySelectorAll("[data-compra]").forEach(b=>b.onclick=()=>compraManual(""));
   if(ALMV=="compras") return pintarCompras();
   if(ALMV=="mov") return pintarMov();
   const L=I.slice().sort((a,b)=>({agotado:0,bajo:1,ok:2}[estado(a)]-{agotado:0,bajo:1,ok:2}[estado(b)])||a.insumo.localeCompare(b.insumo,"es"));
