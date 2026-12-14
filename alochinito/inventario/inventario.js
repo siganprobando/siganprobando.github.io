@@ -190,8 +190,9 @@ function receta(prod,items){
   let filas=(items||[]).map(x=>{ const i=I(x.insumo); if(x.uu) return {insumo:x.insumo,uq:numIn(x.uq),uu:x.uu};
     const u=i&&UB(i.unidad); if(u) return {insumo:x.insumo,uq:numIn(x.cantidad*u.f),uu:u.b};
     return {insumo:x.insumo,uq:numIn(x.cantidad),uu:i?i.unidad:""}; });
+  let filasRec=null; const tandas=((typeof PL!=="undefined"&&PL&&PL.platos)||[]).some(z=>z.producto==prod&&z.modo=="tandas");
   const opts=sel=>`<option value="">Elige el insumo…</option>`+(D.insumos||[]).slice().sort((a,b)=>a.insumo.localeCompare(b.insumo,"es")).map(i=>`<option ${i.insumo==sel?"selected":""} value="${esc(i.insumo)}">${esc(i.insumo)} (${esc(i.unidad)})${i.costo===""||i.costo==null?" · sin costo":""}</option>`).join("");
-  const m=modal(`<h3>🍱 ${esc(prod)}</h3><p>¿Qué descuenta del inventario cada vez que la caja aprueba <b>1 unidad</b>?</p>
+  const m=modal(`<h3>🍱 ${esc(prod)}</h3>${tandas?`<p>🍱 Este plato va <b>por tandas</b>: cuando la caja aprueba 1 unidad se descuenta <b>1 plato listo</b>. Esta receta (para <b>1 plato</b>) se descuenta del almacén cuando la cocina prepara en <b>👨‍🍳 Preparar</b>.</p>`:`<p>¿Qué descuenta del inventario cada vez que la caja aprueba <b>1 unidad</b>?</p>`}
     <div class="modo"><button class="b3d vino" data-mo="nada">Nada</button><button class="b3d vino" data-mo="propio">Stock propio</button><button class="b3d vino" data-mo="receta">Receta</button></div>
     <div id="r-cuerpo"></div>
     <div class="r-pr"><label for="r-precio">Precio de venta en el menú ($)</label><div class="mon"><b class="sim">$</b><input id="r-precio" type="text" inputmode="decimal" autocomplete="off" value="${esc(precio0.replace(".",","))}"></div></div>
@@ -235,7 +236,7 @@ function receta(prod,items){
     m.querySelector("#r-mas").onclick=()=>{ filas.push({insumo:"",uq:"",uu:"g"}); dibujar(); const s=c.querySelectorAll("select"); s[s.length-1].focus(); };
     total();
   }
-  m.querySelectorAll("[data-mo]").forEach(b=>b.onclick=()=>{ if(b.dataset.mo!=modo){ modo=b.dataset.mo; if(modo=="propio") filas=filas.slice(0,1).map(f=>({insumo:f.insumo,uq:"1",uu:(I(f.insumo)||{}).unidad||""})); } dibujar(); });
+  m.querySelectorAll("[data-mo]").forEach(b=>b.onclick=()=>{ if(b.dataset.mo!=modo){ if(modo=="receta") filasRec=filas; modo=b.dataset.mo; if(modo=="propio") filas=filas.slice(0,1).map(f=>({insumo:f.insumo,uq:"1",uu:(I(f.insumo)||{}).unidad||""})); else if(modo=="receta"&&filasRec) filas=filasRec; } dibujar(); });
   m.querySelector("#r-precio").oninput=total;
   dibujar();
   m.querySelector("#r-ok").onclick=()=>{
