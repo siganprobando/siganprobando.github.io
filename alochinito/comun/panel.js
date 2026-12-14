@@ -274,9 +274,10 @@ function abrirPOS(mesa){
     const txt=textoTicket(r.ticket,mesa,c,t.pago,r.pdf), tel=waNumero(t.tel);
     v.innerHTML=`<div class="pos-caja" style="text-align:center"><div style="font-size:46px">✅</div><h3>Ticket ${esc(r.ticket)} · Mesa ${esc(mesa)}</h3>
       <div class="ac-tot">Cobrado: ${m2(r.total)} · ${esc(t.pago)}</div>
+      <p style="opacity:.85">🧾 Este ticket es solo para el cliente.</p>
       ${r.correo?`<p>✉️ Enviado a ${esc(r.correo)}</p>`:""}
       ${r.pdf?`<a class="pos-big azul" target="_blank" rel="noopener" href="${esc(r.pdf)}">📄 Ver ticket PDF</a>`:""}
-      <a class="pos-big wa" target="_blank" rel="noopener" href="https://wa.me/${tel}?text=${encodeURIComponent(txt)}">🟢 Enviar por WhatsApp${tel?"":" (elegir contacto)"}</a>
+      <a class="pos-big wa" target="_blank" rel="noopener" href="https://wa.me/${tel}?text=${encodeURIComponent(txt)}">🟢 Enviar al cliente por WhatsApp${tel?"":" (elegir contacto)"}</a>
       <button data-x class="pos-big gris">Listo</button></div>`;
     v.querySelector("[data-x]").onclick=()=>v.remove();
   }
@@ -379,7 +380,7 @@ function verReporte(alCerrar){
       <h4>Resumen</h4><div><b>${r.pedidos}</b> pedidos · <b>$${Number(r.ventas).toFixed(2)}</b> en ventas · ${r.entregados} entregados${r.rechazados?` · ${r.rechazados} rechazados`:""}</div>${r.enLocal?`<div>🍽️ En el local: <b>${r.enLocal}</b> pedidos · $${Number(r.ventasLocal).toFixed(2)}${r.mesasAbiertas?` · <span class="falta">${r.mesasAbiertas} mesa(s) sin cerrar</span>`:""}</div>`:""}
       ${r.sinMotorizado.length?`<div class="falta">⚠️ Sin motorizado todavía: ${r.sinMotorizado.map(x=>"N.º "+esc(x.num)+" ("+esc(x.estado)+")").join(", ")}</div>`:""}
       <h4>🛵 Pedidos por motorizado</h4>${motos?`<table><tr><th>Motorizado</th><th class="r">Pedidos</th><th class="r">En camino</th><th class="r">Total</th></tr>${motos}</table>`:"<p>Ningún motorizado tomó pedidos.</p>"}
-      ${tks?`<h4>🍽️ Tickets de mesas</h4><table><tr><th>Ticket</th><th class="r">Total</th><th class="r">PDF</th></tr>${tks}</table>`:""}
+      ${tks?`<h4>🧾 Tickets de clientes (mesas)</h4><small>Recibos que se le dieron a cada cliente al cobrar.</small><table><tr><th>Ticket</th><th class="r">Total</th><th class="r">PDF</th></tr>${tks}</table>`:""}
       <h4>🛒 Falta comprar (inventario)</h4>${falt?`<table><tr><th>Insumo</th><th class="r">Hay</th><th class="r">Mínimo</th><th class="r">Comprar</th></tr>${falt}</table>`:"<p>Todo está sobre el mínimo.</p>"}
       <div class="rep-bts"><a target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(textoReporte(r))}">🟢 Enviar por WhatsApp</a>
       <button class="azul" data-imp>🖨️ Imprimir / guardar PDF</button><button class="gris" data-x>${alCerrar?"Listo":"Cerrar"}</button></div></div>`;
