@@ -287,15 +287,8 @@ function verTickets(){
   const v=document.createElement("div"); v.className="alerta-cierre pos"; document.body.appendChild(v);
   v.innerHTML=`<div class="pos-caja"><div class="pos-top"><b>🧾 Tickets de hoy</b><button data-x>✕</button></div><p>Cargando…</p></div>`;
   v.querySelector("[data-x]").onclick=()=>v.remove();
-  Promise.all([api({accion:"tickets",pin:PIN}),api({accion:"cierre",rol:"caja",pin:PIN}).catch(()=>({}))]).then(([r,c])=>{
+  api({accion:"tickets",pin:PIN}).then(r=>{
     if(!r.ok) return alert(r.error);
-    const del=[]; ((c&&c.motorizados)||[]).forEach(m=>m.lista.forEach(x=>del.push({...x,moto:m.nombre})));
-    del.sort((a,b)=>Number(b.num)-Number(a.num));
-    const listaDel=del.map(x=>{ const txt="🧾 Pedido N.º "+x.num+" · Delivery\n"+x.pedido+"\n*TOTAL $"+x.total+"*\nCliente: "+(x.cliente||"")+"\n🛵 "+x.moto+(x.entregado?" · entregado "+x.entregado:" · en camino")+"\n¡Gracias por tu compra!";
-      return `<div class="card"><div class="top"><b>N.º ${esc(x.num)} · 🛵 Delivery</b><span>${esc(x.entregado||x.tomado)} · ${esc(x.cliente||"")}</span></div>
-        <div class="items" style="font-size:.95rem">${esc(x.pedido||"")}</div><div class="tot">Total: $${esc(x.total)}</div>
-        <div class="nota">🛵 ${esc(x.moto)} · tomó ${esc(x.tomado)}${x.entregado?" → entregó "+esc(x.entregado):" · en camino"}</div>
-        <div class="bts"><a class="pos-mini wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">🟢 WhatsApp</a></div></div>`; }).join("");
     const lista=r.tickets.map(o=>{ const pdf=String(o.PDF||"").split(" ")[0], tel=waNumero(o.WhatsApp);
       const txt="🧾 Ticket "+o.Ticket+" · Mesa "+o.Mesa+"\n"+String(o.Detalle).replace(/ @ [^=]+=/g,"")+"\n*TOTAL $"+o.Total+"*\nPago: "+o.Pago+(pdf?"\n📄 "+pdf:"")+"\n¡Gracias por tu visita!";
       return `<div class="card"><div class="top"><b>${esc(o.Ticket)} · Mesa ${esc(o.Mesa)}</b><span>${esc(o.Hora)} · ${esc(o.Cajero)}</span></div>
@@ -304,7 +297,7 @@ function verTickets(){
         <div class="bts">${pdf?`<a class="pos-mini" target="_blank" rel="noopener" href="${esc(pdf)}">📄 PDF</a>`:""}
         <a class="pos-mini wa" target="_blank" rel="noopener" href="https://wa.me/${tel}?text=${encodeURIComponent(txt)}">🟢 WhatsApp</a>
         <button class="pos-mini" data-mail="${esc(o.Ticket)}" data-c="${esc(o.Correo)}">✉️ Correo</button></div></div>`; }).join("");
-    v.querySelector(".pos-caja").innerHTML=`<div class="pos-top"><b>🧾 Tickets de hoy</b><button data-x>✕</button></div>${(lista||listaDel)?(lista?`<div class="pos-lbl">🍽️ Mesas</div>${lista}`:"")+(listaDel?`<div class="pos-lbl">🛵 Delivery</div>${listaDel}`:""):`<p class="vacio">Todavía no hay tickets hoy.</p>`}`;
+    v.querySelector(".pos-caja").innerHTML=`<div class="pos-top"><b>🧾 Tickets de hoy</b><button data-x>✕</button></div>${lista||`<p class="vacio">Todavía no hay tickets hoy.</p>`}`;
     v.querySelector("[data-x]").onclick=()=>v.remove();
     v.querySelectorAll("[data-mail]").forEach(b=>b.onclick=()=>{ const c=prompt("Correo del cliente",b.dataset.c||""); if(!c) return; b.textContent="Enviando…";
       api({accion:"reenviar",pin:PIN,ticket:b.dataset.mail,correo:c.trim()}).then(x=>{ b.textContent=x.ok?"✅ Enviado":"✉️ Correo"; if(!x.ok) alert(x.error); }).catch(()=>{ b.textContent="✉️ Correo"; alert("Sin conexión"); }); });
@@ -377,14 +370,16 @@ function textoReporte(r){
 function verReporte(alCerrar){
   const v=document.createElement("div"); v.className="alerta-cierre pos"; document.body.appendChild(v);
   v.innerHTML=`<div class="rep"><p>Cargando reporte…</p></div>`;
-  api({accion:"cierre",rol:"caja",pin:PIN}).then(r=>{
+  Promise.all([api({accion:"cierre",rol:"caja",pin:PIN}),api({accion:"tickets",pin:PIN}).catch(()=>({tickets:[]}))]).then(([r,tk])=>{
     if(!r.ok){ v.remove(); return alert(r.error=="PIN"?"PIN incorrecto":r.error); }
+    const tks=((tk&&tk.tickets)||[]).map(o=>{ const pdf=String(o.PDF||"").split(" ")[0]; return `<tr><td><b>${esc(o.Ticket)} · Mesa ${esc(o.Mesa)}</b><br><small>${esc(o.Hora)} · ${esc(String(o.Detalle||"").replace(/ @ [^=]+=/g,"").replace(/\n/g," · "))}</small></td><td class="r">$${esc(o.Total)}<br><small>${esc(o.Pago||"")}</small></td><td class="r">${pdf?`<a target="_blank" rel="noopener" href="${esc(pdf)}">📄 PDF</a>`:"–"}</td></tr>`; }).join("");
     const motos=r.motorizados.map(m=>`<tr><td><b>${esc(m.nombre)}</b><br><small>${m.lista.map(x=>"N.º "+esc(x.num)+" · "+esc(x.pedido||"")+" · "+(x.entregado?"entregó "+esc(x.entregado)+(x.cliente?" a "+esc(x.cliente):""):"🔴 en camino")).join("<br>")}</small></td><td class="r">${m.pedidos}</td><td class="r">${m.enCamino||"–"}</td><td class="r">$${Number(m.total).toFixed(2)}</td></tr>`).join("");
     const falt=r.faltantes.map(f=>`<tr><td>${esc(f.insumo)}</td><td class="r">${f.cantidad} ${esc(f.unidad)}</td><td class="r">${f.minimo}</td><td class="r falta">${f.falta} ${esc(f.unidad)}</td></tr>`).join("");
     v.innerHTML=`<div class="rep"><h3>📊 ${esc(r.negocio)} · Cierre del día</h3><small>${esc(r.fecha)} · ${esc(r.hora)}</small>
       <h4>Resumen</h4><div><b>${r.pedidos}</b> pedidos · <b>$${Number(r.ventas).toFixed(2)}</b> en ventas · ${r.entregados} entregados${r.rechazados?` · ${r.rechazados} rechazados`:""}</div>${r.enLocal?`<div>🍽️ En el local: <b>${r.enLocal}</b> pedidos · $${Number(r.ventasLocal).toFixed(2)}${r.mesasAbiertas?` · <span class="falta">${r.mesasAbiertas} mesa(s) sin cerrar</span>`:""}</div>`:""}
       ${r.sinMotorizado.length?`<div class="falta">⚠️ Sin motorizado todavía: ${r.sinMotorizado.map(x=>"N.º "+esc(x.num)+" ("+esc(x.estado)+")").join(", ")}</div>`:""}
       <h4>🛵 Pedidos por motorizado</h4>${motos?`<table><tr><th>Motorizado</th><th class="r">Pedidos</th><th class="r">En camino</th><th class="r">Total</th></tr>${motos}</table>`:"<p>Ningún motorizado tomó pedidos.</p>"}
+      ${tks?`<h4>🍽️ Tickets de mesas</h4><table><tr><th>Ticket</th><th class="r">Total</th><th class="r">PDF</th></tr>${tks}</table>`:""}
       <h4>🛒 Falta comprar (inventario)</h4>${falt?`<table><tr><th>Insumo</th><th class="r">Hay</th><th class="r">Mínimo</th><th class="r">Comprar</th></tr>${falt}</table>`:"<p>Todo está sobre el mínimo.</p>"}
       <div class="rep-bts"><a target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(textoReporte(r))}">🟢 Enviar por WhatsApp</a>
       <button class="azul" data-imp>🖨️ Imprimir / guardar PDF</button><button class="gris" data-x>${alCerrar?"Listo":"Cerrar"}</button></div></div>`;
