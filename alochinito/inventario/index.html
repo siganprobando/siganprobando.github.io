@@ -266,6 +266,14 @@ nav.tabs .cnt{position:static!important;margin-left:auto}
 .sub-alm button{border:0;background:transparent;color:var(--txt-2);font:inherit;font-weight:700;font-size:.92rem;text-align:left;padding:8px 10px;border-radius:12px;display:flex;align-items:center;gap:10px;cursor:pointer}
 .sub-alm button img{width:24px;height:24px}
 .sub-alm button.on{background:rgba(255,255,255,.14);color:#fff}
+
+/* contraste: grises más oscuros (13:40) */
+body.app-inventario{--vidrio:rgba(24,27,32,.88);--vidrio-2:rgba(14,16,19,.92);--txt-2:#dde2e8;--txt-3:#b3bbc4}
+body.app-inventario .vidrio,body.app-inventario .kpi{background:linear-gradient(165deg,#3b4047,#23272d)!important}
+body.app-inventario .card,body.app-inventario .hoja,body.app-inventario .capa>div{background:linear-gradient(165deg,#3a3f46 0%,#262a30 55%,#1c1f24 100%)!important}
+body.app-inventario .cu span,body.app-inventario .tu-k div,body.app-inventario .cp-n div,body.app-inventario .tl,body.app-inventario .badge.info,body.app-inventario .chip{background:#14171b!important;color:#eef1f4!important;border:1px solid rgba(220,226,234,.18)}
+body.app-inventario .chip.on{background:linear-gradient(180deg,#f4f6f8,#c3cad2)!important;color:#1d2127!important}
+body.app-inventario .cu span b,body.app-inventario .kpi b{text-shadow:0 1px 2px rgba(0,0,0,.6)}
 </style>
 </head><body class="app app-inventario">
 <header><button id="menu-btn" class="menu-btn" aria-label="Abrir menú"><span class="hb"><i></i><i></i><i></i></span><b id="menu-act">Almacén</b></button><h1><span class="marca"><img src="../logo.png" alt="">Alo Chinito</span>📦 Inventario</h1><button id="recargar">⟳</button><button id="salir">Salir</button>
@@ -276,7 +284,7 @@ nav.tabs .cnt{position:static!important;margin-left:auto}
     <button data-t="men"><i><img src="../comun/i3d/open_book.png" alt=""></i>Menú</button><button data-t="alm" class="on"><i><img src="../comun/i3d/carrot.png" alt=""></i>Almacén<span class="cnt" id="t-alm" style="display:none"></span></button><div class="sub-alm" id="sub-alm"></div><button data-t="rec"><i><img src="../comun/i3d/bento_box.png" alt=""></i>Recetas</button><button data-t="pre"><i><img src="../comun/i3d/cook.png" alt=""></i>Preparar</button><button data-t="gan"><i><img src="../comun/i3d/money_bag.png" alt=""></i>Ganancias</button><button data-t="tur"><i><img src="../comun/i3d/clipboard.png" alt=""></i>Turnos<span class="cnt" id="t-tur" style="display:none"></span></button><button data-t="pag"><i><img src="../comun/i3d/credit_card.png" alt=""></i>Pagos</button><button data-t="cor"><i><img src="../comun/i3d/e-mail.png" alt=""></i>Correos</button>
   </nav>
   <section id="v-alm">
-    <div class="bigbts" hidden><button class="b3d verde" id="escanear"><i>📷</i>Escanear ticket<small>Foto de la factura</small></button><button class="b3d" id="manual"><i>✍️</i>Compra a mano<small>Cantidad y costo en Bs</small></button></div>
+    
     <div class="chips" id="chips-alm"></div>
     <div id="alm-cuerpo"></div>
   </section>
@@ -325,5 +333,5 @@ nav.tabs .cnt{position:static!important;margin-left:auto}
 <input type="file" id="foto" accept="image/*" capture="environment" style="display:none">
 <div class="capa" id="login" style="display:none"><div class="caja"><img class="logo-login" src="../logo.png" alt=""><h2>📦 Inventario</h2><p style="margin-bottom:10px">Solo el encargado.</p><div id="login-msg"></div>
 <input id="nombre" placeholder="Tu nombre"><input id="pin" type="password" inputmode="numeric" placeholder="PIN" style="margin-top:8px"><button id="entrar" style="margin-top:6px">🔓 Entrar</button></div></div>
-<script src="../config.js?v4"></script><script src="inventario.js?n11"></script>
+<script src="../config.js?v4"></script><script src="inventario.js?n12"></script>
 </body></html>

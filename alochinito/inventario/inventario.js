@@ -746,9 +746,9 @@ $("pin").onkeydown=e=>{ if(e.key=="Enter") $("entrar").click(); };
 $("salir").onclick=()=>{ PIN=""; localStorage.removeItem("pin_encargado"); login(); };
 $("recargar").onclick=()=>cargar();
 $("nuevo").onclick=()=>editar(null);
-$("manual").onclick=()=>compraManual("");
+
 $("q2").oninput=e=>{ Q2=e.target.value; pintarRec(); };
-$("escanear").onclick=()=>$("foto").click();
+
 $("foto").onchange=e=>{ const f=e.target.files&&e.target.files[0]; e.target.value=""; if(f) escanear(f); };
 document.querySelectorAll("#tabs>button").forEach(b=>b.onclick=()=>{ TAB=b.dataset.t; if(TAB=="alm"){ ALMV="stock"; } else menuLat(false); pintar(); window.scrollTo(0,0); });
 $("menu-btn").onclick=()=>menuLat(!$("tabs").classList.contains("abierto")); $("velo-m").onclick=()=>menuLat(false);
