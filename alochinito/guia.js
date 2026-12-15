@@ -9,7 +9,7 @@ if(Q.get("guia")=="1"){ try{localStorage.removeItem("guia_off");localStorage.rem
 let OFF=false; try{OFF=localStorage.getItem("guia_off")=="1"}catch(e){}
 if(OFF) return;
 const CARRO=()=>{ try{ return (typeof carro!="undefined"&&carro)||{}; }catch(e){ return {}; } };
-const V="?v5";
+const V="?v6";
 const st=document.createElement("style");
 st.textContent=`
 .sin-letra #pasos,.sin-letra .h-pasos{display:none!important}
@@ -61,6 +61,10 @@ function cerrar(){ cancelAnimationFrame(raf); H.classList.remove("boca"); if(!H.
 A.onended=()=>setTimeout(cerrar,250); A.onerror=cerrar;
 function holograma(clip){
   if(!clip) return; try{ A.pause(); }catch(e){}
+  { const ho=document.querySelector("#ficha .fi-hoja")||document.querySelector("#carro.open .hoja"); H.style.bottom=H.style.height="";
+    if(ho){ const top=ho.getBoundingClientRect().top;
+      if(top>200){ H.style.bottom=(innerHeight-top-6)+"px"; H.style.height=Math.min(top-60,innerHeight*.42)+"px"; }
+      else H.style.height=Math.round(innerHeight*.24)+"px"; } }
   H.classList.remove("cierra","habla"); H.classList.add("on"); setTimeout(()=>H.classList.add("habla"),450); C.classList.remove("llama");
   const f=H.querySelector(".fig"); f.style.animation="none"; void f.offsetWidth; f.style.animation="";
   conectar(); try{ AC&&AC.resume&&AC.resume(); }catch(e){}

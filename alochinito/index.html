@@ -737,13 +737,13 @@ function abrirFicha(k){
   f.innerHTML=`<div class="fi-hoja"><button class="fi-x" aria-label="Cerrar">×</button><div class="fi-foto">${foto}</div>
    <div class="fi-b"><h3>${esc(p.nombre)}</h3><p>${esc(p.desc)}</p><div class="fi-pr">$${esc(p.precio)}${bsDe(n(p.precio))?` <small>≈ ${bsDe(n(p.precio))}</small>`:""}</div>
    <div class="fi-cant"><button data-c="-1">−</button><b id="fi-n">1</b><button data-c="1">+</button></div>
-   ${EX.length?`<details class="fi-ex"><summary>➕ Agregar adicionales <span id="fi-exn"></span></summary>${EX.map((x,i)=>`<div class="fi-exl"><span>${esc(x.nombre)}<small>+$${esc(x.precio).replace(/\.00$/,"")}</small></span><button data-e="${i}" data-d="-1">−</button><b id="fi-e${i}">0</b><button data-e="${i}" data-d="1">+</button></div>`).join("")}</details>`:""}
+   ${`<details class="fi-ex"><summary>➕ Adicionales <span id="fi-exn"></span></summary>${EX.length?"":`<div class="fi-exl" style="opacity:.7">Sin adicionales por ahora</div>`}${EX.map((x,i)=>`<div class="fi-exl"><span>${esc(x.nombre)}<small>+$${esc(x.precio).replace(/\.00$/,"")}</small></span><button data-e="${i}" data-d="-1">−</button><b id="fi-e${i}">0</b><button data-e="${i}" data-d="1">+</button></div>`).join("")}</details>`}
    <button class="btn fi-ok" id="fi-ok"></button></div></div>`;
   document.body.appendChild(f); document.body.style.overflow="hidden";
   const cerrar=()=>{f.remove();document.body.style.overflow="";};
   const tot=()=>{ let t=cant*n(p.precio), ne=0; EX.forEach((x,i)=>{const c=sel[i]||0; t+=c*n(x.precio); ne+=c;});
     f.querySelector("#fi-n").textContent=cant; const en=f.querySelector("#fi-exn"); if(en) en.textContent=ne?"("+ne+")":"";
-    f.querySelector("#fi-ok").textContent="🛒 Agregar al pedido · $"+t.toFixed(2).replace(/\.00$/,""); };
+    f.querySelector("#fi-ok").textContent="🛒 Añadir al carrito · $"+t.toFixed(2).replace(/\.00$/,""); };
   f.onclick=e=>{ if(e.target==f) cerrar(); }; f.querySelector(".fi-x").onclick=cerrar;
   f.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{cant=Math.max(1,cant+ +b.dataset.c);tot();});
   f.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{const i=b.dataset.e;sel[i]=Math.max(0,(sel[i]||0)+ +b.dataset.d);f.querySelector("#fi-e"+i).textContent=sel[i];tot();});
@@ -801,6 +801,6 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(
  const r=im.getBoundingClientRect(),v=document.createElement("img");v.src=im.src;v.className="vuela";v.style.left=(r.left+r.width/2-23)+"px";v.style.top=(r.top+r.height/2-23)+"px";document.body.appendChild(v);
  requestAnimationFrame(()=>{const t=bar.getBoundingClientRect();v.style.left=(t.left+t.width/2-23)+"px";v.style.top=(t.top||innerHeight-40)+"px";v.style.transform="scale(.3)";v.style.opacity=".2"});setTimeout(()=>v.remove(),760)},true);
 </script>
-<script src="guia.js?v8"></script>
+<script src="guia.js?v9"></script>
 </body>
 </html>
