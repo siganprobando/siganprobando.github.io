@@ -299,6 +299,35 @@ body.menu{padding-bottom:92px}
 #ficha .fi-ok{width:100%;padding:14px;font-size:1.05rem;border:0;cursor:pointer}
 @keyframes fiF{from{opacity:0}}@keyframes fiS{from{transform:translateY(60px);opacity:0}}
 .card[data-ver]{cursor:pointer}
+
+/* ===== Portada compacta y pro (David 2026-12-15) ===== */
+.hero{padding:12px 0 4px;border-bottom:0;background:transparent}
+.hero:before,.hero:after{display:none}
+.hero-logo{width:min(38vw,150px);animation:none;filter:drop-shadow(0 8px 18px rgba(0,0,0,.5))}
+.hero-in{padding:0 16px 6px}
+.hero h1,.hero p,.hero .tag,.hero .btn{display:none}
+.es-mesa .hero .tag{display:inline-block;margin-top:4px}.es-mesa .hero .btn{display:inline-flex;margin-top:8px}
+main{padding:6px 10px 28px}
+main>h2:first-child{display:none}
+.chips{margin-bottom:10px;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:6px 12px;font-size:.85rem}
+.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media (min-width:760px){.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}}
+.card{border-radius:14px}
+.card .b{padding:7px 7px 8px;gap:2px}
+.card h3{font-size:.8rem;line-height:1.2}
+.card p{display:none}
+.card .price{font-size:1.05rem;margin:2px 0}
+.card .bs{font-size:.68rem}
+.card .btn{padding:7px 4px;font-size:.8rem;border-radius:10px}
+.card .badge{font-size:.62rem;padding:2px 6px}
+.card .emo{font-size:2.4rem}
+.sobre{margin:26px 0 0;border:1px solid rgba(233,185,73,.4);border-radius:14px;background:rgba(40,3,4,.45);font-size:.85rem}
+.sobre summary{list-style:none;cursor:pointer;padding:11px 14px;font-weight:700;color:#ffd23f;text-align:center}.sobre summary::-webkit-details-marker{display:none}
+.sobre .info{margin:0 10px 10px;font-size:.82rem;line-height:1.6}
+.sobre #pasos{margin:0 10px 10px;font-size:.82rem}
+footer{font-size:.72rem;padding:14px 10px 110px;opacity:.75}
+#tasa-bar{font-size:.78rem;padding:5px 8px}
 </style>
 </head>
 <body class="menu">
@@ -316,15 +345,15 @@ body.menu{padding-bottom:92px}
   <div id="estado">Cargando productos…</div>
   <div class="grid" id="grid"></div>
 
-  <h2 style="margin-top:34px">Cómo pedir</h2>
+  <details class="sobre"><summary>ℹ️ Sobre nosotros · Horario y contacto</summary>
   <ol class="steps" id="pasos">
     <li>Toca “Agregar” en lo que quieras.</li>
     <li>Abre tu pedido abajo, escribe tus datos y toca “Enviar pedido”.</li>
     <li>Un motorizado toma tu pedido con su nombre. Síguelo aquí mismo hasta que llegue.</li>
   </ol>
 
-  <h2>Horario y contacto</h2>
   <div class="info"><span id="horario">🕗 Todos los días · 11:00 am – 9:00 pm</span><br>📍 Mérida, Venezuela · delivery y en el local<br>📸 Instagram: <a href="https://instagram.com/Alochinitomerida" target="_blank" rel="noopener">@Alochinitomerida</a></div>
+  </details>
 </main>
 
 <footer>
@@ -458,6 +487,7 @@ function sinDelivery(){
 }
 if(MESA||KIOSCO) sinDelivery();
 if(MESA){
+  document.body.classList.add("es-mesa");
   $("bot-btn").style.display="none"; $("bot").style.display="none";
   document.title="Mesa "+MESA+" · Alo Chinito";
   $("tag").textContent="🍽️ Estás en la Mesa "+MESA; $("tag").classList.add("mesa-tag");
@@ -771,6 +801,6 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(
  const r=im.getBoundingClientRect(),v=document.createElement("img");v.src=im.src;v.className="vuela";v.style.left=(r.left+r.width/2-23)+"px";v.style.top=(r.top+r.height/2-23)+"px";document.body.appendChild(v);
  requestAnimationFrame(()=>{const t=bar.getBoundingClientRect();v.style.left=(t.left+t.width/2-23)+"px";v.style.top=(t.top||innerHeight-40)+"px";v.style.transform="scale(.3)";v.style.opacity=".2"});setTimeout(()=>v.remove(),760)},true);
 </script>
-<script src="guia.js?v6"></script>
+<script src="guia.js?v7"></script>
 </body>
 </html>

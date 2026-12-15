@@ -14,7 +14,7 @@ const st=document.createElement("style");
 st.textContent=`
 .sin-letra #pasos,.sin-letra .h-pasos{display:none!important}
 .sin-letra #pago-box>small{display:none!important}
-#chin{position:fixed;left:6px;bottom:96px;width:50px;height:101px;z-index:10000;cursor:pointer;-webkit-tap-highlight-color:transparent;border:0;background:none;padding:0}
+#chin{position:fixed;left:4px;bottom:92px;width:42px;height:85px;z-index:10000;cursor:pointer;-webkit-tap-highlight-color:transparent;border:0;background:none;padding:0}
 #chin img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6));animation:chFlota 2.4s ease-in-out infinite;transform-origin:50% 100%}
 #chin:before{content:"";position:absolute;left:50%;bottom:-6px;width:64px;height:16px;margin-left:-32px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.45),transparent);animation:chBase 1.6s ease-in-out infinite}
 #chin.llama:after{content:"";position:absolute;inset:-10px -8px -4px;border-radius:50%;border:3px solid rgba(255,214,90,.9);animation:chOnda 1.3s ease-out infinite}
