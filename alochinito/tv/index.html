@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cocina TV · Alo Chinito</title><link rel="icon" href="../icono-192.png" type="image/png">
+<meta name="theme-color" content="#7a0d0d">
+<link rel="preconnect" href="https://fonts.gstatic.com"><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#1a0505;color:#fff;font-family:Poppins,system-ui,sans-serif;overflow:hidden}
+#top{display:flex;align-items:center;gap:14px;padding:1.2vh 2vw;background:#7a0d0d;border-bottom:4px solid #ffd23f}
+#top img{height:6vh}#top b{font-size:3.2vh;color:#ffd23f;letter-spacing:.1em}
+#top span{margin-left:auto;font-size:2.4vh;opacity:.85}
+#lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(30vw,1fr));gap:2vh 1.5vw;padding:2vh 1.5vw;height:calc(100% - 9vh);overflow:hidden;align-content:start}
+.p{background:#fff8e1;color:#1a0505;border-radius:2vh;padding:2vh 2vw;border-left:1.2vh solid #e53935;box-shadow:0 1vh 3vh rgba(0,0,0,.5);animation:entra .5s ease}
+.p.nuevo{border-left-color:#ffd23f;outline:.6vh solid #ffd23f}
+.pl{font-size:5vh;font-weight:800;line-height:1.15;padding:.6vh 0}
+.pl+.pl{border-top:2px dashed rgba(0,0,0,.15)}
+.pl i{font-style:normal;background:#e53935;color:#fff;border-radius:1vh;padding:0 1.2vh;margin-left:1vh;font-size:4.2vh}
+.vacio{grid-column:1/-1;text-align:center;font-size:5vh;opacity:.6;margin-top:25vh}
+.capa{position:fixed;inset:0;background:#1a0505;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3vh;z-index:9}
+.capa img{height:22vh}.capa input,.capa button{font:inherit;font-size:4vh;padding:1.5vh 3vw;border-radius:2vh;border:0;text-align:center}
+.capa button{background:#ffd23f;color:#1a0505;font-weight:800;cursor:pointer}
+@keyframes entra{from{transform:scale(.9);opacity:0}}
+</style></head><body>
+<div id="top"><img src="../logo.png" alt=""><b>COCINA</b><span id="estado">Conectando…</span></div>
+<div id="lista"></div>
+<div class="capa" id="capa"><img src="../logo.png" alt=""><input id="pin" type="password" inputmode="numeric" placeholder="PIN de cocina" style="display:none"><button id="ok">Empezar</button><div id="msg" style="font-size:3vh"></div></div>
+<script src="../config.js?v5"></script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let PIN=localStorage.getItem("pin_tv")||localStorage.getItem("pin_cocina")||"", vistos=null, ctx=null;
+const api=q=>fetch(LC.API+"?"+new URLSearchParams(Object.assign({app:LC.APP||"lochinito"},q))).then(r=>r.json());
+function sonar(){try{ctx=ctx||new AudioContext();[0,.25,.5].forEach(t=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=880;o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(.4,ctx.currentTime+t);g.gain.exponentialRampToValueAtTime(.01,ctx.currentTime+t+.2);o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+.22);});}catch(e){}}
+// Solo el nombre del plato: sin N.º, precios, cliente, referencias ni notas
+function platos(txt){return String(txt||"").split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(\d+)\s*x\s*(.+)$/i);const n=m?+m[1]:1, nom=(m?m[2]:l).split("·")[0].trim();return `<div class="pl">${esc(nom)}${n>1?`<i>×${n}</i>`:""}</div>`;}).join("");}
+function cargar(){
+  api({accion:"lista",rol:"cocina",pin:PIN}).then(r=>{
+    if(!r.ok){ if(r.error=="PIN"){localStorage.removeItem("pin_tv");PIN="";pedir("PIN incorrecto");} return; }
+    $("estado").textContent="🟢 "+new Date().toLocaleTimeString("es-VE",{hour:"2-digit",minute:"2-digit"});
+    const ps=(r.pedidos||[]).filter(o=>o.Tipo=="pedido"&&o.Estado=="en cocina");
+    const ids=new Set(ps.map(o=>o.ID)), nuevos=vistos?ps.filter(o=>!vistos.has(o.ID)).map(o=>o.ID):[];
+    if(nuevos.length) sonar();
+    vistos=ids;
+    $("lista").innerHTML=ps.length?ps.map(o=>`<div class="p${nuevos.includes(o.ID)?" nuevo":""}">${platos(o.Pedido)}</div>`).join(""):`<div class="vacio">Sin pedidos por ahora</div>`;
+  }).catch(()=>$("estado").textContent="⚠️ Sin conexión, reintentando…");
+}
+function pedir(m){$("capa").style.display="flex";$("pin").style.display="";$("msg").textContent=m||"";$("pin").focus();}
+$("ok").onclick=()=>{ try{ctx=new AudioContext();}catch(e){}
+  if(!PIN){const p=$("pin").value.trim(); if(!p){pedir("Escribe el PIN de cocina");return;} PIN=p; localStorage.setItem("pin_tv",p);}
+  $("capa").style.display="none"; try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}catch(e){}
+  cargar(); setInterval(cargar,8000);
+};
+if(!PIN) $("pin").style.display="";
+</script></body></html>
