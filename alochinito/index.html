@@ -319,7 +319,7 @@ main>h2:first-child{display:none}
 .card p{display:none}
 .card .price{font-size:1.05rem;margin:2px 0}
 .card .bs{font-size:.68rem}
-.card .btn{padding:7px 4px;font-size:.8rem;border-radius:10px}
+.card .btn{display:none}
 .card .badge{font-size:.62rem;padding:2px 6px}
 .card .emo{font-size:2.4rem}
 .sobre{margin:26px 0 0;border:1px solid rgba(233,185,73,.4);border-radius:14px;background:rgba(40,3,4,.45);font-size:.85rem}
@@ -737,7 +737,7 @@ function abrirFicha(k){
   f.innerHTML=`<div class="fi-hoja"><button class="fi-x" aria-label="Cerrar">×</button><div class="fi-foto">${foto}</div>
    <div class="fi-b"><h3>${esc(p.nombre)}</h3><p>${esc(p.desc)}</p><div class="fi-pr">$${esc(p.precio)}${bsDe(n(p.precio))?` <small>≈ ${bsDe(n(p.precio))}</small>`:""}</div>
    <div class="fi-cant"><button data-c="-1">−</button><b id="fi-n">1</b><button data-c="1">+</button></div>
-   ${EX.length?`<details class="fi-ex"><summary>➕ Agregar extras <span id="fi-exn"></span></summary>${EX.map((x,i)=>`<div class="fi-exl"><span>${esc(x.nombre)}<small>+$${esc(x.precio).replace(/\.00$/,"")}</small></span><button data-e="${i}" data-d="-1">−</button><b id="fi-e${i}">0</b><button data-e="${i}" data-d="1">+</button></div>`).join("")}</details>`:""}
+   ${EX.length?`<details class="fi-ex"><summary>➕ Agregar adicionales <span id="fi-exn"></span></summary>${EX.map((x,i)=>`<div class="fi-exl"><span>${esc(x.nombre)}<small>+$${esc(x.precio).replace(/\.00$/,"")}</small></span><button data-e="${i}" data-d="-1">−</button><b id="fi-e${i}">0</b><button data-e="${i}" data-d="1">+</button></div>`).join("")}</details>`:""}
    <button class="btn fi-ok" id="fi-ok"></button></div></div>`;
   document.body.appendChild(f); document.body.style.overflow="hidden";
   const cerrar=()=>{f.remove();document.body.style.overflow="";};
