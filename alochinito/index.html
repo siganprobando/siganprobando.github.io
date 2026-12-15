@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="icono-192.png" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#7a0d0d">
 <meta property="og:title" content="Alo Chinito · Delivery"><meta property="og:image" content="logo.png?v2">
-<script src="config.js?v5"></script>
+<script src="config.js?v7"></script>
 <title>Alo Chinito · Delivery de comida china en Mérida</title>
 <style>
 :root{--cafe:#5a3825;--crema:#fff8ef;--dorado:#d99a3d;--verde:#25d366}
@@ -473,14 +473,15 @@ const n = v => parseFloat(String(v).replace(",","."))||0;
 function pintarCarro(){
   const ks=Object.keys(carro).filter(k=>carro[k]>0);
   const cant=ks.reduce((a,k)=>a+carro[k],0);
-  const tot=ks.reduce((a,k)=>a+carro[k]*n((productos.find(p=>p.nombre==k)||{}).precio),0);
+  const tot0=ks.reduce((a,k)=>a+carro[k]*n((productos.find(p=>p.nombre==k)||{}).precio),0);
+  ENV=ks.length?envioCalc():null; const tot=tot0+(ENV?ENV.monto:0);
   const bar0=$("carro-bar"); if(cant>(window._cant0||0)){bar0.classList.remove("ring");void bar0.offsetWidth;bar0.classList.add("ring");} window._cant0=cant;
   const bar=$("carro-bar"), sigue=$("seguimiento").style.display=="block"; bar.classList.toggle("vacio",!cant&&!sigue);
   $("bot-btn").classList.toggle("alto",!!cant); $("bot").classList.toggle("alto",!!cant);
   bar.textContent=cant?"🛒 Ver pedido · "+cant+(cant==1?" producto":" productos")+" · $"+tot.toFixed(2).replace(/\.00$/,""):(sigue||MESA?"📋 Ver mi pedido"+(MESA?" y solicitar al mesero":""):"🛒 Tu carrito · agrega lo que quieras");
   $("carro-items").innerHTML=ks.length?ks.map(k=>`<div class="it"><span>${esc(k)}</span><button data-k="${esc(k)}" data-d="-1">−</button><b>${carro[k]}</b><button data-k="${esc(k)}" data-d="1">+</button></div>`).join(""):"<p>Tu pedido está vacío.</p>";
   $("carro-items").querySelectorAll("button").forEach(b=>b.onclick=()=>{carro[b.dataset.k]=Math.max(0,(carro[b.dataset.k]||0)+ +b.dataset.d);pintarCarro()});
-  $("carro-tot").innerHTML="Total: $"+tot.toFixed(2).replace(/\.00$/,"")+(bsDe(tot)?`<small class="bs-tot">≈ ${bsDe(tot)}<br>${tasaTxt()}</small>`:"");
+  $("carro-tot").innerHTML=(ENV?`<small style="display:block;opacity:.9">🛵 Delivery ${ENV.km.toFixed(1)} km: $${ENV.monto.toFixed(2)} (ya incluido)</small>`:"")+"Total: $"+tot.toFixed(2).replace(/\.00$/,"")+(bsDe(tot)?`<small class="bs-tot">≈ ${bsDe(tot)}<br>${tasaTxt()}</small>`:"");
   ultimo={ks,tot}; if(typeof pintarPagos=="function") pintarPagos();
   $("enviar").disabled=!ks.length;
   const vacio=!ks.length;
@@ -507,7 +508,7 @@ function pintarPagos(){const L=(window.LC&&LC.PAGOS)||[];const box=$("pago-ops")
   $("pago-vuelto").style.display=PAGO&&PAGO.vuelto?"block":"none";}
 function clavePago(n){const t=String(n||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z]/g,"");return t||"PAGO";}
 setTimeout(pintarPagos,0);
-function textoWA(q,num){return "🥡 *Pedido Alo Chinito*"+(num?" N.º "+num:"")+"\n\n"+q.pedido+"\n\n*Total: $"+q.total.replace(/\.00$/,"")+"*"+(bsDe(q.total)?" (≈ "+bsDe(q.total)+")":"")+
+function textoWA(q,num){return "🥡 *Pedido Alo Chinito*"+(num?" N.º "+num:"")+"\n\n"+q.pedido+(q._env?"\n🛵 Delivery: $"+q._env:"")+"\n\n*Total: $"+q.total.replace(/\.00$/,"")+"*"+(bsDe(q.total)?" (≈ "+bsDe(q.total)+")":"")+
   "\n\n👤 "+q.cliente+" · "+q.tel+"\n📍 https://maps.google.com/?q="+String(GPS||"").replace(/\s/g,"")+(q._ref?" ("+q._ref+")":"")+"\n💳 "+(q._pago||"")+(q._nota?"\n📝 "+q._nota:"");}
 
 // ===== Pago DESPUÉS del pedido: los datos salen del servidor solo para un pedido de delivery abierto =====
@@ -580,7 +581,7 @@ $("enviar").onclick=()=>{
     if(!PAGO){ aviso("Elige cómo vas a pagar"); return; }
     const pref=$("pago-ref").value.trim(), vu=$("pago-vuelto").value.trim();
     q._pago=PAGO.nombre+(pref?" · Ref "+pref:"")+(vu?" · paga con "+vu:""); q._dir=GPS+(ref?" ("+ref+")":""); q._ref=ref; q._nota=nota;
-    q.nota=("Pago: "+q._pago+" · Dirección: "+q._dir+(nota?" · "+nota:"")).slice(0,290);
+    q._env=ENV?ENV.monto.toFixed(2):""; q.nota=((ENV?"Delivery: $"+ENV.monto.toFixed(2)+" ("+ENV.km.toFixed(1)+" km) · ":"")+"Pago: "+q._pago+" · Dirección: "+q._dir+(nota?" · "+nota:"")).slice(0,290);
   }
   $("enviar").disabled=true; $("enviar").textContent="Enviando…";
   enviarSistema(q).then(r=>{
@@ -637,7 +638,13 @@ if(KIOSCO){                                   // si nadie toca la pantalla en 2 
   history.pushState(null,"",location.href); addEventListener("popstate",()=>history.pushState(null,"",location.href));
   setTimeout(mostrarIni,0);
 }
-let GPS="";
+let GPS="", ENV=null;
+// Delivery: $ por km por calle (≈ línea recta ×1,3) desde el punto de referencia del local (LC.LOCAL), mínimo y tope
+function envioCalc(){ if(MESA||KIOSCO||!GPS||!window.LC||!LC.LOCAL) return null;
+  const a=LC.LOCAL.split(",").map(Number), b=GPS.split(",").map(Number); if(a.length<2||isNaN(a[0])) return null;
+  const R=6371,r=x=>x*Math.PI/180,dLa=r(b[0]-a[0]),dLo=r(b[1]-a[1]);
+  const h=Math.sin(dLa/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dLo/2)**2, km=2*R*Math.asin(Math.sqrt(h))*1.3;
+  const t=LC.KM_MOTO||0.25, tope=LC.TOPE_MOTO||3; return {km, monto:Math.min(tope,Math.max(t,Math.round(km*t*100)/100))}; }
 $("gps-btn").onclick=()=>{
   if(!navigator.geolocation){ aviso("Tu teléfono no permite ubicación"); return; }
   $("gps-ok").textContent="Buscando tu ubicación…";
@@ -645,6 +652,7 @@ $("gps-btn").onclick=()=>{
     GPS=p.coords.latitude.toFixed(6)+","+p.coords.longitude.toFixed(6);
     $("gps-ok").innerHTML="✅ Ubicación marcada (precisión ±"+Math.round(p.coords.accuracy)+" m)";
     $("gps-btn").textContent="📍 Volver a marcar";
+    pintarCarro();
   },e=>{ GPS=""; $("gps-ok").textContent= e.code==1 ? "⚠️ Permite la ubicación en tu navegador y toca de nuevo" : "⚠️ No se pudo leer el GPS. Activa la ubicación y toca de nuevo"; },
   {enableHighAccuracy:true,timeout:20000,maximumAge:0});
 };
