@@ -10,3 +10,7 @@ window.LC.PAGOS = [
   { id:"zelle", nombre:"Zelle", ref:true },
   { id:"binance", nombre:"Binance", ref:true }
 ];
+
+// Pago al motorizado: $ por km (por calle, aprox.) desde el local hasta el cliente. LOCAL = "lat,lng" del local (pendiente).
+window.LC.KM_MOTO = 0.25;
+window.LC.LOCAL = "";
