@@ -384,12 +384,29 @@ function cargar(){
   return api({accion:"inventario",todo:1,n:300}).then(r=>{
     if(!r.ok){ if(r.error=="PIN"){ PIN="";localStorage.removeItem("pin_encargado");login("PIN incorrecto"); } else $("estado").textContent="⚠️ "+r.error; return; }
     D=r; $("estado").textContent="👤 "+NOMBRE+" · 🟢 actualizado "+new Date().toLocaleTimeString("es-VE",{hour:"2-digit",minute:"2-digit"}); pintar();
-    return Promise.all([cargarPlatos(),cargarCompras(),cargarGanancias(),cargarTurnos()]);
+    return Promise.all([cargarPlatos(),cargarCompras(),cargarGanancias(),cargarTurnos(),cargarMotosPend()]);
   }).catch(()=>{$("estado").textContent="🔴 Sin conexión";});
 }
 const cargarPlatos=()=>api({accion:"platos"}).then(r=>{ if(r.ok){ PL=r; if(TAB=="pre"||TAB=="rec") pintar(); } }).catch(()=>{});
 const cargarCompras=()=>api({accion:"compras"}).then(r=>{ if(r.ok){ CMP=r.compras||[]; if(TAB=="alm") pintar(); } }).catch(()=>{});
 const cargarGanancias=()=>GDIAS=="q"?cargarQuincenas():api({accion:"ganancias",dias:GDIAS}).then(r=>{ if(r.ok){ GAN=r; if(TAB=="gan") pintar(); } }).catch(()=>{});
+// Motorizados que Caja pidió registrar: el encargado (dueño) los aprueba aquí (David 2026-12-15).
+let MPEND=[];
+function cargarMotosPend(){ return api({accion:"motopend"}).then(r=>{ if(!r.ok) return; MPEND=r.pendientes||[];
+  $("moto-pend").innerHTML=MPEND.length?`<button class="mp-btn" id="mp-abrir">🛵 Aprobar nuevo motorizado (${MPEND.length})</button>`:"";
+  const b=$("mp-abrir"); if(b) b.onclick=verMotosPend; }).catch(()=>{}); }
+function verMotosPend(){
+  const m=modal(`<h3>🛵 Aprobar motorizados</h3><p>Caja pidió registrar a estas personas. Al aprobar, le llega un correo para crear su clave y ya puede entrar a su pantalla de despacho.</p>
+    ${MPEND.map(x=>`<div class="mp-c"><b>${esc(x.nombre)}</b><br>✉️ ${esc(x.email)}<br>📞 ${esc(x.tel||"—")} · 🪪 C.I. ${esc(x.cedula||"—")}<br><small class="gris">Lo pidió ${esc(x.pidio||"Caja")} · ${esc(x.fecha||"")}</small>
+    <div class="mp-b"><button class="mp-si" data-ap="${esc(x.email)}" data-si="1">✓ Aprobar</button><button class="mp-no" data-ap="${esc(x.email)}" data-si="0">✕ Rechazar</button></div></div>`).join("")}
+    <button data-x style="width:100%;margin-top:8px">Cerrar</button>`);
+  m.querySelectorAll("[data-ap]").forEach(b=>b.onclick=()=>{ const si=b.dataset.si=="1";
+    if(!si&&!confirm("¿Rechazar esta solicitud?")) return;
+    b.disabled=true; b.textContent=si?"Aprobando…":"Rechazando…";
+    api({accion:"motoaprobar",email:b.dataset.ap,si:si?1:0}).then(r=>{ if(!r.ok){ alert(r.error); b.disabled=false; b.textContent=si?"✓ Aprobar":"✕ Rechazar"; return; }
+      toast(si?"✓ "+r.nombre+" aprobado. Le llegó el correo para crear su clave.":"Solicitud de "+r.nombre+" rechazada");
+      m.remove(); cargarMotosPend().then(()=>{ if(MPEND.length) verMotosPend(); }); }).catch(()=>{ alert("Sin conexión"); b.disabled=false; }); });
+}
 function cargarTurnos(){
   return api({accion:"turnos",dias:31}).then(r=>{ if(!r.ok) return; TUR=r;
     const n=(r.turnos||[]).filter(t=>t.fecha==hoyVE()&&t.lineas.some(l=>l.receta&&l.diferencia>TOL)).length;

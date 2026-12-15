@@ -127,3 +127,12 @@ html body{background:#3a0507 radial-gradient(circle at 50% 0,#6d0a0c 0,#3a0507 6
 .desp-f button{font-size:1rem;padding:10px 14px}.desp-ok{background:#1e8449!important;color:#fff!important;font-weight:700}.desp-ok:disabled{opacity:.5}
 .asig{display:flex;gap:10px;align-items:center;font-size:1.1rem;font-weight:600;padding:8px 0;cursor:pointer}.asig input{width:26px;height:26px}
 .m-link{background:none!important;border:0!important;color:inherit!important;text-decoration:underline;font-size:.95rem;margin-top:10px;box-shadow:none!important}
+
+/* Alta de motorizado (Caja) */
+.desp-pend{margin-top:6px;font-size:.95rem;color:#8a5a00}
+.moto-modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:14px}
+.moto-hoja{background:#fff;color:#222;border-radius:16px;padding:18px;width:100%;max-width:380px;display:flex;flex-direction:column;gap:9px}
+.moto-hoja h3{margin:0}.moto-hoja p{margin:0;color:#555;font-size:.95rem}
+.moto-hoja input{font-size:1.1rem;padding:12px;border:1px solid #ccc;border-radius:10px}
+.moto-hoja button{font-size:1.1rem;padding:13px;border-radius:10px}
+.moto-err{color:#b3121a;font-weight:700;min-height:1em}
