@@ -286,6 +286,7 @@ body.menu{padding-bottom:92px}
 #ficha .fi-foto img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
 #ficha .fi-emo{font-size:5rem;text-align:center;padding:30px 0}
 #ficha .fi-b{padding:16px 18px 22px}#ficha h3{font-size:1.35rem;margin:0 0 6px}#ficha p{opacity:.85;margin:0 0 10px}
+#ficha .fi-nota{width:100%;box-sizing:border-box;margin:10px 0 0;min-height:48px;border-radius:14px;padding:10px;background:#141821;color:#fff;border:1px solid #ffffff22;font:inherit}
 #ficha .fi-pr{font-size:1.5rem;font-weight:800;color:#ffd23f}#ficha .fi-pr small{font-size:.85rem;color:#fff;opacity:.75;font-weight:600}
 #ficha .fi-cant{display:flex;align-items:center;justify-content:center;gap:22px;margin:14px 0}
 #ficha .fi-cant button,#ficha .fi-exl button{width:40px;height:40px;border-radius:50%;border:1.5px solid #ffd23f;background:rgba(255,255,255,.08);color:#ffd23f;font-size:1.3rem;font-weight:800;cursor:pointer}
@@ -367,7 +368,7 @@ footer{font-size:.72rem;padding:14px 10px 110px;opacity:.75}
 <div id="carro"><div class="hoja">
   <h3><span id="carro-tit">Tu pedido</span><button id="carro-x" aria-label="Cerrar">×</button></h3>
   <div id="carro-items"></div>
-  <textarea id="nota" placeholder="Nota (ej: salsa agridulce aparte…)"></textarea>
+  <textarea id="nota" style="display:none"></textarea>
   <div class="tot" id="carro-tot"></div>
   <div id="datos" style="display:none"><input id="cli-nombre" placeholder="Tu nombre" class="campo"><input id="cli-tel" placeholder="Tu teléfono" inputmode="tel" class="campo"><button type="button" class="btn sec" id="gps-btn">📍 Marcar mi ubicación (GPS)</button><div id="gps-ok" style="margin:6px 0 8px;font-size:.9rem"></div><input id="cli-ref" placeholder="Referencia opcional (ej: casa azul, piso 2)" class="campo"><div id="pago-box"><b class="pago-t">💳</b><div id="pago-oficial" style="margin:0 0 8px;padding:8px 10px;border-radius:10px;background:rgba(255,80,60,.18);border:1px solid rgba(255,120,100,.5);font-size:.88rem;line-height:1.35"></div><div id="pago-ops"></div><div id="pago-datos"></div><a id="pago-wa" class="btn wa-btn" target="_blank" rel="noopener" style="display:none">📲 Pedir datos de pago por WhatsApp</a><input id="pago-ref" class="campo" placeholder="N.º de referencia o ID de la transacción" inputmode="numeric" style="display:none"><input id="pago-vuelto" class="campo" placeholder="¿Con cuánto pagas? (ej: $20)" style="display:none"></div></div>
   <button class="btn" id="enviar">✅ Enviar pedido</button>
@@ -522,7 +523,7 @@ function pintarCarro(){
   ultimo={ks,tot}; if(typeof pintarPagos=="function") pintarPagos();
   $("enviar").disabled=!ks.length;
   const vacio=!ks.length;
-  $("nota").style.display=sigue?"none":"";
+  $("nota").style.display="none";
   $("carro-tot").style.display=(sigue&&vacio)?"none":"";
   $("enviar").style.display=(sigue&&vacio)?"none":"";
   if(!MESA&&!KIOSCO) $("datos").style.display=(sigue&&vacio)?"none":"block";
@@ -738,6 +739,7 @@ function abrirFicha(k){
    <div class="fi-b"><h3>${esc(p.nombre)}</h3><p>${esc(p.desc)}</p><div class="fi-pr">$${esc(p.precio)}${bsDe(n(p.precio))?` <small>≈ ${bsDe(n(p.precio))}</small>`:""}</div>
    <div class="fi-cant"><button data-c="-1">−</button><b id="fi-n">1</b><button data-c="1">+</button></div>
    ${`<details class="fi-ex"><summary>➕ Adicionales <span id="fi-exn"></span></summary>${EX.length?"":`<div class="fi-exl" style="opacity:.7">Sin adicionales por ahora</div>`}${EX.map((x,i)=>`<div class="fi-exl"><span>${esc(x.nombre)}<small>+$${esc(x.precio).replace(/\.00$/,"")}</small></span><button data-e="${i}" data-d="-1">−</button><b id="fi-e${i}">0</b><button data-e="${i}" data-d="1">+</button></div>`).join("")}</details>`}
+   <textarea id="fi-nota" class="fi-nota" placeholder="📝 Nota (ej: salsa agridulce aparte)"></textarea>
    <button class="btn fi-ok" id="fi-ok"></button></div></div>`;
   document.body.appendChild(f); document.body.style.overflow="hidden";
   const cerrar=()=>{f.remove();document.body.style.overflow="";};
@@ -748,6 +750,7 @@ function abrirFicha(k){
   f.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{cant=Math.max(1,cant+ +b.dataset.c);tot();});
   f.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{const i=b.dataset.e;sel[i]=Math.max(0,(sel[i]||0)+ +b.dataset.d);f.querySelector("#fi-e"+i).textContent=sel[i];tot();});
   f.querySelector("#fi-ok").onclick=()=>{ if(p.disp>0&&enCarro(p.nombre)+cant>p.disp){ aviso("Solo quedan "+p.disp+" de "+p.nombre+(enCarro(p.nombre)?" (ya tienes "+enCarro(p.nombre)+" en el carrito)":"")); return; } carro[p.nombre]=(carro[p.nombre]||0)+cant; EX.forEach((x,i)=>{ if(sel[i]) carro[x.nombre]=(carro[x.nombre]||0)+sel[i]; });
+    const fn=f.querySelector("#fi-nota").value.trim(); if(fn){ const N=$("nota"); N.value=(N.value?N.value+" | ":"")+p.nombre+": "+fn; }
     pintarCarro(); cerrar(); aviso("✓ "+p.nombre+" agregado a tu pedido"); };
   tot();
 }
