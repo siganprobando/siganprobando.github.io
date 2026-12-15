@@ -9,7 +9,7 @@ if(Q.get("guia")=="1"){ try{localStorage.removeItem("guia_off");localStorage.rem
 let OFF=false; try{OFF=localStorage.getItem("guia_off")=="1"}catch(e){}
 if(OFF) return;
 const CARRO=()=>{ try{ return (typeof carro!="undefined"&&carro)||{}; }catch(e){ return {}; } };
-const V="?v8";
+const V="?v9";
 const st=document.createElement("style");
 st.textContent=`
 .sin-letra #pasos,.sin-letra .h-pasos{display:none!important}
@@ -129,5 +129,12 @@ function arrancar(){   // el chinito sale del logo y se para a un lado
   C.animate([{transform:`translate(${dx}px,${dy}px) scale(.6)`,opacity:0},{transform:`translate(${dx*.5}px,${dy*.5-120}px) scale(1.3)`,opacity:1,offset:.45},{transform:"translate(0,0) scale(1)"}],{duration:1100,easing:"cubic-bezier(.3,.7,.4,1)"}).onfinish=()=>C.classList.remove("sale");
   try{ lg.animate([{transform:"rotate(0)"},{transform:"rotate(-6deg) scale(1.05)"},{transform:"rotate(5deg)"},{transform:"rotate(0)"}],{duration:500}); }catch(e){}
 }
+// Al tocar cada casilla, el chinito explica qué anotar ahí (una vez por casilla en cada visita)
+const CAS={"cli-nombre":["f-nombre","nombre"],"cli-tel":["f-tel","tel"],"cli-ref":["f-dir",""],"pago-ref":["f-ref","ref"],"gps-btn":["f-gps","gps"]};
+const DICHO={};
+function casilla(e){ const el=e.target&&e.target.closest&&e.target.closest("[id]"); const c=el&&CAS[el.id]; if(!c||DICHO[c[0]]) return;
+  DICHO[c[0]]=1; tocado=true; if(c[1]) marcar(c[1]); tecleo=Date.now(); paso=leer(); holograma(c[0]); }
+document.addEventListener("focusin",casilla,true);
+document.addEventListener("click",e=>{ if(e.target.closest&&e.target.closest("#gps-btn")) casilla(e); },true);
 setInterval(tick,600);
 })();
