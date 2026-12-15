@@ -1,4 +1,4 @@
-// ===== CHINITO GUÍA (holograma 3D con voz, sin letras) =====
+// ===== CHINITO GUÍA (personaje 3D nítido con voz, sin letras) =====
 // Un chinito pequeño queda parado a un lado. En cada ventana nueva aparece su holograma en 3D y explica con voz
 // lo que hay que hacer (una sola vez por paso). Para volver a escucharlo, se toca al chinito.
 (function(){
@@ -9,37 +9,32 @@ if(Q.get("guia")=="1"){ try{localStorage.removeItem("guia_off");localStorage.rem
 let OFF=false; try{OFF=localStorage.getItem("guia_off")=="1"}catch(e){}
 if(OFF) return;
 const CARRO=()=>{ try{ return (typeof carro!="undefined"&&carro)||{}; }catch(e){ return {}; } };
-const V="?v3";
+const V="?v4";
 const st=document.createElement("style");
 st.textContent=`
 .sin-letra #pasos,.sin-letra .h-pasos{display:none!important}
 .sin-letra #pago-box>small{display:none!important}
 #chin{position:fixed;left:6px;bottom:96px;width:50px;height:101px;z-index:10000;cursor:pointer;-webkit-tap-highlight-color:transparent;border:0;background:none;padding:0}
-#chin img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6)) drop-shadow(0 0 8px rgba(255,214,90,.7));animation:chFlota 2.4s ease-in-out infinite;transform-origin:50% 100%}
-#chin:before{content:"";position:absolute;left:50%;bottom:-6px;width:64px;height:16px;margin-left:-32px;border-radius:50%;background:radial-gradient(closest-side,rgba(120,230,255,.9),rgba(255,200,60,.35) 60%,transparent);animation:chBase 1.6s ease-in-out infinite}
+#chin img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6));animation:chFlota 2.4s ease-in-out infinite;transform-origin:50% 100%}
+#chin:before{content:"";position:absolute;left:50%;bottom:-6px;width:64px;height:16px;margin-left:-32px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.45),transparent);animation:chBase 1.6s ease-in-out infinite}
 #chin.llama:after{content:"";position:absolute;inset:-10px -8px -4px;border-radius:50%;border:3px solid rgba(255,214,90,.9);animation:chOnda 1.3s ease-out infinite}
 #chin.oculto{opacity:0;pointer-events:none}
 #chin.sale img{animation:none}
-#holo3{position:fixed;left:0;bottom:96px;width:min(56vw,220px);height:min(52vh,390px);z-index:10001;pointer-events:none;display:none}
+#holo3{position:fixed;left:0;bottom:92px;width:min(52vw,210px);height:min(50vh,400px);z-index:10001;pointer-events:none;display:none}
 #holo3.on{display:block;pointer-events:auto}
-#holo3 .haz{position:absolute;left:4px;bottom:-4px;width:56px;height:100%;background:linear-gradient(0deg,rgba(120,230,255,.55),rgba(120,230,255,0));clip-path:polygon(35% 100%,65% 100%,100% 0,0 0);transform-origin:0 100%;transform:skewX(-14deg) scaleX(3.4);filter:blur(2px);opacity:.75;animation:hzLuz 1.2s ease-in-out infinite}
-#holo3 .fig{position:absolute;left:8%;right:0;top:0;bottom:16px;animation:hEntra .55s cubic-bezier(.2,1.4,.4,1)}
-#holo3 .fig img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;opacity:.93;
- filter:drop-shadow(0 0 10px rgba(120,230,255,.9)) drop-shadow(0 0 22px rgba(255,190,60,.5)) saturate(1.15);animation:hParpa 3.2s steps(1) infinite}
+#holo3 .fig{position:absolute;inset:0 0 14px 4px;transform-origin:15% 100%;animation:hEntra .45s cubic-bezier(.2,1.3,.4,1)}
+#holo3 .fig img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:0 100%;filter:drop-shadow(0 8px 14px rgba(0,0,0,.55))}
 #holo3 .fig img.b{visibility:hidden}
 #holo3.boca .fig img.a{visibility:hidden}#holo3.boca .fig img.b{visibility:visible}
-#holo3 .scan{position:absolute;inset:0;pointer-events:none;-webkit-mask:url(chinito3d-0.webp${V}) 50% 100%/contain no-repeat;mask:url(chinito3d-0.webp${V}) 50% 100%/contain no-repeat;
- background:repeating-linear-gradient(0deg,rgba(160,240,255,.28) 0 2px,transparent 2px 5px);background-size:100% 12px;animation:hScan 1s linear infinite;mix-blend-mode:screen}
-#holo3 .anillo{position:absolute;left:10%;right:2%;bottom:4px;height:22px;border-radius:50%;border:2px solid rgba(120,230,255,.8);box-shadow:0 0 18px rgba(120,230,255,.9),inset 0 0 12px rgba(120,230,255,.7);animation:chBase 1.4s ease-in-out infinite}
-#holo3.cierra .fig{animation:hSale .35s ease-in forwards}
+#holo3.habla .fig{animation:hEntra .45s cubic-bezier(.2,1.3,.4,1),hHabla 1.8s ease-in-out .45s infinite}
+#holo3 .piso{position:absolute;left:6px;bottom:4px;width:min(40vw,150px);height:18px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.45),transparent)}
+#holo3.cierra .fig{animation:hSale .3s ease-in forwards}
 @keyframes chFlota{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 @keyframes chBase{0%,100%{opacity:.95;transform:scale(1)}50%{opacity:.55;transform:scale(.88)}}
 @keyframes chOnda{from{opacity:.9;transform:scale(.8)}to{opacity:0;transform:scale(1.35)}}
-@keyframes hEntra{0%{opacity:0;transform:scaleY(.02) scaleX(.6);filter:brightness(3)}60%{opacity:1;transform:scaleY(1.06)}100%{transform:none}}
-@keyframes hSale{to{opacity:0;transform:scaleY(.02) scaleX(1.3);filter:brightness(3)}}
-@keyframes hParpa{0%,92%,100%{opacity:.93}93%{opacity:.55}95%{opacity:.9}97%{opacity:.6}}
-@keyframes hScan{to{background-position:0 12px}}
-@keyframes hzLuz{0%,100%{opacity:.75}50%{opacity:.45}}
+@keyframes hEntra{0%{opacity:0;transform:scale(.25) translateY(30%)}70%{opacity:1;transform:scale(1.04)}100%{transform:none}}
+@keyframes hSale{to{opacity:0;transform:scale(.25) translateY(30%)}}
+@keyframes hHabla{0%,100%{transform:rotate(0) translateY(0)}25%{transform:rotate(-1.5deg) translateY(-3px)}75%{transform:rotate(1.5deg) translateY(-2px)}}
 @media (prefers-reduced-motion:reduce){#chin *,#holo3 *{animation:none!important}}
 `;
 document.head.appendChild(st);
@@ -52,7 +47,7 @@ document.body.classList.add("sin-letra");
 const C=document.createElement("button"); C.id="chin"; C.type="button"; C.setAttribute("aria-label","Chinito: toca para que te explique");
 C.innerHTML=`<img src="chinito3d-mini.webp${V}" alt="">`;
 const H=document.createElement("div"); H.id="holo3";
-H.innerHTML=`<div class="haz"></div><div class="anillo"></div><div class="fig"><img class="a" src="chinito3d-0.webp${V}" alt=""><img class="b" src="chinito3d-1.webp${V}" alt=""><div class="scan"></div></div>`;
+H.innerHTML=`<div class="piso"></div><div class="fig"><img class="a" src="chinito3d-0.webp${V}" alt=""><img class="b" src="chinito3d-1.webp${V}" alt=""></div>`;
 
 // ---- Audio con boca al ritmo de la voz ----
 const A=new Audio(); A.preload="auto"; let AC=null, AN=null, BUF=null, raf=0, activo=false;
@@ -62,11 +57,11 @@ function boca(){ let abierta=false;
   else abierta=(Math.floor(performance.now()/130)%2)==0;
   H.classList.toggle("boca",abierta&&!A.paused); raf=requestAnimationFrame(boca); }
 function cerrar(){ cancelAnimationFrame(raf); H.classList.remove("boca"); if(!H.classList.contains("on")) return;
-  H.classList.add("cierra"); setTimeout(()=>{ H.classList.remove("on","cierra"); C.classList.remove("oculto"); },360); }
+  H.classList.remove("habla"); H.classList.add("cierra"); setTimeout(()=>{ H.classList.remove("on","cierra"); C.classList.remove("oculto"); },360); }
 A.onended=()=>setTimeout(cerrar,250); A.onerror=cerrar;
 function holograma(clip){
   if(!clip) return; try{ A.pause(); }catch(e){}
-  H.classList.remove("cierra"); H.classList.add("on"); C.classList.remove("llama");
+  H.classList.remove("cierra","habla"); H.classList.add("on"); setTimeout(()=>H.classList.add("habla"),450); C.classList.remove("llama");
   const f=H.querySelector(".fig"); f.style.animation="none"; void f.offsetWidth; f.style.animation="";
   conectar(); try{ AC&&AC.resume&&AC.resume(); }catch(e){}
   A.src="voz/"+clip+".mp3"+V; A.currentTime=0;
@@ -97,7 +92,7 @@ function leer(){
       if($("cli-tel").value.replace(/\D/g,"").length<7) return "tel";
       if(!/✅/.test(($("gps-ok")||{}).textContent||"")) return "gps";
       if(!document.querySelector("#pago-ops .on")) return "pago";
-      const vu=$("pago-vuelto"); if(vis(vu)&&!vu.value.trim()) return "vuelto";
+      return "pagoexp";
     }
     return "enviar";
   }

@@ -79,6 +79,13 @@ footer small{display:block;margin-top:6px;font-size:.75rem}
 .sg-num{background:var(--cafe);color:#fff;border-radius:20px;padding:2px 10px;font-size:.85em}
 .sg-bar{height:10px;background:#eadfcf;border-radius:10px;overflow:hidden;margin:8px 0 12px}
 .sg-bar i{display:block;height:100%;background:linear-gradient(90deg,#25d366,#1e9e4f);border-radius:10px;transition:width .6s}
+.sg-mapa{display:flex;align-items:flex-start;justify-content:space-between;margin:10px 0 12px}
+.sg-n{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none;width:46px;opacity:.45}
+.sg-n span{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;background:#eadfcf;border:2px solid #b9a58a;color:#fff;font-weight:800}
+.sg-n small{font-size:.72rem;font-weight:700;text-align:center}
+.sg-n.hecho{opacity:1}.sg-n.hecho span{background:#1e9e4f;border-color:#1e9e4f}
+.sg-n.ahora{opacity:1}.sg-n.ahora span{background:#fff3d6;border-color:#f0b93a;box-shadow:0 0 0 4px rgba(240,185,58,.35);animation:sgPunto 1s ease-in-out infinite}
+.sg-l{flex:1;min-width:4px;height:3px;background:#b9a58a;margin-top:20px;border-radius:3px;opacity:.6}
 .sg-paso{display:flex;gap:10px;align-items:flex-start;padding:7px 8px;border-radius:10px;margin:3px 0;opacity:.45}
 .sg-paso .pt{width:22px;height:22px;border-radius:50%;border:2px solid #b9a58a;flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;margin-top:2px}
 .sg-paso.hecho{opacity:1}.sg-paso.hecho .pt{background:#1e9e4f;border-color:#1e9e4f}
@@ -333,7 +340,7 @@ body.menu{padding-bottom:92px}
   <div id="carro-items"></div>
   <textarea id="nota" placeholder="Nota (ej: salsa agridulce aparte…)"></textarea>
   <div class="tot" id="carro-tot"></div>
-  <div id="datos" style="display:none"><input id="cli-nombre" placeholder="Tu nombre" class="campo"><input id="cli-tel" placeholder="Tu teléfono" inputmode="tel" class="campo"><button type="button" class="btn sec" id="gps-btn">📍 Marcar mi ubicación (GPS)</button><div id="gps-ok" style="margin:6px 0 8px;font-size:.9rem"></div><input id="cli-ref" placeholder="Referencia opcional (ej: casa azul, piso 2)" class="campo"><div id="pago-box"><b class="pago-t">💳 ¿Cómo vas a pagar?</b><small style="display:block;margin:-2px 0 8px;opacity:.85">Elige el método. Al enviar tu pedido te mostramos aquí mismo los datos para pagar y escribes la referencia. Despachamos cuando la caja verifique el pago.</small><div id="pago-oficial" style="margin:0 0 8px;padding:8px 10px;border-radius:10px;background:rgba(255,80,60,.18);border:1px solid rgba(255,120,100,.5);font-size:.88rem;line-height:1.35"></div><div id="pago-ops"></div><div id="pago-datos"></div><a id="pago-wa" class="btn wa-btn" target="_blank" rel="noopener" style="display:none">📲 Pedir datos de pago por WhatsApp</a><input id="pago-ref" class="campo" placeholder="N.º de referencia o ID de la transacción" inputmode="numeric" style="display:none"><input id="pago-vuelto" class="campo" placeholder="¿Con cuánto pagas? (ej: $20)" style="display:none"></div></div>
+  <div id="datos" style="display:none"><input id="cli-nombre" placeholder="Tu nombre" class="campo"><input id="cli-tel" placeholder="Tu teléfono" inputmode="tel" class="campo"><button type="button" class="btn sec" id="gps-btn">📍 Marcar mi ubicación (GPS)</button><div id="gps-ok" style="margin:6px 0 8px;font-size:.9rem"></div><input id="cli-ref" placeholder="Referencia opcional (ej: casa azul, piso 2)" class="campo"><div id="pago-box"><b class="pago-t">💳</b><div id="pago-oficial" style="margin:0 0 8px;padding:8px 10px;border-radius:10px;background:rgba(255,80,60,.18);border:1px solid rgba(255,120,100,.5);font-size:.88rem;line-height:1.35"></div><div id="pago-ops"></div><div id="pago-datos"></div><a id="pago-wa" class="btn wa-btn" target="_blank" rel="noopener" style="display:none">📲 Pedir datos de pago por WhatsApp</a><input id="pago-ref" class="campo" placeholder="N.º de referencia o ID de la transacción" inputmode="numeric" style="display:none"><input id="pago-vuelto" class="campo" placeholder="¿Con cuánto pagas? (ej: $20)" style="display:none"></div></div>
   <button class="btn" id="enviar">✅ Enviar pedido</button>
   <div id="seguimiento" style="display:none"></div><div id="pago-pedido" style="display:none"></div>
   <div id="acum" style="display:none"></div>
@@ -501,9 +508,9 @@ function montoTxt(){ return PAGO&&PAGO.bs&&bsDe(ultimo.tot)?bsDe(ultimo.tot):"$"
 function pintarPagos(){const L=(window.LC&&LC.PAGOS)||[];const box=$("pago-ops");if(!box)return;
   box.innerHTML=L.map(m=>`<button type="button" data-p="${m.id}" class="${PAGO&&PAGO.id==m.id?"on":""}">${esc(m.nombre)}</button>`).join("");
   box.querySelectorAll("button").forEach(b=>b.onclick=()=>{PAGO=L.find(m=>m.id==b.dataset.p);pintarPagos();});
-  const of=$("pago-oficial"); if(of) of.innerHTML="⚠️ <b>Solo paga a los datos que te mostramos en esta página después de enviar tu pedido.</b> Nunca pedimos pagos por otro número ni por mensajes.";
+  const of=$("pago-oficial"); if(of) of.innerHTML="⚠️ <b>Solo paga a los datos de esta página.</b>";
   const wa=$("pago-wa"); if(wa) wa.style.display="none";
-  $("pago-datos").innerHTML=PAGO?`<b>Monto a pagar: ${montoTxt()}</b><br>Al enviar el pedido verás los datos de ${esc(PAGO.nombre)}.`:"";
+  $("pago-datos").innerHTML=PAGO?`<b style="font-size:1.15em">💵 ${montoTxt()}</b>`:"";
   $("pago-ref").style.display="none";
   $("pago-vuelto").style.display=PAGO&&PAGO.vuelto?"block":"none";}
 function clavePago(n){const t=String(n||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z]/g,"");return t||"PAGO";}
@@ -517,10 +524,10 @@ function pintarPagoPedido(){
   if(!SG||!SG.pago||MESA){ box.style.display="none"; return; }
   box.style.display="block";
   const monto=SG.pago.bs&&bsDe(SG.total)?bsDe(SG.total)+" <small>($"+SG.total+")</small>":"$"+SG.total;
-  if(SG.refOk){ box.innerHTML=`<b class="pago-t">💳 Pago ${esc(SG.pago.nombre)}</b><div class="sg-info">✅ Referencia <b>${esc(SG.refOk)}</b> enviada. Tu pedido ya está en la caja: ahí verifican el pago y lo pasan a cocina.</div>`; return; }
-  box.innerHTML=`<b class="pago-t">💳 Paga tu pedido</b><div class="sg-info">Monto: <b>${monto}</b><div id="pp-datos" style="margin-top:6px">Cargando datos de ${esc(SG.pago.nombre)}…</div></div>
-   <input id="pp-ref" class="campo" placeholder="N.º de referencia o ID de la transacción" inputmode="text" style="margin-top:8px"><button type="button" class="btn" id="pp-env">📨 Enviar referencia</button>
-   <small style="display:block;margin-top:6px;opacity:.85">⚠️ Solo paga a los datos que ves aquí. Nunca pedimos pagos por otro medio.</small>`;
+  if(SG.refOk){ box.innerHTML=`<div class="sg-info">💳 ${esc(SG.pago.nombre)} · ✅ <b>${esc(SG.refOk)}</b></div>`; return; }
+  box.innerHTML=`<b class="pago-t">💳 ${esc(SG.pago.nombre)}</b><div class="sg-info"><b style="font-size:1.2em">💵 ${monto}</b><div id="pp-datos" style="margin-top:6px">⏳</div></div>
+   <input id="pp-ref" class="campo" placeholder="🔢 N.º de referencia" inputmode="text" style="margin-top:8px"><button type="button" class="btn" id="pp-env">📨 Enviar referencia</button>
+   <small style="display:block;margin-top:6px;opacity:.85">⚠️ Solo paga a estos datos.</small>`;
   fetch(API+"?app=lochinito&accion=pagodatos&id="+encodeURIComponent(SG.id)+"&m="+encodeURIComponent(SG.pago.id)).then(r=>r.json()).then(r=>{
     const d=$("pp-datos"); if(!d) return;
     if(!r.ok){ d.innerHTML="⚠️ "+esc(r.error||"No se pudieron cargar los datos"); return; }
@@ -538,27 +545,23 @@ function pintarPagoPedido(){
   };
 }
 const PASOS=[
- ["nuevo","📥 Recibido en caja","La caja está revisando tu pedido. En un momento pasa a cocina."],
- ["en cocina","👨‍🍳 Preparando en cocina","Tu pedido ya se está preparando. No necesitas hacer nada."],
- ["listo",(MESA?"✅ Listo, ya va a tu mesa":"✅ Listo para salir"),(MESA?"El mesero lo está llevando a la Mesa "+MESA+".":"Tu pedido está listo y espera a un repartidor.")],
- ...(MESA?[]:[["en camino","🛵 En camino a tu dirección","El repartidor ya salió hacia la ubicación que marcaste. Ten tu teléfono a mano."]]),
- ["entregado",(MESA?"🍽️ Servido. ¡Buen provecho!":"🚚 Entregado. ¡Gracias!"),(MESA?"¿Necesitas algo más o tu cuenta? Toca «Solicitar al mesero». Abajo ves todo lo que llevas consumido.":"¡Gracias por tu compra! Puedes hacer otro pedido cuando quieras.")]];
+ ["nuevo","📥","Caja"],
+ ["en cocina","👨‍🍳","Cocina"],
+ ["listo","✅","Listo"],
+ ...(MESA?[]:[["en camino","🛵","Camino"]]),
+ ["entregado",(MESA?"🍽️":"🎉"),(MESA?"Servido":"Entregado")]];
 let SG=null;
 function hace(t){const m=Math.floor((Date.now()-t)/60000);return m<1?"hace menos de 1 min":"hace "+m+" min";}
 function pintarSeguimiento(estado){
   if(!SG) return;
   const box=$("seguimiento");
-  if(estado=="rechazado"){ box.innerHTML="<b>❌ Tu pedido no pudo ser aceptado.</b><div class='sg-info'>"+(MESA?"Llama al mesero para saber qué pasó.":"Comunícate con el negocio para saber qué pasó.")+"</div>"; return; }
-  const PS=(!MESA&&SG.pago)?[["pago","💳 Paga y envía tu referencia","Paga con los datos de abajo y toca «Enviar referencia». Solo entonces tu pedido llega a la caja."],...PASOS]:PASOS;
+  if(estado=="rechazado"){ box.innerHTML="<b>❌ Tu pedido no pudo ser aceptado.</b><div class='sg-info'>"+(MESA?"🙋 Llama al mesero.":"📲 Escríbele al negocio.")+"</div>"; return; }
+  const PS=(!MESA&&SG.pago)?[["pago","💳","Paga"],...PASOS]:PASOS;
   if(PS!==PASOS&&!SG.refOk&&estado=="nuevo") estado="pago";
   const i=Math.max(0,PS.findIndex(p=>p[0]==estado)), fin=estado=="entregado";
-  const pct=Math.round((i+(fin?1:0.5))/PS.length*100);
-  box.innerHTML=`<div class="sg-top"><b>Tu pedido</b><span class="sg-num">N.º ${esc(String(SG.num||"…"))}</span></div>
-   <div>Paso ${i+1} de ${PS.length}${fin?"":" · <span class='sg-vivo'>se actualiza solo</span>"}</div>
-   <div class="sg-bar"><i style="width:${pct}%"></i></div>`+
-   PS.map((p,j)=>`<div class="sg-paso ${j<i||fin?"hecho":j==i?"ahora":""}"><span class="pt">${j<i||fin?"✓":""}</span><div><b>${p[1]}</b>${j==i?"<small>"+p[2]+"</small>":""}</div></div>`).join("")+
-   `<div class="sg-info"><b>Pediste:</b><br>${SG.items.map(esc).join("<br>")}<br><b>Total: $${SG.total}</b>${bsDe(SG.total)?` <small>(≈ ${bsDe(SG.total)})</small>`:""}<br><small>Enviado ${hace(SG.t)}${SG.ult?" · revisado "+new Date(SG.ult).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}):""}</small></div>`+
-   (fin?"":`<div class="sg-info">💡 No cierres esta página: aquí verás cada cambio. ${MESA?"Si necesitas algo, llama al mesero.":"Si cambias de lugar, avísale al negocio."}</div>`);
+  box.innerHTML=`<div class="sg-top"><b>🥡</b><span class="sg-num">N.º ${esc(String(SG.num||"…"))}</span></div>
+   <div class="sg-mapa">`+PS.map((p,j)=>`<div class="sg-n ${j<i||fin?"hecho":j==i?"ahora":""}"><span>${j<i||fin?"✓":p[1]}</span><small>${p[2]}</small></div>`).join('<i class="sg-l"></i>')+`</div>`+
+   `<div class="sg-info">${SG.items.map(esc).join("<br>")}<br><b>$${SG.total}</b>${bsDe(SG.total)?` <small>≈ ${bsDe(SG.total)}</small>`:""}</div>`;
 }
 function verEstado(id){
   fetch(API+"?app=lochinito&accion=ver&id="+id).then(r=>r.json()).then(r=>{
@@ -768,6 +771,6 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(
  const r=im.getBoundingClientRect(),v=document.createElement("img");v.src=im.src;v.className="vuela";v.style.left=(r.left+r.width/2-23)+"px";v.style.top=(r.top+r.height/2-23)+"px";document.body.appendChild(v);
  requestAnimationFrame(()=>{const t=bar.getBoundingClientRect();v.style.left=(t.left+t.width/2-23)+"px";v.style.top=(t.top||innerHeight-40)+"px";v.style.transform="scale(.3)";v.style.opacity=".2"});setTimeout(()=>v.remove(),760)},true);
 </script>
-<script src="guia.js?v5"></script>
+<script src="guia.js?v6"></script>
 </body>
 </html>
