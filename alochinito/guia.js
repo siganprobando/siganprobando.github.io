@@ -9,18 +9,18 @@ if(Q.get("guia")=="1"){ try{localStorage.removeItem("guia_off");localStorage.rem
 let OFF=false; try{OFF=localStorage.getItem("guia_off")=="1"}catch(e){}
 if(OFF) return;
 const CARRO=()=>{ try{ return (typeof carro!="undefined"&&carro)||{}; }catch(e){ return {}; } };
-const V="?v2";
+const V="?v3";
 const st=document.createElement("style");
 st.textContent=`
 .sin-letra #pasos,.sin-letra .h-pasos{display:none!important}
 .sin-letra #pago-box>small{display:none!important}
-#chin{position:fixed;left:6px;bottom:96px;width:62px;height:97px;z-index:10000;cursor:pointer;-webkit-tap-highlight-color:transparent;border:0;background:none;padding:0}
+#chin{position:fixed;left:6px;bottom:96px;width:50px;height:101px;z-index:10000;cursor:pointer;-webkit-tap-highlight-color:transparent;border:0;background:none;padding:0}
 #chin img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6)) drop-shadow(0 0 8px rgba(255,214,90,.7));animation:chFlota 2.4s ease-in-out infinite;transform-origin:50% 100%}
 #chin:before{content:"";position:absolute;left:50%;bottom:-6px;width:64px;height:16px;margin-left:-32px;border-radius:50%;background:radial-gradient(closest-side,rgba(120,230,255,.9),rgba(255,200,60,.35) 60%,transparent);animation:chBase 1.6s ease-in-out infinite}
 #chin.llama:after{content:"";position:absolute;inset:-10px -8px -4px;border-radius:50%;border:3px solid rgba(255,214,90,.9);animation:chOnda 1.3s ease-out infinite}
 #chin.oculto{opacity:0;pointer-events:none}
 #chin.sale img{animation:none}
-#holo3{position:fixed;left:0;bottom:96px;width:min(64vw,250px);height:min(52vh,390px);z-index:10001;pointer-events:none;display:none}
+#holo3{position:fixed;left:0;bottom:96px;width:min(56vw,220px);height:min(52vh,390px);z-index:10001;pointer-events:none;display:none}
 #holo3.on{display:block;pointer-events:auto}
 #holo3 .haz{position:absolute;left:4px;bottom:-4px;width:56px;height:100%;background:linear-gradient(0deg,rgba(120,230,255,.55),rgba(120,230,255,0));clip-path:polygon(35% 100%,65% 100%,100% 0,0 0);transform-origin:0 100%;transform:skewX(-14deg) scaleX(3.4);filter:blur(2px);opacity:.75;animation:hzLuz 1.2s ease-in-out infinite}
 #holo3 .fig{position:absolute;left:8%;right:0;top:0;bottom:16px;animation:hEntra .55s cubic-bezier(.2,1.4,.4,1)}
