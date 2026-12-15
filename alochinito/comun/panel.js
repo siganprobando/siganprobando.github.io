@@ -58,16 +58,16 @@ function iniciarGPS(){
 function coords(dir){ const g=String(dir||"").match(/^(-?\d+\.\d+),\s*(-?\d+\.\d+)/); return g?{lat:+g[1],lng:+g[2]}:null; }
 function km(a,b){ const R=6371,r=x=>x*Math.PI/180,dLa=r(b.lat-a.lat),dLo=r(b.lng-a.lng);
   const h=Math.sin(dLa/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
-function distancia(dir,id){
+function distancia(dir,env){
   const c=coords(dir);
   if(!c) return `<div class="dist">📏 Distancia no disponible (dirección escrita a mano)</div>`;
   // Punto de partida: el local (config.js LC.LOCAL "lat,lng"); si aún no está cargado, el GPS del motorizado
-  let S=null; try{S=coords(localStorage.getItem("sal_"+id))}catch(e){}
-  const L=S||coords(window.LC&&LC.LOCAL), ORI=L||YO;
+  // Punto de partida: el comercio (LC.LOCAL). Ya no se usa el GPS del motorizado (David 2026-12-15)
+  const L=coords(window.LC&&LC.LOCAL), ORI=L||YO;
   if(!ORI) return `<div class="dist">📏 ${gpsMsg||"Buscando tu GPS…"}</div>`;
   const d=km(ORI,c), calle=d*1.3, min=Math.max(3,Math.round(calle/25*60));
-  const tarifa=(window.LC&&LC.KM_MOTO)||0.25, tope=(window.LC&&LC.TOPE_MOTO)||3, pago=Math.min(tope,Math.max(tarifa,Math.round(calle*tarifa*100)/100));
-  return `<div class="dist">📏 <b>${calle.toFixed(1)} km</b> ${S?"desde donde saliste":L?"del local al cliente":"de ti al cliente"} por calle (aprox.) · ~${min} min en moto</div><div class="nota" style="font-size:1.15rem">💵 Tu servicio: <b>$${pago.toFixed(2)}</b> <small>(${calle.toFixed(1)} km × $${tarifa.toFixed(2)}${pago>=tope?" · tope $"+tope.toFixed(2):""})</small></div>`;
+  const tarifa=(window.LC&&LC.KM_MOTO)||0.25, tope=(window.LC&&LC.TOPE_MOTO)||3; let pago=Math.min(tope,Math.max(tarifa,Math.round(calle*tarifa*100)/100)); const ev=String(env||"").match(/\$\s*([\d.]+)/); if(ev) pago=+ev[1];
+  return `<div class="dist">📏 <b>${calle.toFixed(1)} km</b> ${L?"del local al cliente":"de ti al cliente"} por calle (aprox.) · ~${min} min en moto</div><div class="nota" style="font-size:1.15rem">💵 Tu servicio: <b>$${pago.toFixed(2)}</b> <small>(${calle.toFixed(1)} km × $${tarifa.toFixed(2)}${pago>=tope?" · tope $"+tope.toFixed(2):""})</small></div>`;
 }
 
 function tarjeta(o){
@@ -93,7 +93,7 @@ function tarjeta(o){
   }
   const precio = ROL=="caja" && o.Tipo=="pedido" ? `<div class="tot">Total: $${esc(o.Total)}</div>` : "";
   const verDatos = (ROL=="caja"||(ROL=="repartidor"&&o.Estado=="en camino")) && !o.Mesa;
-  let extra = ROL=="repartidor" && !o.Mesa ? distancia(dir,o.ID) : "";
+  let extra = ROL=="repartidor" && !o.Mesa ? distancia(dir,partir(o.Nota).env) : "";
   if(verDatos && o.Telefono) extra += `<div class="sub">📞 <a href="tel:${esc(o.Telefono)}">${esc(o.Telefono)}</a></div>`;
   if(verDatos && dir){
     const g = dir.match(/^(-?\d+\.\d+),\s*(-?\d+\.\d+)\s*(?:\((?:Ref:\s*)?([\s\S]*)\))?$/);
@@ -419,8 +419,6 @@ function cargar(){
 }
 function cambiar(b){
   b.disabled=true; b.textContent="Enviando…";
-  // Punto de salida = GPS del motorizado al tocar «Lo llevo yo» (está en el local): base del pago por km
-  if(ROL=="repartidor"&&b.dataset.n=="en camino"&&YO){ try{localStorage.setItem("sal_"+b.dataset.id,YO.lat.toFixed(6)+","+YO.lng.toFixed(6))}catch(e){} }
   const m=document.getElementById("msg-"+b.dataset.id);
   api({accion:"cambiar",rol:ROL,pin:PIN,id:b.dataset.id,nuevo:b.dataset.n,mesero:MESERO,msg:m?m.value.trim():""}).then(r=>{ if(!r.ok) alert(r.error); else if(r.aviso) toast("📦 "+r.aviso); cargar(); }).catch(()=>{alert("Sin conexión");cargar()});
 }
