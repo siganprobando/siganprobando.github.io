@@ -122,3 +122,8 @@ html body{background:#3a0507 radial-gradient(circle at 50% 0,#6d0a0c 0,#3a0507 6
 @media print{body>*:not(.alerta-cierre){display:none!important}.alerta-cierre{position:static!important;background:#fff!important}.rep-bts{display:none}}
 
 .efe{margin:8px 0;padding:10px 12px;border-radius:12px;background:rgba(40,170,80,.18);border:1px solid rgba(80,210,120,.55);font-size:1.1rem;line-height:1.4}
+.despacho{margin:8px 0 12px;padding:12px;border-radius:14px;background:rgba(255,200,60,.16);border:1px solid rgba(255,200,60,.6);font-size:1.05rem}
+.desp-f{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}.desp-f select{flex:1;min-width:150px;font-size:1.05rem;padding:10px;border-radius:10px}
+.desp-f button{font-size:1rem;padding:10px 14px}.desp-ok{background:#1e8449!important;color:#fff!important;font-weight:700}.desp-ok:disabled{opacity:.5}
+.asig{display:flex;gap:10px;align-items:center;font-size:1.1rem;font-weight:600;padding:8px 0;cursor:pointer}.asig input{width:26px;height:26px}
+.m-link{background:none!important;border:0!important;color:inherit!important;text-decoration:underline;font-size:.95rem;margin-top:10px;box-shadow:none!important}

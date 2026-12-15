@@ -85,8 +85,8 @@ function tarjeta(o){
     titulo="🍽️ "+lugar;
     if(ROL=="caja" && o.Estado=="nuevo") botones=`<button data-id="${o.ID}" data-n="en cocina">✓ Confirmar y enviar a cocina</button><button class="no" data-id="${o.ID}" data-n="rechazado">✕ Rechazar</button>`;
     if(ROL=="cocina" && o.Estado=="en cocina") botones=`<button data-id="${o.ID}" data-n="listo">✓ Listo para enviar</button>`;
-    if(ROL=="repartidor" && o.Estado=="listo"){ clase="alerta"; titulo="🛵 Pedido listo para llevar"; botones=`<button data-id="${o.ID}" data-n="en camino">🙋 Lo llevo yo (${esc(MESERO)})</button>`; }
-    if(ROL=="repartidor" && o.Estado=="en camino"){ titulo="🛵 "+lugar+" · tu entrega"; botones=esEfectivo(o)?`<button data-id="${o.ID}" data-n="entregado" data-efe="${esc(o.Total)}">✓ Entregado y cobré $${esc(o.Total)} en efectivo</button>`:`<button data-id="${o.ID}" data-n="entregado">✓ Entregado al cliente</button>`; }
+    if(ROL=="caja" && o.Estado=="listo" && !o.Mesa){ clase="alerta"; titulo="✅ Listo para despachar · "+esc(o.Cliente||""); botones=`<label class="asig"><input type="checkbox" data-asig="${o.ID}" ${MARCADOS.has(String(o.ID))?"checked":""}> 🛵 Marcar para entregar a un motorizado</label>`; }
+    if(ROL=="repartidor" && o.Estado=="en camino"){ clase="alerta"; titulo="🛵 "+lugar+" · tu entrega"; botones=esEfectivo(o)?`<button data-id="${o.ID}" data-n="entregado" data-efe="${esc(o.Total)}">✓ Entregado y cobré $${esc(o.Total)} en efectivo</button>`:`<button data-id="${o.ID}" data-n="entregado">✓ Entregado al cliente</button>`; }
     if(ROL=="caja" && o.Estado=="en camino" && o.Mesero) titulo+=" · 🛵 "+esc(o.Mesero);
     if(ROL=="caja" && o.Estado=="listo" && o.Mesa=="Kiosco"){ clase="alerta"; titulo="✅ N.º "+esc(o.Num)+" listo · entregar en mostrador"; botones=`<button data-id="${o.ID}" data-n="entregado">✓ Entregado en mostrador</button>`; }
     if(ROL=="mesero" && o.Estado=="listo"){ clase="alerta"; titulo="✅ "+lugar+" · listo para llevar"; botones=`<button data-id="${o.ID}" data-n="entregado">✓ Entregado</button>`; }
@@ -122,13 +122,13 @@ let ESPERAN=0, VER_ESPERAN=false;
 function filtrar(ps){
   if(ROL=="caja"){ ESPERAN=ps.filter(esperaRef).length; return ps.filter(o=>o.Tipo=="pedido"&&(VER_ESPERAN||!esperaRef(o))); }
   if(ROL=="cocina") return ps.filter(o=>o.Tipo=="pedido"&&o.Estado=="en cocina");
-  if(ROL=="repartidor") return ps.filter(o=>o.Tipo=="pedido"&&!o.Mesa&&(o.Estado=="listo"||(o.Estado=="en camino"&&o.Mesero==MESERO)));
+  if(ROL=="repartidor") return ps.filter(o=>o.Tipo=="pedido"&&!o.Mesa&&o.Estado=="en camino");
   return ps.filter(o=>o.Mesa&&o.Mesa!="Kiosco"&&esMia(o.Mesa)&&((o.Tipo=="pedido"&&o.Estado=="listo")||o.Tipo=="mesonero"||o.Tipo=="cuenta"));
 }
 function importante(o){
-  if(ROL=="caja") return o.Tipo=="pedido"&&(o.Estado=="nuevo"||(o.Estado=="listo"&&o.Mesa=="Kiosco"));
+  if(ROL=="caja") return o.Tipo=="pedido"&&(o.Estado=="nuevo"||(o.Estado=="listo"&&(o.Mesa=="Kiosco"||!o.Mesa)));
   if(ROL=="cocina") return o.Estado=="en cocina";
-  if(ROL=="repartidor") return o.Estado=="listo";
+  if(ROL=="repartidor") return o.Estado=="en camino";
   return o.Estado=="listo"||o.Tipo=="mesonero"||o.Tipo=="cuenta";
 }
 
@@ -367,7 +367,7 @@ function resumenMotos(ms){
     <div class="moto-sub">${m.entregados} entregado${m.entregados==1?"":"s"}${m.enCamino?` · <span class="moto-cam">${m.enCamino} en camino</span>`:""} · $${Number(m.total).toFixed(2)}</div>
     <div class="moto-l">${m.lista.map(x=>`<b>N.º ${esc(x.num)}</b> · ${esc(x.pedido||"")}<br><small>tomó ${esc(x.tomado)}${x.entregado?" → entregó "+esc(x.entregado)+(x.cliente?" a "+esc(x.cliente):""):" · <span class='moto-cam'>en camino</span>"+(x.cliente?" · para "+esc(x.cliente):"")}</small>`).join("<br>")}</div></details>`).join("");
   return `<section class="moto"><div class="moto-top"><b>🛵 Motorizados hoy · ${tot} ${tot==1?"pedido":"pedidos"}${cam?` · <span class="moto-cam">${cam} en camino</span>`:""}</b><button data-reporte>📊 Reporte del día</button></div>
-    ${filas||`<div class="moto-vacio">Todavía ningún motorizado ha tomado pedidos hoy. Cuando uno toque «Lo llevo yo», aparece aquí con su nombre.</div>`}</section>`;
+    ${filas||`<div class="moto-vacio">Todavía ningún motorizado ha tomado pedidos hoy. Cuando despaches pedidos a un motorizado, aparece aquí con su nombre.</div>`}</section>`;
 }
 // Reporte de cierre: pedidos, ventas, motorizados y lo que falta comprar en cocina.
 function textoReporte(r){
@@ -399,10 +399,42 @@ function verReporte(alCerrar){
     v.querySelector("[data-imp]").onclick=()=>window.print();
   }).catch(()=>{ v.remove(); alert("Sin conexión"); });
 }
+// ===== Despacho: Caja marca los pedidos listos y elige a qué motorizado entregarlos (David 2026-12-15) =====
+const MARCADOS=new Set(); let MOTOS=[], MOTOS_T=0, MOTO_SEL=localStorage.getItem("despacho_moto")||"";
+function leerMotos(f){ if(!PIN) return; api({accion:"motos",pin:PIN}).then(r=>{ if(r.ok){ MOTOS=r.motos||[]; MOTOS_T=Date.now(); if(f) f(); } }).catch(()=>{}); }
+function barraDespacho(ps){
+  const listos=ps.filter(o=>o.Estado=="listo"&&!o.Mesa); [...MARCADOS].forEach(id=>{ if(!listos.some(o=>String(o.ID)==id)) MARCADOS.delete(id); });
+  if(Date.now()-MOTOS_T>60000) leerMotos(()=>{ if(listos.length) cargar(); });
+  if(!listos.length) return `<div class="despacho"><b>🛵 Despacho</b> · sin pedidos listos para entregar. <button type="button" data-moto-add>➕ Motorizado</button></div>`;
+  const ops=MOTOS.map(m=>`<option ${m.nombre==MOTO_SEL?"selected":""}>${esc(m.nombre)}</option>`).join("");
+  return `<div class="despacho"><b>🛵 Despacho · ${listos.length} listo${listos.length>1?"s":""}</b><div class="desp-f">
+    <button type="button" data-marca-todo>${MARCADOS.size==listos.length?"Desmarcar":"Marcar todos"}</button>
+    <select id="desp-moto"><option value="">Elegir motorizado…</option>${ops}</select>
+    <button type="button" class="desp-ok" data-asignar ${MARCADOS.size?"":"disabled"}>Entregar ${MARCADOS.size||""} ${MARCADOS.size==1?"pedido":"pedidos"}</button>
+    <button type="button" data-moto-add>➕</button></div></div>`;
+}
+function activarDespacho(){
+  const L=$("lista");
+  L.querySelectorAll("input[data-asig]").forEach(c=>c.onchange=()=>{ c.checked?MARCADOS.add(c.dataset.asig):MARCADOS.delete(c.dataset.asig); cargar(); });
+  const t=L.querySelector("[data-marca-todo]"); if(t) t.onclick=()=>{ const cs=[...L.querySelectorAll("input[data-asig]")]; const todos=cs.every(c=>c.checked); cs.forEach(c=>todos?MARCADOS.delete(c.dataset.asig):MARCADOS.add(c.dataset.asig)); cargar(); };
+  const s=$("desp-moto"); if(s) s.onchange=()=>{ MOTO_SEL=s.value; localStorage.setItem("despacho_moto",MOTO_SEL); };
+  const a=L.querySelector("[data-asignar]"); if(a) a.onclick=()=>{
+    const m=($("desp-moto")||{}).value; if(!m){ alert("Elige el motorizado"); return; }
+    const ids=[...MARCADOS]; if(!ids.length) return;
+    if(!confirm("¿Entregar "+ids.length+" pedido"+(ids.length>1?"s":"")+" a "+m+"?")) return;
+    a.disabled=true; a.textContent="Enviando…";
+    api({accion:"asignar",pin:PIN,ids:ids.join(","),moto:m}).then(r=>{ if(!r.ok) alert(r.error); else { MARCADOS.clear(); toast("🛵 "+r.moto+" lleva N.º "+r.asignados.join(", ")); } cargar(); }).catch(()=>{ alert("Sin conexión"); cargar(); });
+  };
+  L.querySelectorAll("[data-moto-add]").forEach(b=>b.onclick=()=>{
+    const n=prompt("Nombre del motorizado nuevo:"); if(!n) return; const e=prompt("Correo de "+n+" (con él crea su clave):"); if(!e) return; const p=prompt("PIN del encargado:"); if(!p) return;
+    api({accion:"motoagregar",pin:p,nombre:n.trim(),email:e.trim()}).then(r=>{ if(!r.ok) alert(r.error); else { toast("✓ "+n+" registrado. Que entre a su pantalla y toque «Crear u olvidé mi clave»."); MOTOS_T=0; cargar(); } }).catch(()=>alert("Sin conexión"));
+  });
+}
 function cargar(){
   if(ocupado) return; ocupado=true;
-  api({accion:"lista",rol:ROL,pin:PIN}).then(r=>{
-    if(!r.ok){ if(r.error=="PIN"){ localStorage.removeItem("pin_"+ROL); PIN=""; pedirPin("PIN incorrecto"); } else $("estado").textContent="⚠️ "+r.error; return; }
+  api(ROL=="repartidor"?{accion:"motolista",s:PIN}:{accion:"lista",rol:ROL,pin:PIN}).then(r=>{
+    if(!r.ok){ if(r.error=="SESION"){ localStorage.removeItem("pin_"+ROL); PIN=""; pedirPin("Entra con tu correo y tu clave"); } else if(r.error=="PIN"){ localStorage.removeItem("pin_"+ROL); PIN=""; pedirPin("PIN incorrecto"); } else $("estado").textContent="⚠️ "+r.error; return; }
+    if(ROL=="repartidor" && r.nombre){ MESERO=r.nombre; localStorage.setItem(CLAVE_NOMBRE,MESERO); $("rol").textContent="Motorizado · "+MESERO; }
     $("estado").textContent="🟢 Conectado · "+new Date().toLocaleTimeString("es-VE",{hour:"2-digit",minute:"2-digit"});
     MESAS = (r.mesas || []).filter(m=>esMia(m.mesa));
     if(ROL=="mesero") pintarMisMesas();
@@ -413,12 +445,13 @@ function cargar(){
     if(vistos && claves.some(k=>!vistos.has(k))) sonar();
     vistos = new Set(claves);
     const escribiendo = document.activeElement && document.activeElement.tagName=="TEXTAREA";
-    const motoHTML = efeHTML + (ROL=="caja" ? resumenMotos(r.motorizados||[]) : "") + (ROL=="caja"&&ESPERAN ? `<p class="vacio" style="margin:6px 0">⏳ ${ESPERAN} pedido${ESPERAN>1?"s":""} de delivery esperando que el cliente envíe la referencia de pago. <button type="button" id="ver-esperan" style="margin-left:6px">${VER_ESPERAN?"Ocultar":"Ver"}</button></p>` : "");
+    const motoHTML = efeHTML + (ROL=="caja" ? barraDespacho(ps) : "") + (ROL=="caja" ? resumenMotos(r.motorizados||[]) : "") + (ROL=="caja"&&ESPERAN ? `<p class="vacio" style="margin:6px 0">⏳ ${ESPERAN} pedido${ESPERAN>1?"s":""} de delivery esperando que el cliente envíe la referencia de pago. <button type="button" id="ver-esperan" style="margin-left:6px">${VER_ESPERAN?"Ocultar":"Ver"}</button></p>` : "");
     if(ROL=="mesero" && !misMesas().length){ $("lista").innerHTML=`<p class="vacio">${ASIGNA?"🪑 "+esc(MESERO)+", todavía no tienes mesas asignadas. Pídele al encargado que te asigne tus mesas.":"Cargando tus mesas…"}</p>`; return; }
     if(!escribiendo) $("lista").innerHTML = motoHTML + ((ps.length||((ROL=="caja"||ROL=="mesero")&&MESAS.length)) ? (ROL!="repartidor" ? porMesa(ps.reverse()) : ps.reverse().map(tarjeta).join("")) : `<p class="vacio">Sin pedidos por ahora. Esta pantalla se actualiza sola.</p>`);
     if(ROL=="caja"){ const b=$("lista").querySelector("[data-reporte]"); if(b) b.onclick=()=>verReporte(); }
     if(ROL=="caja"){ const v=$("ver-esperan"); if(v) v.onclick=()=>{ VER_ESPERAN=!VER_ESPERAN; cargar(); }; }
     $("lista").querySelectorAll("button[data-id]").forEach(b=>b.onclick=()=>cambiar(b));
+    if(ROL=="caja") activarDespacho();
     if(ROL!="repartidor") activarMesas();
     activarCierre();
     if(ROL=="caja") $("ventas").textContent = "Hoy: "+r.pedidosHoy+" pedidos · $"+Number(r.ventasHoy).toFixed(2);
@@ -428,22 +461,43 @@ function cambiar(b){
   if(b.dataset.efe && !confirm("¿Cobraste $"+b.dataset.efe+" en efectivo? Ese dinero queda a tu cargo hasta entregarlo en caja.")) return;
   b.disabled=true; b.textContent="Enviando…";
   const m=document.getElementById("msg-"+b.dataset.id);
-  api({accion:"cambiar",rol:ROL,pin:PIN,id:b.dataset.id,nuevo:b.dataset.n,mesero:MESERO,msg:m?m.value.trim():""}).then(r=>{ if(!r.ok) alert(r.error); else if(r.aviso) toast("📦 "+r.aviso); cargar(); }).catch(()=>{alert("Sin conexión");cargar()});
+  api(ROL=="repartidor"?{accion:"motocambiar",s:PIN,id:b.dataset.id}:{accion:"cambiar",rol:ROL,pin:PIN,id:b.dataset.id,nuevo:b.dataset.n,mesero:MESERO,msg:m?m.value.trim():""}).then(r=>{ if(!r.ok) alert(r.error); else if(r.aviso) toast("📦 "+r.aviso); cargar(); }).catch(()=>{alert("Sin conexión");cargar()});
 }
 
 function toast(t){ let d=document.getElementById("toast"); if(!d){ d=document.createElement("div"); d.id="toast"; document.body.appendChild(d); }
   d.textContent=t; d.className="on"; clearTimeout(d._t); d._t=setTimeout(()=>d.className="",6000); }
 function pedirPin(msg){
   $("login").style.display="flex"; $("login-msg").textContent=msg||"";
+  if(ROL=="repartidor"){ $("m-email").value=localStorage.getItem("moto_email")||""; return; }
   $("mesero-nombre").style.display = CON_NOMBRE ? "block" : "none";
   $("mesero-nombre").value = MESERO;
 }
+if(ROL=="repartidor"){                       // motorizado: entra con su correo y su clave (David 2026-12-15)
+  $("entrar").onclick=()=>{
+    const e=$("m-email").value.trim(), c=$("m-clave").value; if(!e||!c){ $("login-msg").textContent="Escribe tu correo y tu clave"; return; }
+    $("entrar").disabled=true; $("login-msg").textContent="Entrando…";
+    api({accion:"motoentrar",email:e,clave:c}).then(r=>{ $("entrar").disabled=false;
+      if(!r.ok){ $("login-msg").textContent=r.error; return; }
+      localStorage.setItem("moto_email",e); PIN=r.s; localStorage.setItem("pin_"+ROL,PIN); MESERO=r.nombre; localStorage.setItem(CLAVE_NOMBRE,MESERO);
+      $("m-clave").value=""; $("login").style.display="none"; $("login-msg").textContent=""; sonar(); vistos=null; cargar(); })
+    .catch(()=>{ $("entrar").disabled=false; $("login-msg").textContent="Sin conexión"; });
+  };
+  $("m-olvide").onclick=()=>{
+    const e=$("m-email").value.trim(); if(!e){ $("login-msg").textContent="Primero escribe tu correo"; return; }
+    $("login-msg").textContent="Enviando…";
+    api({accion:"motoolvide",email:e}).then(r=>{ $("login-msg").textContent=r.ok?r.msg:r.error; }).catch(()=>{ $("login-msg").textContent="Sin conexión"; });
+  };
+  $("salir").textContent="Cambiar de cuenta";
+  $("salir").onclick=()=>{ if(!confirm("¿Cerrar tu sesión para entrar con otra cuenta?")) return; if(PIN) api({accion:"motosalir",s:PIN}).catch(()=>{}); localStorage.removeItem("pin_"+ROL); PIN=""; pedirPin(); };
+  if($("perfil")) $("perfil").onclick=()=>{ const n=prompt("Tu nombre (así te verá la caja):",MESERO||""); if(!n) return;
+    api({accion:"motoperfil",s:PIN,nombre:n.trim()}).then(r=>{ if(!r.ok) alert(r.error); else { MESERO=r.nombre; $("rol").textContent="Motorizado · "+MESERO; toast("✓ Nombre guardado"); } }).catch(()=>alert("Sin conexión")); };
+} else
 $("entrar").onclick=()=>{
   const p=$("pin").value.trim(); if(!p) return;
   if(CON_NOMBRE){ const n=$("mesero-nombre").value.trim(); if(!n){ $("login-msg").textContent="Escribe tu nombre"; return; } MESERO=n; localStorage.setItem(CLAVE_NOMBRE,n); }
   PIN=p; localStorage.setItem("pin_"+ROL,p); $("login").style.display="none"; sonar(); vistos=null; cargar();
 };
-$("salir").onclick=()=>{ localStorage.removeItem("pin_"+ROL); PIN=""; pedirPin(); };
+if(ROL!="repartidor") $("salir").onclick=()=>{ localStorage.removeItem("pin_"+ROL); PIN=""; pedirPin(); };
 if($("tickets")) $("tickets").onclick=()=>verTickets();
 function cerrarCaja(p){
   if(!p){ pedirPin("Escribe el PIN para cerrar la caja"); return; }
