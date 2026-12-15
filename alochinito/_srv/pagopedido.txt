@@ -1,0 +1,118 @@
+/* LoChinitoPagoPedido.gs · Datos de cobro SOLO después de registrar un pedido de delivery. */
+/* Se llama al inicio de lcdRuta_ (LoChinitoDueno.gs):  if (typeof lcpRuta_ === 'function') { var _p = lcpRuta_(d); if (_p) return _p; } */
+/* Rutas públicas (sin PIN):                                                                                   */
+/*   pagodatos  id, m      → datos del método elegido + monto, solo si el pedido existe, es delivery y está abierto.   */
+/*   pagoref    id, m, ref → guarda la referencia en la Nota del pedido (para que la caja la verifique).             */
+/* Límite: 12 consultas por pedido cada 10 min. Nunca devuelve datos si el pedido está cerrado o tiene más de 6 h.  */
+
+var LCP_ABIERTOS = ['nuevo', 'en cocina', 'listo', 'en camino'];
+var LCP_MAX_H = 6;
+
+function lcpRuta_(d) {
+  if (typeof lcmoRuta_ === 'function') { var _m = lcmoRuta_(d); if (_m) return _m; }
+  var a = String(d.accion || '');
+  if (a === 'disponibles') return lcpDisponibles_();
+  if (a === 'pagover') return lcpVer_(String(d.m || ''));
+  if (a !== 'pagodatos' && a !== 'pagoref') return null;
+  try {
+    var id = String(d.id || '').replace(/\D/g, '').slice(0, 20);
+    var m = String(d.m || '');
+    var metodo = null;
+    LCD_CAMPOS.forEach(function (c) { if (c.id === m && c.id !== 'whatsapp') metodo = c; });
+    if (!id || !metodo) return { ok: false, error: 'Datos incompletos' };
+    var C = CacheService.getScriptCache(), k = 'lcp_' + id, n = Number(C.get(k) || 0);
+    if (n >= 12) return { ok: false, error: 'Demasiados intentos. Espera unos minutos.' };
+    C.put(k, String(n + 1), 600);
+    var P = lcpPedido_(id);
+    if (!P) return { ok: false, error: 'Pedido no encontrado' };
+    if (P.error) return { ok: false, error: P.error };
+    if (a === 'pagodatos') {
+      var datos = String(lcdLeePagos_().out[metodo.id] || '').trim();
+      return { ok: true, metodo: metodo.clave, datos: datos, monto: P.total, num: P.num };
+    }
+    return lcpGuardaRef_(P, metodo, d.ref);
+  } catch (err) {
+    return { ok: false, error: String(err && err.message || err) };
+  }
+}
+
+function lcpPedido_(id) {
+  var sh = SpreadsheetApp.openById(LCD_HOJA).getSheetByName('Pedidos');
+  if (!sh) return null;
+  var v = sh.getDataRange().getDisplayValues(), h = v[0].map(function (x) { return String(x).trim().toLowerCase(); });
+  function c(n) { return h.indexOf(n); }
+  var cId = c('id'), cNum = c('num'), cF = c('fecha'), cH = c('hora'), cT = c('tipo'), cM = c('mesa'), cTot = c('total'), cN = c('nota'), cE = c('estado');
+  for (var i = v.length - 1; i >= 1; i--) {
+    if (String(v[i][cId]) !== id) continue;
+    var est = String(v[i][cE] || '').toLowerCase().trim();
+    if (String(v[i][cT]).toLowerCase() !== 'pedido' || String(v[i][cM] || '').trim()) return { error: 'Este pedido no es de delivery' };
+    if (LCP_ABIERTOS.indexOf(est) < 0) return { error: 'Este pedido ya está cerrado' };
+    var t = new Date(String(v[i][cF]) + 'T' + (String(v[i][cH]) || '00:00') + ':00-04:00').getTime();
+    if (t && Date.now() - t > LCP_MAX_H * 3600e3) return { error: 'Este pedido es muy antiguo' };
+    return { fila: i + 1, sh: sh, colNota: cN + 1, nota: String(v[i][cN] || ''), total: String(v[i][cTot] || ''), num: String(v[i][cNum] || ''), estado: est };
+  }
+  return null;
+}
+
+function lcpGuardaRef_(P, metodo, ref) {
+  ref = String(ref || '').replace(/[^0-9A-Za-z\-]/g, '').slice(0, 40);
+  if (ref.length < 4) return { ok: false, error: 'Escribe la referencia completa' };
+  if (P.estado !== 'nuevo') return { ok: false, error: 'La caja ya revisó tu pedido. Envía la referencia por WhatsApp.' };
+  var lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try {
+    var nota = String(P.sh.getRange(P.fila, P.colNota).getDisplayValue() || '');
+    var seg = 'Pago: ' + metodo.clave + ' · Ref ' + ref;
+    var nueva;
+    if (/^Pago: /.test(nota)) {
+      var partes = nota.split(' · ');
+      var resto = partes.slice(1).filter(function (p) { return !/^Ref /.test(p) && !/^paga con /.test(p); });
+      nueva = [seg].concat(resto).join(' · ');
+    } else nueva = seg + (nota ? ' · ' + nota : '');
+    P.sh.getRange(P.fila, P.colNota).setNumberFormat('@').setValue(nueva.slice(0, 480));
+  } finally { lock.releaseLock(); }
+  return { ok: true };
+}
+
+/* disponibles: cuántos platos alcanzan con lo que hay en el almacén (público, sin datos sensibles).        */
+/* Por receta: el mínimo de (cantidad en almacén / cantidad por plato) entre sus insumos.                    */
+/* Por tandas (Platos · Modo "tandas"): los platos listos. Sin receta: no se limita (no aparece).            */
+/* Cada plato se calcula por separado con todo el almacén; al vender uno, los que comparten insumos bajan.  */
+function lcpDisponibles_() {
+  try {
+    var C = CacheService.getScriptCache(), k = 'lcp_disp', c = C.get(k);
+    if (c) return JSON.parse(c);
+    var ss = SpreadsheetApp.openById(LCD_HOJA);
+    function tabla(n) { var sh = ss.getSheetByName(n); if (!sh) return []; var v = sh.getDataRange().getValues(); var h = v.shift().map(function (x) { return String(x).trim().toLowerCase(); });
+      return v.map(function (r) { var o = {}; h.forEach(function (x, i) { o[x] = r[i]; }); return o; }); }
+    function num(x) { var n = Number(String(x === null || x === undefined ? '' : x).replace(',', '.')); return isNaN(n) ? 0 : n; }
+    function kk(x) { return String(x || '').trim().toLowerCase(); }
+    var inv = {}; tabla('Inventario').forEach(function (r) { if (r['insumo']) inv[kk(r['insumo'])] = num(r['cantidad actual']); });
+    var rec = {}; tabla('Recetas').forEach(function (r) { var p = kk(r['producto']), q = num(r['cantidad']); if (p && r['insumo'] && q > 0) (rec[p] = rec[p] || []).push({ i: kk(r['insumo']), q: q }); });
+    var tand = {}; tabla('Platos').forEach(function (r) { if (r['producto'] && kk(r['modo']) === 'tandas') tand[kk(r['producto'])] = Math.max(0, Math.floor(num(r['stock']))); });
+    var out = {};
+    tabla('Productos').forEach(function (r) {
+      var n = String(r['nombre'] || '').trim(), p = kk(n); if (!n) return;
+      if (tand.hasOwnProperty(p)) { out[n] = tand[p]; return; }
+      var R = rec[p]; if (!R || !R.length) return;
+      var m = Infinity; R.forEach(function (x) { m = Math.min(m, Math.floor((inv[x.i] || 0) / x.q + 1e-9)); });
+      out[n] = Math.max(0, m === Infinity ? 0 : m);
+    });
+    var res = { ok: true, disp: out };
+    C.put(k, JSON.stringify(res), 20);
+    return res;
+  } catch (err) { return { ok: false, error: String(err && err.message || err) }; }
+}
+
+
+/* pagover m → datos del método elegido, antes de enviar el pedido (decisión de David 2026-12-15). Límite global 400 / 10 min. */
+function lcpVer_(m) {
+  try {
+    var metodo = null;
+    LCD_CAMPOS.forEach(function (c) { if (c.id === m && c.id !== 'whatsapp') metodo = c; });
+    if (!metodo) return { ok: false, error: 'Método no válido' };
+    var C = CacheService.getScriptCache(), n = Number(C.get('lcp_ver') || 0);
+    if (n >= 400) return { ok: false, error: 'Intenta en unos minutos.' };
+    C.put('lcp_ver', String(n + 1), 600);
+    return { ok: true, metodo: metodo.clave, datos: String(lcdLeePagos_().out[metodo.id] || '').trim() };
+  } catch (err) { return { ok: false, error: String(err && err.message || err) }; }
+}
