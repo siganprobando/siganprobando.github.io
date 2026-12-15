@@ -19,6 +19,7 @@ function sonar(){
   }catch(e){}
   if(navigator.vibrate) navigator.vibrate([300,150,300]);
 }
+const apiPost = d => fetch(API+"?app="+encodeURIComponent(LC.APP||"lochinito"),{method:"POST",body:JSON.stringify(Object.assign({app:LC.APP||"lochinito"},d))}).then(r=>r.json());
 const api = q => fetch(API+"?"+new URLSearchParams(Object.assign({app:LC.APP||"lochinito"},q))).then(r=>r.json());
 
 function mins(h){ if(!h) return ""; const [a,b]=h.split(":").map(Number); const d=new Date(); let m=d.getHours()*60+d.getMinutes()-(a*60+b); if(m<0)m+=1440; return m<1?"ahora":"hace "+m+" min"; }
@@ -439,15 +440,20 @@ function activarDespacho(){
 function formMoto(){
   const m=document.createElement("div"); m.className="moto-modal";
   m.innerHTML=`<div class="moto-hoja"><h3>🛵 Nuevo motorizado</h3><p>Lo aprueba Inventario. Al aprobarlo, le llega un correo para crear su clave.</p>
-    <input id="nm-n" placeholder="Nombre" autocomplete="off"><input id="nm-e" type="email" placeholder="Correo"><input id="nm-t" type="tel" inputmode="tel" placeholder="Teléfono"><input id="nm-c" inputmode="numeric" placeholder="Cédula"><input id="nm-p" placeholder="Placa de la moto" autocapitalize="characters">
+    <label class="nm-foto" id="nm-fv">📷<small>Foto del motorizado</small><input id="nm-f" type="file" accept="image/*" capture="user" hidden></label><input id="nm-n" placeholder="Nombre" autocomplete="off"><input id="nm-e" type="email" placeholder="Correo"><input id="nm-t" type="tel" inputmode="tel" placeholder="Teléfono"><input id="nm-c" inputmode="numeric" placeholder="Cédula"><input id="nm-p" placeholder="Placa de la moto" autocapitalize="characters">
     <div id="nm-err" class="moto-err"></div><button type="button" id="nm-ok" class="desp-ok">Pedir aprobación</button><button type="button" id="nm-x">Cancelar</button></div>`;
   document.body.appendChild(m); m.onclick=e=>{ if(e.target==m) m.remove(); }; m.querySelector("#nm-x").onclick=()=>m.remove();
   const v=id=>m.querySelector(id).value.trim(), err=t=>m.querySelector("#nm-err").textContent=t, ok=m.querySelector("#nm-ok");
+  let FOTO="";
+  m.querySelector("#nm-f").onchange=e=>{ const f=e.target.files&&e.target.files[0]; if(!f) return; const u=URL.createObjectURL(f), img=new Image();
+    img.onload=()=>{ const k=Math.min(1,640/Math.max(img.naturalWidth,img.naturalHeight)), c=document.createElement("canvas"); c.width=Math.round(img.naturalWidth*k); c.height=Math.round(img.naturalHeight*k);
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(u); FOTO=c.toDataURL("image/jpeg",0.8); m.querySelector("#nm-fv").innerHTML=`<img src="${FOTO}" alt=""><small>Toca para cambiarla</small>`; m.querySelector("#nm-fv").appendChild(e.target); err(""); };
+    img.onerror=()=>err("No pude abrir esa foto"); img.src=u; };
   ok.onclick=()=>{ const n=v("#nm-n"), e=v("#nm-e"), t=v("#nm-t"), c=v("#nm-c"), pl=v("#nm-p").toUpperCase();
-    if(n.length<2) return err("Escribe el nombre"); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return err("Escribe un correo válido");
+    if(!FOTO) return err("Toma la foto del motorizado"); if(n.length<2) return err("Escribe el nombre"); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return err("Escribe un correo válido");
     if(t.replace(/\D/g,"").length<7) return err("Escribe el teléfono"); if(c.replace(/\D/g,"").length<5) return err("Escribe la cédula"); if(pl.replace(/[^A-Z0-9]/g,"").length<5) return err("Escribe la placa de la moto");
     ok.disabled=true; ok.textContent="Enviando…";
-    api({accion:"motoagregar",pin:PIN,nombre:n,email:e,tel:t,cedula:c,placa:pl,mesero:MESERO||""}).then(r=>{ ok.disabled=false; ok.textContent="Pedir aprobación";
+    apiPost({accion:"motoagregar",pin:PIN,nombre:n,email:e,tel:t,cedula:c,placa:pl,foto:FOTO,mesero:MESERO||""}).then(r=>{ ok.disabled=false; ok.textContent="Pedir aprobación";
       if(!r.ok) return err(r.error); m.remove(); toast(r.pendiente?"⏳ "+n+" quedó esperando la aprobación de Inventario":"✓ "+n+" registrado. Le llegó un correo para crear su clave."); MOTOS_T=0; leerMotos(cargar); })
     .catch(()=>{ ok.disabled=false; ok.textContent="Pedir aprobación"; err("Sin conexión"); }); };
 }

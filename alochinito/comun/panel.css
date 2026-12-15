@@ -136,3 +136,4 @@ html body{background:#3a0507 radial-gradient(circle at 50% 0,#6d0a0c 0,#3a0507 6
 .moto-hoja input{font-size:1.1rem;padding:12px;border:1px solid #ccc;border-radius:10px}
 .moto-hoja button{font-size:1.1rem;padding:13px;border-radius:10px}
 .moto-err{color:#b3121a;font-weight:700;min-height:1em}
+.nm-foto{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:2.4rem;border:2px dashed #bbb;border-radius:14px;padding:12px;cursor:pointer}.nm-foto small{font-size:.9rem;color:#666}.nm-foto img{width:110px;height:110px;object-fit:cover;border-radius:50%}

@@ -44,7 +44,7 @@ function lcmoRuta_(d) {
     if (a === 'motos' || a === 'motohoy' || a === 'asignar' || a === 'motoagregar' || a === 'motoquitar' || a === 'motopend' || a === 'motoaprobar') {
       var rol = lcmoPin_(d);
       if (!rol) return { ok: false, error: 'PIN' };
-      if (a === 'motos') return { ok: true, motos: lcmoMotos_().map(function (m) { return { nombre: m.nombre, email: m.email, activo: !!m.hash }; }), pendientes: lcmoPend_().map(function (m) { return { nombre: m.nombre, email: m.email }; }) };
+      if (a === 'motos') return { ok: true, motos: lcmoMotos_().map(function (m) { return { nombre: m.nombre, email: m.email, activo: !!m.hash, placa: m.placa || '', foto: m.foto || '' }; }), pendientes: lcmoPend_().map(function (m) { return { nombre: m.nombre, email: m.email }; }) };
       if (a === 'asignar') return lcmoAsignar_(d);
       if (a === 'motohoy') return lcmoHoyCaja_();
       if (a === 'motoagregar') return lcmoAgregar_(d, rol);
@@ -187,20 +187,36 @@ function lcmoLimpia_(t, n) { return String(t || '').replace(/[<>]/g, '').trim().
 function lcmoAgregar_(d, rol) {
   var n = lcmoLimpia_(d.nombre, 30), e = lcmoMail_(d.email), tel = lcmoLimpia_(d.tel, 20), ci = lcmoLimpia_(d.cedula, 15), pl = lcmoLimpia_(d.placa, 12).toUpperCase();
   if (n.length < 2 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return { ok: false, error: 'Escribe el nombre y un correo válido' };
+  var fo = String(d.foto || '');
+  if (rol !== 'encargado' && !/^data:image\//.test(fo)) return { ok: false, error: 'Toma la foto del motorizado' };
   if (rol !== 'encargado' && (tel.replace(/\D/g, '').length < 7 || ci.replace(/\D/g, '').length < 5 || pl.replace(/[^A-Z0-9]/g, '').length < 5)) return { ok: false, error: 'Escribe el teléfono, la cédula y la placa de la moto' };
+  var ft = /^data:image\//.test(fo) ? lcmoFoto_(fo, n) : '';
   var r = lcmoLock_(function () {
     var l = lcmoMotos_(), P = lcmoPend_();
     if (lcmoBusca_(l, e) >= 0) return { ok: false, error: 'Ese correo ya está registrado' };
     for (var j = 0; j < l.length; j++) if (String(l[j].nombre).toLowerCase() === n.toLowerCase()) return { ok: false, error: 'Ya hay un motorizado con ese nombre' };
     var k = lcmoBusca_(P, e);
-    var x = { nombre: n, email: e, tel: tel, cedula: ci, placa: pl, pidio: lcmoLimpia_(d.mesero, 30) || 'Caja', fecha: lcmoHoy_() + ' ' + lcmoHora_() };
-    if (rol === 'encargado') { if (k >= 0) { P.splice(k, 1); lcmoGuardaPend_(P); } l.push({ nombre: n, email: e, tel: tel, cedula: ci, placa: pl }); lcmoGuardaMotos_(l); return { ok: true }; }
+    var x = { nombre: n, email: e, tel: tel, cedula: ci, placa: pl, foto: ft, pidio: lcmoLimpia_(d.mesero, 30) || 'Caja', fecha: lcmoHoy_() + ' ' + lcmoHora_() };
+    if (rol === 'encargado') { if (k >= 0) { P.splice(k, 1); lcmoGuardaPend_(P); } l.push({ nombre: n, email: e, tel: tel, cedula: ci, placa: pl, foto: ft }); lcmoGuardaMotos_(l); return { ok: true }; }
     if (k >= 0) P[k] = x; else P.push(x);
     lcmoGuardaPend_(P);
     return { ok: true, pendiente: true };
   });
   if (r.ok && !r.pendiente) lcmoBienvenida_(n, e);
   return r;
+}
+
+/* Foto del motorizado: carpeta de Drive "Alo Chinito · Motorizados" (visible con enlace, para verla en Inventario). */
+function lcmoFoto_(dataUrl, nombre) {
+  try {
+    var m = dataUrl.match(/^data:(image\/[a-z]+);base64,(.*)$/);
+    var blob = Utilities.newBlob(Utilities.base64Decode(m[2]), m[1], 'moto-' + nombre.replace(/[^\w\- ]+/g, '') + '.jpg');
+    var it = DriveApp.getFoldersByName('Alo Chinito · Motorizados');
+    var carpeta = it.hasNext() ? it.next() : DriveApp.createFolder('Alo Chinito · Motorizados');
+    var f = carpeta.createFile(blob);
+    f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    return 'https://lh3.googleusercontent.com/d/' + f.getId();
+  } catch (x) { return ''; }
 }
 
 /* Inventario aprueba (si=1) o rechaza (si=0). Al aprobar le llega un correo para crear su clave. */
@@ -213,7 +229,7 @@ function lcmoAprobar_(d) {
     if (!si) return { ok: true, nombre: x.nombre, aprobado: false };
     var l = lcmoMotos_();
     if (lcmoBusca_(l, e) >= 0) return { ok: false, error: 'Ese correo ya está registrado' };
-    l.push({ nombre: x.nombre, email: e, tel: x.tel, cedula: x.cedula, placa: x.placa }); lcmoGuardaMotos_(l);
+    l.push({ nombre: x.nombre, email: e, tel: x.tel, cedula: x.cedula, placa: x.placa, foto: x.foto }); lcmoGuardaMotos_(l);
     return { ok: true, nombre: x.nombre, aprobado: true };
   });
   if (r.ok && r.aprobado) lcmoBienvenida_(r.nombre, e);
