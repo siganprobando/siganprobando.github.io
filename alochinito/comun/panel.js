@@ -43,7 +43,7 @@ function linea(o){
 // El menú guarda el delivery como "Dirección: … · nota". Se separa para que la dirección solo la vean caja y repartidor.
 function partir(n){ n=String(n||""); let dir="", pago="", resto=[];
   n.split(/\s·\s/).forEach(x=>{ const t=x.trim(); let m;
-    if((m=t.match(/^Dirección:\s*([\s\S]*)$/i))) dir=m[1]; else if((m=t.match(/^Pago:\s*([\s\S]*)$/i))) pago=m[1]; else if(t) resto.push(t); });
+    if((m=t.match(/^Dirección:\s*([\s\S]*)$/i))) dir=m[1]; else if((m=t.match(/^Pago:\s*([\s\S]*)$/i))) pago=m[1]; else if(/^(Ref\b|paga con\b)/i.test(t)) pago+=(pago?" · ":"")+t; else if(t) resto.push(t); });
   // La forma y referencia de pago solo la ve caja. Cocina, motorizado y mesero no la ven.
   return {dir, nota:[ROL=="caja"&&pago?"💳 "+pago:"", resto.join(" · ")].filter(Boolean).join(" · ")}; }
 
@@ -70,7 +70,7 @@ function tarjeta(o){
   let botones="", clase="", titulo="";
   const items = esc(o.Pedido).replace(/\n/g,"<br>");
   const {dir, nota} = partir(o.Nota);
-  const lugar = o.Mesa=="Kiosco" ? "🏪 Kiosco · para retirar" : o.Mesa ? "Mesa "+esc(o.Mesa) : (ROL=="cocina" ? "🛵 Para "+(o.Cliente?esc(o.Cliente):"delivery") : "Delivery · "+esc(o.Cliente));
+  const lugar = o.Mesa=="Kiosco" ? "🏪 Kiosco · para retirar" : o.Mesa ? "Mesa "+esc(o.Mesa) : (ROL=="cocina" ? "🛵 Para delivery" : "Delivery · "+esc(o.Cliente));
   if(o.Tipo=="mesonero"){ titulo="🙋 "+lugar+" llama al mesero"; clase="alerta"; botones=`<button data-id="${o.ID}" data-n="atendido">✓ Ya voy</button>`; }
   else if(o.Tipo=="cuenta"){ titulo="🙋 "+lugar+" solicita al mesero"; clase="alerta";
     botones= ROL=="mesero" ? `<div style="width:100%"><div><b>Consumo acumulado de la mesa:</b></div>${o.Pedido?`<div class="items">${items}</div><div class="tot">Total: $${esc(o.Total)}</div>`:"<div>Sin pedidos registrados</div>"}
@@ -98,7 +98,7 @@ function tarjeta(o){
     extra += `<div class="dir">📍 ${texto}${ROL=="repartidor"?`<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destino)}">🧭 Cómo llegar</a>`:""}</div>`;
   }
   return `<div class="card ${clase}"><div class="top"><b>${titulo}${o.Num&&o.Tipo=="pedido"?` <span class="num-ped">N.º ${esc(o.Num)}</span>`:""}</b><span>${esc(o.Hora)} · ${mins(o.Hora)}</span></div>
-    ${o.Tipo=="pedido"?`<div class="items">${items}</div>`:""}${nota?`<div class="nota">📝 ${esc(nota)}</div>`:""}${extra}${precio}${linea(o)}
+    ${o.Tipo=="pedido"?`<div class="items">${items}</div>`:""}${ROL=="cocina"&&o.Cliente&&o.Tipo=="pedido"?`<div class="nota">👤 ${esc(o.Cliente)}</div>`:""}${nota?`<div class="nota">📝 ${esc(nota)}</div>`:""}${extra}${precio}${linea(o)}
     <div class="est">Estado: ${esc(o.Estado)}</div><div class="bts">${botones}</div></div>`;
 }
 
