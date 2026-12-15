@@ -74,7 +74,7 @@ const W=86,H=122;
 const G=document.createElement("div"); G.id="guia";
 G.innerHTML=`<div class="glob"></div><div class="cuerpo"><img src="chinito.png?v1" alt="Chinito guía"><div class="holo"></div><div class="piso"></div></div>`;
 const glob=G.querySelector(".glob");
-let modo="fijo", X=0, Y=0;
+let modo="fijo", X=0, Y=0, DX=0, DY=0;
 function vp(){ return {w:document.documentElement.clientWidth, h:innerHeight}; }
 function poner(x,y,abs,rapido){       // x,y en pantalla (px)
   const v=vp(); x=Math.max(4,Math.min(v.w-W-4,x)); y=Math.max(6,Math.min(v.h-H-6,y));
@@ -92,7 +92,7 @@ function poner(x,y,abs,rapido){       // x,y en pantalla (px)
     else { G.style.transitionTimingFunction="linear"; G.classList.add("camina"); clearTimeout(G._c); G._c=setTimeout(()=>G.classList.remove("camina"),dur*1000); }
   }
   G.classList.toggle("bajo",y<110);
-  G.style.left=(x+(abs?scrollX:0))+"px"; G.style.top=(y+(abs?scrollY:0))+"px"; X=x;Y=y;
+  G.style.left=(x+(abs?scrollX:0))+"px"; G.style.top=(y+(abs?scrollY:0))+"px"; X=x;Y=y;DX=x+(abs?scrollX:0);DY=y+(abs?scrollY:0);
   if(rapido||dist<3){ void G.offsetWidth; G.classList.remove("rapido"); }
 }
 function sobre(el,lado){       // posición para pararse encima de un elemento
@@ -113,7 +113,7 @@ document.addEventListener("pointerdown",e=>{ if(activo||e.target.closest("#guia"
 // ---- Qué está viendo el cliente ----
 const $=id=>document.getElementById(id);
 const vis=el=>!!(el&&el.offsetParent!==null&&getComputedStyle(el).display!="none"&&getComputedStyle(el).visibility!="hidden");
-const enPantalla=el=>{ const r=el.getBoundingClientRect(); return r.bottom>90&&r.top<innerHeight-110; };
+const enPantalla=el=>{ if(!el||!el.isConnected) return false; const r=el.getBoundingClientRect(); return r.bottom>90&&r.top<innerHeight-110; };
 let tarjeta=null;
 function tarjetaVisible(){ const cs=[...document.querySelectorAll("#grid .card")]; const ok=cs.filter(c=>!c.classList.contains("agotado"));
   return (ok.find(enPantalla)||cs.find(enPantalla)||null); }
@@ -155,7 +155,7 @@ function leer(){
 
 let estado="", parar=false, ultimoEl=null, inicio=false;
 function seguirObjetivo(s,rapido){
-  if(!s.el) return;
+  if(!s.el||!s.el.isConnected) return;
   let p=sobre(s.el,s.lado);
   if(s.k=="hola"){ p.y=s.el.getBoundingClientRect().bottom-H-2; }
   if(s.k=="platos"){ // camina encima de la tarjeta
@@ -165,7 +165,7 @@ function seguirObjetivo(s,rapido){
 }
 function paseo(c){   // al llegar a los platos: camina por encima de dos o tres tarjetas
   const cs=[...document.querySelectorAll("#grid .card")].filter(enPantalla).slice(0,3); if(cs.length<2) return;
-  let i=1; const t=setInterval(()=>{ if(estado!="platos"||parar){clearInterval(t);return;} const el=cs[i%cs.length]; tarjeta=el; seguirObjetivo({k:"platos",el,fijo:false},false); i++; if(i>cs.length){clearInterval(t); setTimeout(()=>{ if(estado=="platos"){ tarjeta=cs[0]; seguirObjetivo({k:"platos",el:cs[0],fijo:false},false);} },1300);} },1400);
+  let i=1; const t=setInterval(()=>{ if(estado!="platos"||parar||!cs.every(c=>c.isConnected)){clearInterval(t);return;} const el=cs[i%cs.length]; tarjeta=el; seguirObjetivo({k:"platos",el,fijo:false},false); i++; if(i>cs.length){clearInterval(t); setTimeout(()=>{ if(estado=="platos"&&cs[0].isConnected){ tarjeta=cs[0]; seguirObjetivo({k:"platos",el:cs[0],fijo:false},false);} },1300);} },1400);
 }
 function tick(){
   if(parar) return;
@@ -173,11 +173,14 @@ function tick(){
   if(!inicio){ inicio=true; arrancar(); return; }
   if(Date.now()-tecleo<2500) return;     // no interrumpe mientras escribe
   const s=leer();
-  if(s.k=="platos"&&tarjeta&&enPantalla(tarjeta)&&estado=="platos") s.el=tarjeta;
+  if(s.k=="platos"&&enPantalla(tarjeta)&&estado=="platos") s.el=tarjeta;
   if(s.k!=estado){ const antes=estado; estado=s.k; ultimoEl=s.el; if(s.k=="platos") tarjeta=s.el; seguirObjetivo(s,false); hablar(s.t,true);
     if(s.k=="platos"&&(antes=="hola"||antes=="")) setTimeout(()=>paseo(),1000); }
   else if(s.el!==ultimoEl){ ultimoEl=s.el; if(s.k=="platos") tarjeta=s.el; seguirObjetivo(s,false); }
-  else if(s.fijo){ const p=sobre(s.el,s.lado); if(Math.abs(p.x-X)>6||Math.abs(Math.max(6,p.y)-Y)>6) seguirObjetivo(s,false); }
+  else if(s.el){ const r=s.el.getBoundingClientRect(); let p=sobre(s.el,s.lado); if(s.k=="platos") p.y=r.top-H+14; if(s.k=="hola") p.y=r.bottom-H-2;
+    const v=vp(); const px=Math.max(4,Math.min(v.w-W-4,p.x)), py=Math.max(6,Math.min(v.h-H-6,p.y));
+    const ox=s.fijo?X:DX-scrollX, oy=s.fijo?Y:DY-scrollY;
+    if(Math.abs(px-ox)>6||Math.abs(py-oy)>6) seguirObjetivo(s,false); }
 }
 function arrancar(){   // sale del logo
   document.body.appendChild(G);
