@@ -9,7 +9,7 @@ if(Q.get("guia")=="1"){ try{localStorage.removeItem("guia_off");localStorage.rem
 let OFF=false; try{OFF=localStorage.getItem("guia_off")=="1"}catch(e){}
 if(OFF) return;
 const CARRO=()=>{ try{ return (typeof carro!="undefined"&&carro)||{}; }catch(e){ return {}; } };
-const V="?v10";
+const V="?v11";
 const st=document.createElement("style");
 st.textContent=`
 .sin-letra #pasos,.sin-letra .h-pasos{display:none!important}
@@ -18,6 +18,8 @@ st.textContent=`
 #chin img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6));animation:chFlota 2.4s ease-in-out infinite;transform-origin:50% 100%}
 #chin:before{content:"";position:absolute;left:50%;bottom:-6px;width:64px;height:16px;margin-left:-32px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.45),transparent);animation:chBase 1.6s ease-in-out infinite}
 #chin.llama:after{content:"";position:absolute;inset:-10px -8px -4px;border-radius:50%;border:3px solid rgba(255,214,90,.9);animation:chOnda 1.3s ease-out infinite}
+#chin{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#chin.arrastra img{animation:none;transform:scale(1.25);filter:drop-shadow(0 10px 16px rgba(0,0,0,.7))}
+#holo3.der .fig img{transform:scaleX(-1)}
 #chin.oculto{opacity:0;pointer-events:none}
 #chin.sale img{animation:none}
 #holo3{position:fixed;left:0;bottom:92px;width:min(52vw,210px);height:min(50vh,400px);z-index:10001;pointer-events:none;display:none}
@@ -65,6 +67,8 @@ function holograma(clip){
     if(ho){ const top=ho.getBoundingClientRect().top;
       if(top>200){ H.style.bottom=(innerHeight-top-6)+"px"; H.style.height=Math.min(top-60,innerHeight*.42)+"px"; }
       else H.style.height=Math.round(innerHeight*.24)+"px"; } }
+  { const r=C.getBoundingClientRect(), der=r.left+r.width/2>innerWidth/2; H.style.left=der?"auto":""; H.style.right=der?"0":""; H.classList.toggle("der",der);
+    if(C.style.top&&!H.style.height){ H.style.bottom=Math.max(10,innerHeight-r.bottom)+"px"; } }
   H.classList.remove("cierra","habla"); H.classList.add("on"); setTimeout(()=>H.classList.add("habla"),450); C.classList.remove("llama");
   const f=H.querySelector(".fig"); f.style.animation="none"; void f.offsetWidth; f.style.animation="";
   conectar(); try{ AC&&AC.resume&&AC.resume(); }catch(e){}
@@ -102,7 +106,20 @@ function leer(){
 }
 let paso="", inicio=false, tecleo=0, tocado=false;
 document.addEventListener("input",()=>tecleo=Date.now(),true);
-C.addEventListener("click",e=>{ e.stopPropagation(); tocado=true; holograma(leer()); });
+C.addEventListener("click",e=>{ e.stopPropagation(); if(C._movido){ C._movido=false; return; } tocado=true; holograma(leer()); });
+// Mantener presionado al chinito y arrastrarlo a cualquier parte; se recuerda dónde quedó
+(function(){ let t=null, on=false, ox=0, oy=0;
+  function pon(x,y){ const w=C.offsetWidth||42, h=C.offsetHeight||85; x=Math.max(0,Math.min(innerWidth-w,x)); y=Math.max(0,Math.min(innerHeight-h,y));
+    C.style.left=x+"px"; C.style.top=y+"px"; C.style.bottom="auto"; }
+  try{ const p=JSON.parse(localStorage.getItem("chin_pos")||"null"); if(p) setTimeout(()=>pon(p.x*innerWidth,p.y*innerHeight),0); }catch(e){}
+  C.addEventListener("pointerdown",e=>{ const r=C.getBoundingClientRect(); ox=e.clientX-r.left; oy=e.clientY-r.top;
+    t=setTimeout(()=>{ on=true; C.classList.add("arrastra"); try{navigator.vibrate&&navigator.vibrate(30)}catch(_){}; try{C.setPointerCapture(e.pointerId)}catch(_){}; },380); });
+  C.addEventListener("pointermove",e=>{ if(!on) return; e.preventDefault(); pon(e.clientX-ox,e.clientY-oy); });
+  const fin=()=>{ clearTimeout(t); if(on){ on=false; C._movido=true; C.classList.remove("arrastra"); const r=C.getBoundingClientRect();
+    try{localStorage.setItem("chin_pos",JSON.stringify({x:r.left/innerWidth,y:r.top/innerHeight}))}catch(_){}; setTimeout(()=>C._movido=false,400); } };
+  C.addEventListener("pointerup",fin); C.addEventListener("pointercancel",fin);
+  C.addEventListener("contextmenu",e=>e.preventDefault());
+})();
 // Los teléfonos solo dejan sonar la voz después del primer toque: ahí sale el holograma del paso actual
 document.addEventListener("pointerdown",e=>{ if(tocado||e.target.closest("#chin,#holo3")) return; tocado=true; conectar(); try{AC&&AC.resume()}catch(_){}
   setTimeout(()=>{ const k=leer(); if(!OIDOS[k]&&!H.classList.contains("on")){ paso=k; holograma(k); } },700); },true);

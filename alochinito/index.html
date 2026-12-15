@@ -287,6 +287,7 @@ body.menu{padding-bottom:92px}
 #carro h3{align-items:center;gap:8px}#carro h3 #carro-tit{flex:1}
 #carro .it-del{background:rgba(255,60,60,.18)!important;border:1px solid rgba(255,100,100,.5)!important;margin-left:6px}
 #carro .vaciar{margin:6px 0 10px;background:rgba(255,60,60,.15)!important;color:#ffb3a8!important;border:1px solid rgba(255,100,100,.45)!important}
+.desg{font-size:1rem;margin:4px 0}.desg>div{display:flex;justify-content:space-between;padding:3px 0}.desg .dt{border-top:1px solid #ffffff33;margin-top:4px;padding-top:6px;font-size:1.3rem;font-weight:800;color:#ffd23f}
 #ficha .fi-x{position:absolute;top:10px;right:12px;z-index:2;width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:1.5rem;cursor:pointer}
 #ficha .fi-foto img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
 #ficha .fi-emo{font-size:5rem;text-align:center;padding:30px 0}
@@ -513,6 +514,8 @@ topLinks();
 // ===== CARRITO =====
 let carro={};
 const n = v => parseFloat(String(v).replace(",","."))||0;
+const m$=x=>"$"+Number(x||0).toFixed(2).replace(/\.00$/,"");
+function desglose(sub,env,tot,km){ return env?`<div class="desg"><div><span>🍽️ Productos</span><b>${m$(sub)}</b></div><div><span>🛵 Delivery${km?" ("+Number(km).toFixed(1)+" km)":""}</span><b>${m$(env)}</b></div><div class="dt"><span>Total</span><b>${m$(tot)}</b></div></div>`:"Total: "+m$(tot); }
 function pintarCarro(){
   const ks=Object.keys(carro).filter(k=>carro[k]>0);
   const cant=ks.reduce((a,k)=>a+carro[k],0);
@@ -525,7 +528,7 @@ function pintarCarro(){
   $("carro-items").innerHTML=ks.length?ks.map(k=>`<div class="it"><span>${esc(k)}</span><button data-k="${esc(k)}" data-d="-1">−</button><b>${carro[k]}</b><button data-k="${esc(k)}" data-d="1">+</button><button class="it-del" data-k="${esc(k)}" data-del="1" aria-label="Eliminar">🗑️</button></div>`).join("")+`<button type="button" class="btn sec vaciar" id="vaciar">🗑️ Eliminar todo el pedido</button>`:"<p>Tu pedido está vacío.</p>";
   $("carro-items").querySelectorAll("button[data-k]").forEach(b=>b.onclick=()=>{ if(b.dataset.del){ delete carro[b.dataset.k]; aviso("🗑️ "+b.dataset.k+" eliminado"); } else carro[b.dataset.k]=Math.max(0,(carro[b.dataset.k]||0)+ +b.dataset.d); pintarCarro()});
   { const v=$("vaciar"); if(v) v.onclick=()=>{ if(!confirm("¿Eliminar todo tu pedido?")) return; carro={}; $("nota").value=""; pintarCarro(); aviso("🗑️ Pedido eliminado"); capaCierra(()=>$("carro").classList.remove("open")); }; }
-  $("carro-tot").innerHTML=(ENV?`<small style="display:block;opacity:.9">🛵 Delivery ${ENV.km.toFixed(1)} km: $${ENV.monto.toFixed(2)} (ya incluido)</small>`:"")+"Total: $"+tot.toFixed(2).replace(/\.00$/,"")+(bsDe(tot)?`<small class="bs-tot">≈ ${bsDe(tot)}<br>${tasaTxt()}</small>`:"");
+  $("carro-tot").innerHTML=desglose(tot0,ENV?ENV.monto:0,tot,ENV?ENV.km:0)+(bsDe(tot)?`<small class="bs-tot">≈ ${bsDe(tot)}<br>${tasaTxt()}</small>`:"");
   ultimo={ks,tot}; if(typeof pintarPagos=="function") pintarPagos();
   $("enviar").disabled=!ks.length;
   const vacio=!ks.length;
@@ -606,7 +609,7 @@ function pintarSeguimiento(estado){
   const i=Math.max(0,PS.findIndex(p=>p[0]==estado)), fin=estado=="entregado";
   box.innerHTML=`<div class="sg-top"><b>🥡</b><span class="sg-num">N.º ${esc(String(SG.num||"…"))}</span></div>
    <div class="sg-mapa">`+PS.map((p,j)=>`<div class="sg-n ${j<i||fin?"hecho":j==i?"ahora":""}"><span>${j<i||fin?"✓":p[1]}</span><small>${p[2]}</small></div>`).join('<i class="sg-l"></i>')+`</div>`+
-   `<div class="sg-info">${SG.items.map(esc).join("<br>")}<br><b>$${SG.total}</b>${bsDe(SG.total)?` <small>≈ ${bsDe(SG.total)}</small>`:""}</div>`;
+   `<div class="sg-info">${SG.items.map(esc).join("<br>")}${SG.env?desglose(Number(SG.total)-Number(SG.env),SG.env,SG.total,SG.km):`<br><b>$${SG.total}</b>`}${bsDe(SG.total)?` <small>≈ ${bsDe(SG.total)}</small>`:""}</div>`;
 }
 function verEstado(id){
   fetch(API+"?app=lochinito&accion=ver&id="+id).then(r=>r.json()).then(r=>{
@@ -630,13 +633,13 @@ $("enviar").onclick=()=>{
     const pref=$("pago-ref").value.trim(), vu=$("pago-vuelto").value.trim();
     if(DPAGO[PAGO.id]&&pref.replace(/\D/g,"").length<4){ aviso("Escribe la referencia de tu pago"); $("pago-ref").focus(); return; }
     q._pago=PAGO.nombre+(pref?" · Ref "+pref:"")+(vu?" · paga con "+vu:""); q._dir=GPS+(ref?" ("+ref+")":""); q._ref=ref; q._nota=nota;
-    q._env=ENV?ENV.monto.toFixed(2):""; q.nota=((ENV?"Delivery: $"+ENV.monto.toFixed(2)+" ("+ENV.km.toFixed(1)+" km) · ":"")+"Pago: "+q._pago+" · Dirección: "+q._dir+(nota?" · "+nota:"")).slice(0,290);
+    q._env=ENV?ENV.monto.toFixed(2):""; q._km=ENV?ENV.km:0; q.nota=((ENV?"Delivery: $"+ENV.monto.toFixed(2)+" ("+ENV.km.toFixed(1)+" km) · ":"")+"Pago: "+q._pago+" · Dirección: "+q._dir+(nota?" · "+nota:"")).slice(0,290);
   }
   $("enviar").disabled=true; $("enviar").textContent="Enviando…";
   enviarSistema(q).then(r=>{
     carro={}; $("nota").value=""; $("seguimiento").style.display="block"; pintarCarro(); $("enviar").textContent="✅ Enviar pedido"; aviso("✅ Pedido enviado");
     const _pref=(!MESA&&PAGO&&DPAGO[PAGO.id])?$("pago-ref").value.trim():"";
-    SG={pago:(!MESA&&PAGO)?{id:PAGO.id,nombre:PAGO.nombre,bs:!!PAGO.bs}:null,id:r.id,items:ks.map(k=>q.pedido.split("\n")[ks.indexOf(k)]),total:q.total.replace(/\.00$/,""),t:Date.now(),estado:"nuevo",mesa:MESA};
+    SG={pago:(!MESA&&PAGO)?{id:PAGO.id,nombre:PAGO.nombre,bs:!!PAGO.bs}:null,env:q._env?Number(q._env):0,km:q._km||0,id:r.id,items:ks.map(k=>q.pedido.split("\n")[ks.indexOf(k)]),total:q.total.replace(/\.00$/,""),t:Date.now(),estado:"nuevo",mesa:MESA};
     if(_pref) SG.refOk="Ref "+_pref;
     try{localStorage.setItem("sg_pedido",JSON.stringify(SG))}catch(e){}
     if(MESA){const a=leerAcum();a.pedidos.push({id:String(r.id),items:SG.items,total:Number(q.total),hora:new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})});guardarAcum(a);}
@@ -828,6 +831,6 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(
  const r=im.getBoundingClientRect(),v=document.createElement("img");v.src=im.src;v.className="vuela";v.style.left=(r.left+r.width/2-23)+"px";v.style.top=(r.top+r.height/2-23)+"px";document.body.appendChild(v);
  requestAnimationFrame(()=>{const t=bar.getBoundingClientRect();v.style.left=(t.left+t.width/2-23)+"px";v.style.top=(t.top||innerHeight-40)+"px";v.style.transform="scale(.3)";v.style.opacity=".2"});setTimeout(()=>v.remove(),760)},true);
 </script>
-<script src="guia.js?v13"></script>
+<script src="guia.js?v14"></script>
 </body>
 </html>
