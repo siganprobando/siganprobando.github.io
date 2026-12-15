@@ -374,7 +374,7 @@ footer{font-size:.72rem;padding:14px 10px 110px;opacity:.75}
   <div id="carro-items"></div>
   <textarea id="nota" style="display:none"></textarea>
   <div class="tot" id="carro-tot"></div>
-  <div id="datos" style="display:none"><input id="cli-nombre" placeholder="Tu nombre" class="campo"><input id="cli-tel" placeholder="Tu teléfono" inputmode="tel" class="campo"><button type="button" class="btn sec" id="gps-btn">📍 Marcar mi ubicación (GPS)</button><div id="gps-ok" style="margin:6px 0 8px;font-size:.9rem"></div><input id="cli-ref" placeholder="Referencia opcional (ej: casa azul, piso 2)" class="campo"><div id="pago-box"><b class="pago-t">💳</b><div id="pago-oficial" style="margin:0 0 8px;padding:8px 10px;border-radius:10px;background:rgba(255,80,60,.18);border:1px solid rgba(255,120,100,.5);font-size:.88rem;line-height:1.35"></div><div id="pago-ops"></div><div id="pago-datos"></div><a id="pago-wa" class="btn wa-btn" target="_blank" rel="noopener" style="display:none">📲 Pedir datos de pago por WhatsApp</a><input id="pago-ref" class="campo" placeholder="N.º de referencia o ID de la transacción" inputmode="numeric" style="display:none"><input id="pago-vuelto" class="campo" placeholder="¿Con cuánto pagas? (ej: $20)" style="display:none"></div></div>
+  <div id="datos" style="display:none"><input id="cli-nombre" placeholder="Tu nombre" class="campo"><input id="cli-tel" placeholder="Tu teléfono" inputmode="tel" class="campo"><button type="button" class="btn sec" id="gps-btn">📍 Marcar mi ubicación (GPS)</button><div id="gps-ok" style="margin:6px 0 8px;font-size:.9rem"></div><input id="cli-ref" type="hidden"><div id="pago-box"><b class="pago-t">💳</b><div id="pago-oficial" style="margin:0 0 8px;padding:8px 10px;border-radius:10px;background:rgba(255,80,60,.18);border:1px solid rgba(255,120,100,.5);font-size:.88rem;line-height:1.35"></div><div id="pago-ops"></div><div id="pago-datos"></div><a id="pago-wa" class="btn wa-btn" target="_blank" rel="noopener" style="display:none">📲 Pedir datos de pago por WhatsApp</a><input id="pago-ref" class="campo" placeholder="N.º de referencia o ID de la transacción" inputmode="numeric" style="display:none"><input id="pago-vuelto" class="campo" placeholder="¿Con cuánto pagas? (ej: $20)" style="display:none"></div></div>
   <button class="btn" id="enviar">✅ Enviar pedido</button>
   <div id="seguimiento" style="display:none"></div><div id="pago-pedido" style="display:none"></div>
   <div id="acum" style="display:none"></div>
@@ -826,6 +826,6 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(
  const r=im.getBoundingClientRect(),v=document.createElement("img");v.src=im.src;v.className="vuela";v.style.left=(r.left+r.width/2-23)+"px";v.style.top=(r.top+r.height/2-23)+"px";document.body.appendChild(v);
  requestAnimationFrame(()=>{const t=bar.getBoundingClientRect();v.style.left=(t.left+t.width/2-23)+"px";v.style.top=(t.top||innerHeight-40)+"px";v.style.transform="scale(.3)";v.style.opacity=".2"});setTimeout(()=>v.remove(),760)},true);
 </script>
-<script src="guia.js?v12"></script>
+<script src="guia.js?v13"></script>
 </body>
 </html>
