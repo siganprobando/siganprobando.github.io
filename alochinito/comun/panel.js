@@ -66,8 +66,8 @@ function distancia(dir,id){
   const L=S||coords(window.LC&&LC.LOCAL), ORI=L||YO;
   if(!ORI) return `<div class="dist">📏 ${gpsMsg||"Buscando tu GPS…"}</div>`;
   const d=km(ORI,c), calle=d*1.3, min=Math.max(3,Math.round(calle/25*60));
-  const tarifa=(window.LC&&LC.KM_MOTO)||0.25, pago=Math.max(tarifa,Math.round(calle*tarifa*100)/100);
-  return `<div class="dist">📏 <b>${calle.toFixed(1)} km</b> ${S?"desde donde saliste":L?"del local al cliente":"de ti al cliente"} por calle (aprox.) · ~${min} min en moto</div><div class="nota" style="font-size:1.15rem">💵 Tu servicio: <b>$${pago.toFixed(2)}</b> <small>(${calle.toFixed(1)} km × $${tarifa.toFixed(2)})</small></div>`;
+  const tarifa=(window.LC&&LC.KM_MOTO)||0.25, tope=(window.LC&&LC.TOPE_MOTO)||3, pago=Math.min(tope,Math.max(tarifa,Math.round(calle*tarifa*100)/100));
+  return `<div class="dist">📏 <b>${calle.toFixed(1)} km</b> ${S?"desde donde saliste":L?"del local al cliente":"de ti al cliente"} por calle (aprox.) · ~${min} min en moto</div><div class="nota" style="font-size:1.15rem">💵 Tu servicio: <b>$${pago.toFixed(2)}</b> <small>(${calle.toFixed(1)} km × $${tarifa.toFixed(2)}${pago>=tope?" · tope $"+tope.toFixed(2):""})</small></div>`;
 }
 
 function tarjeta(o){
