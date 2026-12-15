@@ -360,11 +360,18 @@ document.addEventListener("toggle",e=>{ const d=e.target; if(d.dataset&&d.datase
 // ===== Alo Chinito: resumen de motorizados del día (quién tomó cada pedido) =====
 function esEfectivo(o){ return /(^|·\s*)Pago:\s*Efectivo/i.test(String(o.Nota||"")); }
 // Efectivo cobrado hoy por cada motorizado (lo debe entregar en caja)
+// Ganancia del motorizado por pedido: el delivery guardado en la nota ("Delivery: $X"); si no está, km × tarifa desde el local.
+function gananciaMoto(o){ const {dir,env}=partir(o.Nota); const ev=String(env||"").match(/\$\s*([\d.]+)/); if(ev) return +ev[1];
+  const c=coords(dir), L=coords(window.LC&&LC.LOCAL); if(!c||!L) return 0;
+  const calle=km(L,c)*1.3, tarifa=(window.LC&&LC.KM_MOTO)||0.25, tope=(window.LC&&LC.TOPE_MOTO)||3; return Math.min(tope,Math.max(tarifa,Math.round(calle*tarifa*100)/100)); }
+function gananciasMotos(ps){ const m={}; (ps||[]).forEach(o=>{ if(o.Tipo=="pedido"&&!o.Mesa&&String(o.Estado).toLowerCase()=="entregado"&&o.Mesero) m[o.Mesero]=(m[o.Mesero]||0)+gananciaMoto(o); }); return m; }
+let HOY_MOTOS=[], HOY_T=0, GAN={};
+function leerHoyMotos(){ if(!PIN||Date.now()-HOY_T<20000) return; HOY_T=Date.now(); api({accion:"motohoy",pin:PIN}).then(r=>{ if(r.ok){ HOY_MOTOS=r.pedidos||[]; } }).catch(()=>{}); }
 function efectivoMotos(ps){ const m={}; (ps||[]).forEach(o=>{ if(o.Tipo=="pedido"&&!o.Mesa&&String(o.Estado).toLowerCase()=="entregado"&&o.Mesero&&esEfectivo(o)) m[o.Mesero]=(m[o.Mesero]||0)+Number(o.Total||0); }); return m; }
 function resumenMotos(ms){
   const tot=ms.reduce((s,m)=>s+m.pedidos,0), cam=ms.reduce((s,m)=>s+m.enCamino,0);
   const filas=ms.map(m=>`<details class="moto-fila" data-moto="${esc(m.nombre)}" ${MOTO_ABIERTOS.has(m.nombre)?"":"open"}><summary><span>🛵 ${esc(m.nombre)}</span><span class="moto-n">${m.pedidos} ${m.pedidos==1?"pedido":"pedidos"}</span></summary>
-    <div class="moto-sub">${m.entregados} entregado${m.entregados==1?"":"s"}${m.enCamino?` · <span class="moto-cam">${m.enCamino} en camino</span>`:""} · $${Number(m.total).toFixed(2)}</div>
+    <div class="moto-sub">${m.entregados} entregado${m.entregados==1?"":"s"}${m.enCamino?` · <span class="moto-cam">${m.enCamino} en camino</span>`:""} · 💵 Ganancia <b>$${(GAN[m.nombre]||0).toFixed(2)}</b></div>
     <div class="moto-l">${m.lista.map(x=>`<b>N.º ${esc(x.num)}</b> · ${esc(x.pedido||"")}<br><small>tomó ${esc(x.tomado)}${x.entregado?" → entregó "+esc(x.entregado)+(x.cliente?" a "+esc(x.cliente):""):" · <span class='moto-cam'>en camino</span>"+(x.cliente?" · para "+esc(x.cliente):"")}</small>`).join("<br>")}</div></details>`).join("");
   return `<section class="moto"><div class="moto-top"><b>🛵 Motorizados hoy · ${tot} ${tot==1?"pedido":"pedidos"}${cam?` · <span class="moto-cam">${cam} en camino</span>`:""}</b><button data-reporte>📊 Reporte del día</button></div>
     ${filas||`<div class="moto-vacio">Todavía ningún motorizado ha tomado pedidos hoy. Cuando despaches pedidos a un motorizado, aparece aquí con su nombre.</div>`}</section>`;
@@ -438,9 +445,11 @@ function cargar(){
     $("estado").textContent="🟢 Conectado · "+new Date().toLocaleTimeString("es-VE",{hour:"2-digit",minute:"2-digit"});
     MESAS = (r.mesas || []).filter(m=>esMia(m.mesa));
     if(ROL=="mesero") pintarMisMesas();
-    const EFE = efectivoMotos(r.pedidos);
+    if(ROL=="caja") leerHoyMotos();
+    const BASE = ROL=="caja" ? HOY_MOTOS : r.pedidos;
+    const EFE = efectivoMotos(BASE); GAN = gananciasMotos(BASE);
     const ps = filtrar(r.pedidos.map(o=>Object.assign(o,{Telefono:o["Teléfono"]})));
-    const efeHTML = ROL=="caja" ? Object.keys(EFE).map(k=>`<div class="efe">💵 ${esc(k)} debe entregar en caja: <b>$${EFE[k].toFixed(2)}</b> en efectivo</div>`).join("") : (ROL=="repartidor"&&EFE[MESERO] ? `<div class="efe">💵 Efectivo cobrado hoy: <b>$${EFE[MESERO].toFixed(2)}</b> · entrégalo en caja</div>` : "");
+    const efeHTML = ROL=="caja" ? Object.keys(EFE).map(k=>`<div class="efe">💵 ${esc(k)} debe entregar en caja: <b>$${EFE[k].toFixed(2)}</b> en efectivo</div>`).join("") : (ROL=="repartidor" ? `<div class="efe">🛵 Tu ganancia hoy: <b>$${(GAN[MESERO]||0).toFixed(2)}</b>${EFE[MESERO]?`<br>💵 Efectivo cobrado: <b>$${EFE[MESERO].toFixed(2)}</b> · entrégalo en caja`:""}</div>` : "");
     const claves = ps.filter(importante).map(o=>o.ID+o.Estado);
     if(vistos && claves.some(k=>!vistos.has(k))) sonar();
     vistos = new Set(claves);
