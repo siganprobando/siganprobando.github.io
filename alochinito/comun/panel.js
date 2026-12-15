@@ -439,15 +439,15 @@ function activarDespacho(){
 function formMoto(){
   const m=document.createElement("div"); m.className="moto-modal";
   m.innerHTML=`<div class="moto-hoja"><h3>🛵 Nuevo motorizado</h3><p>Lo aprueba Inventario. Al aprobarlo, le llega un correo para crear su clave.</p>
-    <input id="nm-n" placeholder="Nombre" autocomplete="off"><input id="nm-e" type="email" placeholder="Correo"><input id="nm-t" type="tel" inputmode="tel" placeholder="Teléfono"><input id="nm-c" inputmode="numeric" placeholder="Cédula">
+    <input id="nm-n" placeholder="Nombre" autocomplete="off"><input id="nm-e" type="email" placeholder="Correo"><input id="nm-t" type="tel" inputmode="tel" placeholder="Teléfono"><input id="nm-c" inputmode="numeric" placeholder="Cédula"><input id="nm-p" placeholder="Placa de la moto" autocapitalize="characters">
     <div id="nm-err" class="moto-err"></div><button type="button" id="nm-ok" class="desp-ok">Pedir aprobación</button><button type="button" id="nm-x">Cancelar</button></div>`;
   document.body.appendChild(m); m.onclick=e=>{ if(e.target==m) m.remove(); }; m.querySelector("#nm-x").onclick=()=>m.remove();
   const v=id=>m.querySelector(id).value.trim(), err=t=>m.querySelector("#nm-err").textContent=t, ok=m.querySelector("#nm-ok");
-  ok.onclick=()=>{ const n=v("#nm-n"), e=v("#nm-e"), t=v("#nm-t"), c=v("#nm-c");
+  ok.onclick=()=>{ const n=v("#nm-n"), e=v("#nm-e"), t=v("#nm-t"), c=v("#nm-c"), pl=v("#nm-p").toUpperCase();
     if(n.length<2) return err("Escribe el nombre"); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return err("Escribe un correo válido");
-    if(t.replace(/\D/g,"").length<7) return err("Escribe el teléfono"); if(c.replace(/\D/g,"").length<5) return err("Escribe la cédula");
+    if(t.replace(/\D/g,"").length<7) return err("Escribe el teléfono"); if(c.replace(/\D/g,"").length<5) return err("Escribe la cédula"); if(pl.replace(/[^A-Z0-9]/g,"").length<5) return err("Escribe la placa de la moto");
     ok.disabled=true; ok.textContent="Enviando…";
-    api({accion:"motoagregar",pin:PIN,nombre:n,email:e,tel:t,cedula:c,mesero:MESERO||""}).then(r=>{ ok.disabled=false; ok.textContent="Pedir aprobación";
+    api({accion:"motoagregar",pin:PIN,nombre:n,email:e,tel:t,cedula:c,placa:pl,mesero:MESERO||""}).then(r=>{ ok.disabled=false; ok.textContent="Pedir aprobación";
       if(!r.ok) return err(r.error); m.remove(); toast(r.pendiente?"⏳ "+n+" quedó esperando la aprobación de Inventario":"✓ "+n+" registrado. Le llegó un correo para crear su clave."); MOTOS_T=0; leerMotos(cargar); })
     .catch(()=>{ ok.disabled=false; ok.textContent="Pedir aprobación"; err("Sin conexión"); }); };
 }

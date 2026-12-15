@@ -397,7 +397,7 @@ function cargarMotosPend(){ return api({accion:"motopend"}).then(r=>{ if(!r.ok) 
   const b=$("mp-abrir"); if(b) b.onclick=verMotosPend; }).catch(()=>{}); }
 function verMotosPend(){
   const m=modal(`<h3>🛵 Aprobar motorizados</h3><p>Caja pidió registrar a estas personas. Al aprobar, le llega un correo para crear su clave y ya puede entrar a su pantalla de despacho.</p>
-    ${MPEND.map(x=>`<div class="mp-c"><b>${esc(x.nombre)}</b><br>✉️ ${esc(x.email)}<br>📞 ${esc(x.tel||"—")} · 🪪 C.I. ${esc(x.cedula||"—")}<br><small class="gris">Lo pidió ${esc(x.pidio||"Caja")} · ${esc(x.fecha||"")}</small>
+    ${MPEND.map(x=>`<div class="mp-c"><b>${esc(x.nombre)}</b><br>✉️ ${esc(x.email)}<br>📞 ${esc(x.tel||"—")} · 🪪 C.I. ${esc(x.cedula||"—")}<br>🏍️ Placa ${esc(x.placa||"—")}<br><small class="gris">Lo pidió ${esc(x.pidio||"Caja")} · ${esc(x.fecha||"")}</small>
     <div class="mp-b"><button class="mp-si" data-ap="${esc(x.email)}" data-si="1">✓ Aprobar</button><button class="mp-no" data-ap="${esc(x.email)}" data-si="0">✕ Rechazar</button></div></div>`).join("")}
     <button data-x style="width:100%;margin-top:8px">Cerrar</button>`);
   m.querySelectorAll("[data-ap]").forEach(b=>b.onclick=()=>{ const si=b.dataset.si=="1";
