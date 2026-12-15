@@ -282,6 +282,9 @@ body.menu{padding-bottom:92px}
 #extra .ex-ops button.ok{background:#ffd23f;color:#1a1200;font-weight:700}#extra .ex-x{position:absolute;top:6px;right:10px;background:none;border:0;color:#fff;font-size:1.4rem;cursor:pointer}
 #ficha{position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.7);display:flex;align-items:flex-end;justify-content:center;animation:fiF .25s ease}
 #ficha .fi-hoja{position:relative;width:100%;max-width:520px;max-height:92vh;overflow:auto;background:linear-gradient(180deg,#7d0e12,#3a0507);border:1.5px solid rgba(233,185,73,.6);border-bottom:0;border-radius:24px 24px 0 0;color:#fff;animation:fiS .3s cubic-bezier(.2,.8,.2,1)}
+.atras{background:rgba(0,0,0,.45)!important;color:#fff!important;border:1px solid #ffffff33!important;border-radius:999px!important;font:700 .95rem Poppins,system-ui,sans-serif!important;padding:6px 14px!important;cursor:pointer;height:auto!important;width:auto!important}
+#ficha .fi-at{position:absolute;top:12px;left:12px;z-index:2}
+#carro h3{align-items:center;gap:8px}#carro h3 #carro-tit{flex:1}
 #ficha .fi-x{position:absolute;top:10px;right:12px;z-index:2;width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:1.5rem;cursor:pointer}
 #ficha .fi-foto img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
 #ficha .fi-emo{font-size:5rem;text-align:center;padding:30px 0}
@@ -367,7 +370,7 @@ footer{font-size:.72rem;padding:14px 10px 110px;opacity:.75}
 <div id="extra"><button class="ex-x" aria-label="Cerrar">×</button><b>➕ ¿Le agregas algo a tu combo?</b><div class="ex-ops"></div></div>
 <button id="carro-bar"></button>
 <div id="carro"><div class="hoja">
-  <h3><span id="carro-tit">Tu pedido</span><button id="carro-x" aria-label="Cerrar">×</button></h3>
+  <h3><button class="atras" id="carro-at" aria-label="Atrás">‹ Atrás</button><span id="carro-tit">Tu pedido</span><button id="carro-x" aria-label="Cerrar">×</button></h3>
   <div id="carro-items"></div>
   <textarea id="nota" style="display:none"></textarea>
   <div class="tot" id="carro-tot"></div>
@@ -702,9 +705,15 @@ $("gps-btn").onclick=()=>{
   },e=>{ GPS=""; $("gps-ok").textContent= e.code==1 ? "⚠️ Permite la ubicación en tu navegador y toca de nuevo" : "⚠️ No se pudo leer el GPS. Activa la ubicación y toca de nuevo"; },
   {enableHighAccuracy:true,timeout:20000,maximumAge:0});
 };
-$("carro-bar").onclick=()=>{pintarCarro();$("carro").classList.add("open")};
-$("carro-x").onclick=()=>$("carro").classList.remove("open");
-$("carro").onclick=e=>{if(e.target.id=="carro")$("carro").classList.remove("open")};
+// ===== Botón Atrás (en pantalla y el del teléfono) =====
+let CAPAS=0;
+function capaAbre(){ CAPAS++; try{history.pushState({capa:CAPAS},"")}catch(e){} }
+function capaCierra(fn){ if(CAPAS>0&&history.state&&history.state.capa){ history.back(); } else fn(); }
+window.addEventListener("popstate",()=>{ if(CAPAS>0) CAPAS--; const f=document.getElementById("ficha"); if(f&&f._cierra){ f._cierra(); return; } if($("carro").classList.contains("open")) $("carro").classList.remove("open"); });
+const cierraCarro=()=>capaCierra(()=>$("carro").classList.remove("open"));
+$("carro-bar").onclick=()=>{pintarCarro();$("carro").classList.add("open");capaAbre();};
+$("carro-x").onclick=cierraCarro; $("carro-at").onclick=cierraCarro;
+$("carro").onclick=e=>{if(e.target.id=="carro")cierraCarro()};
 $("nota").oninput=pintarCarro;
 
 function parseCSV(txt){
@@ -747,18 +756,19 @@ function abrirFicha(k){
   const EX=productos.filter(x=>x.ok&&esExtra(x)); let cant=1; const sel={};
   const foto=/^https?:|^data:image|\.(jpe?g|png|webp)(\?|$)/i.test(p.foto)?`<img src="${esc(p.foto)}" alt="${esc(p.nombre)}">`:`<div class="fi-emo">${esc(p.foto||"🍚")}</div>`;
   const f=document.createElement("div"); f.id="ficha";
-  f.innerHTML=`<div class="fi-hoja"><button class="fi-x" aria-label="Cerrar">×</button><div class="fi-foto">${foto}</div>
+  f.innerHTML=`<div class="fi-hoja"><button class="atras fi-at" aria-label="Atrás">‹ Atrás</button><button class="fi-x" aria-label="Cerrar">×</button><div class="fi-foto">${foto}</div>
    <div class="fi-b"><h3>${esc(p.nombre)}</h3><p>${esc(p.desc)}</p><div class="fi-pr">$${esc(p.precio)}${bsDe(n(p.precio))?` <small>≈ ${bsDe(n(p.precio))}</small>`:""}</div>
    <div class="fi-cant"><button data-c="-1">−</button><b id="fi-n">1</b><button data-c="1">+</button></div>
    ${`<details class="fi-ex"><summary>➕ Adicionales <span id="fi-exn"></span></summary>${EX.length?"":`<div class="fi-exl" style="opacity:.7">Sin adicionales por ahora</div>`}${EX.map((x,i)=>`<div class="fi-exl"><span>${esc(x.nombre)}<small>+$${esc(x.precio).replace(/\.00$/,"")}</small></span><button data-e="${i}" data-d="-1">−</button><b id="fi-e${i}">0</b><button data-e="${i}" data-d="1">+</button></div>`).join("")}</details>`}
    <textarea id="fi-nota" class="fi-nota" placeholder="📝 Nota (ej: salsa agridulce aparte)"></textarea>
    <button class="btn fi-ok" id="fi-ok"></button></div></div>`;
-  document.body.appendChild(f); document.body.style.overflow="hidden";
-  const cerrar=()=>{f.remove();document.body.style.overflow="";};
+  document.body.appendChild(f); document.body.style.overflow="hidden"; capaAbre();
+  f._cierra=()=>{f.remove();document.body.style.overflow="";};
+  const cerrar=()=>capaCierra(f._cierra);
   const tot=()=>{ let t=cant*n(p.precio), ne=0; EX.forEach((x,i)=>{const c=sel[i]||0; t+=c*n(x.precio); ne+=c;});
     f.querySelector("#fi-n").textContent=cant; const en=f.querySelector("#fi-exn"); if(en) en.textContent=ne?"("+ne+")":"";
     f.querySelector("#fi-ok").textContent="🛒 Añadir al carrito · $"+t.toFixed(2).replace(/\.00$/,""); };
-  f.onclick=e=>{ if(e.target==f) cerrar(); }; f.querySelector(".fi-x").onclick=cerrar;
+  f.onclick=e=>{ if(e.target==f) cerrar(); }; f.querySelector(".fi-x").onclick=cerrar; f.querySelector(".fi-at").onclick=cerrar;
   f.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{cant=Math.max(1,cant+ +b.dataset.c);tot();});
   f.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{const i=b.dataset.e;sel[i]=Math.max(0,(sel[i]||0)+ +b.dataset.d);f.querySelector("#fi-e"+i).textContent=sel[i];tot();});
   f.querySelector("#fi-ok").onclick=()=>{ if(p.disp>0&&enCarro(p.nombre)+cant>p.disp){ aviso("Solo quedan "+p.disp+" de "+p.nombre+(enCarro(p.nombre)?" (ya tienes "+enCarro(p.nombre)+" en el carrito)":"")); return; } carro[p.nombre]=(carro[p.nombre]||0)+cant; EX.forEach((x,i)=>{ if(sel[i]) carro[x.nombre]=(carro[x.nombre]||0)+sel[i]; });
@@ -816,6 +826,6 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(
  const r=im.getBoundingClientRect(),v=document.createElement("img");v.src=im.src;v.className="vuela";v.style.left=(r.left+r.width/2-23)+"px";v.style.top=(r.top+r.height/2-23)+"px";document.body.appendChild(v);
  requestAnimationFrame(()=>{const t=bar.getBoundingClientRect();v.style.left=(t.left+t.width/2-23)+"px";v.style.top=(t.top||innerHeight-40)+"px";v.style.transform="scale(.3)";v.style.opacity=".2"});setTimeout(()=>v.remove(),760)},true);
 </script>
-<script src="guia.js?v10"></script>
+<script src="guia.js?v11"></script>
 </body>
 </html>

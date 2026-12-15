@@ -9,7 +9,7 @@ if(Q.get("guia")=="1"){ try{localStorage.removeItem("guia_off");localStorage.rem
 let OFF=false; try{OFF=localStorage.getItem("guia_off")=="1"}catch(e){}
 if(OFF) return;
 const CARRO=()=>{ try{ return (typeof carro!="undefined"&&carro)||{}; }catch(e){ return {}; } };
-const V="?v7";
+const V="?v8";
 const st=document.createElement("style");
 st.textContent=`
 .sin-letra #pasos,.sin-letra .h-pasos{display:none!important}
@@ -92,7 +92,12 @@ function leer(){
     if(vis(seg)){ if(/no pudo ser aceptado/i.test(seg.textContent)) return "rech"; if(!items.length) return "seg"; }
     if(!items.length) return "vacio";
     if(!MESA_G&&vis($("datos"))){
-      if(!$("cli-nombre").value.trim()&&!document.querySelector("#pago-ops .on")) return "nombre";
+      const nom=$("cli-nombre").value.trim(), tel=$("cli-tel").value.replace(/\D/g,"").length>=7, gps=/✅/.test(($("gps-ok")||{}).textContent||""), met=!!document.querySelector("#pago-ops .on"), rf=$("pago-ref");
+      if(!nom) return "nombre";
+      if(!tel) return "tel";
+      if(!gps) return "gps";
+      if(!met) return "pago";
+      if(rf&&vis(rf)&&rf.value.replace(/\D/g,"").length<4) return "ref";
     }
     return "enviar";
   }
