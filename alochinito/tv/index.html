@@ -12,6 +12,7 @@ html,body{height:100%;background:#1a0505;color:#fff;font-family:Poppins,system-u
 #lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(30vw,1fr));gap:2vh 1.5vw;padding:2vh 1.5vw;height:calc(100% - 9vh);overflow:hidden;align-content:start}
 .p{background:#fff8e1;color:#1a0505;border-radius:2vh;padding:2vh 2vw;border-left:1.2vh solid #e53935;box-shadow:0 1vh 3vh rgba(0,0,0,.5);animation:entra .5s ease}
 .p.nuevo{border-left-color:#ffd23f;outline:.6vh solid #ffd23f}
+.num{display:inline-block;background:#e53935;color:#fff;font-weight:800;font-size:4vh;border-radius:1.2vh;padding:.2vh 1.6vh;margin-bottom:.8vh}
 .pl{font-size:5vh;font-weight:800;line-height:1.15;padding:.6vh 0}
 .pl+.pl{border-top:2px dashed rgba(0,0,0,.15)}
 .pl i{font-style:normal;background:#e53935;color:#fff;border-radius:1vh;padding:0 1.2vh;margin-left:1vh;font-size:4.2vh}
@@ -31,17 +32,17 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",
 let PIN=localStorage.getItem("pin_tv")||localStorage.getItem("pin_cocina")||"", vistos=null, ctx=null;
 const api=q=>fetch(LC.API+"?"+new URLSearchParams(Object.assign({app:LC.APP||"lochinito"},q))).then(r=>r.json());
 function sonar(){try{ctx=ctx||new AudioContext();[0,.25,.5].forEach(t=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=880;o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(.4,ctx.currentTime+t);g.gain.exponentialRampToValueAtTime(.01,ctx.currentTime+t+.2);o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+.22);});}catch(e){}}
-// Solo el nombre del plato: sin N.º, precios, cliente, referencias ni notas
+// N.º de pedido (orden de llegada) + nombre del plato: sin precios, cliente, referencias ni notas
 function platos(txt){return String(txt||"").split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(\d+)\s*x\s*(.+)$/i);const n=m?+m[1]:1, nom=(m?m[2]:l).split("·")[0].trim();return `<div class="pl">${esc(nom)}${n>1?`<i>×${n}</i>`:""}</div>`;}).join("");}
 function cargar(){
   api({accion:"lista",rol:"cocina",pin:PIN}).then(r=>{
     if(!r.ok){ if(r.error=="PIN"){localStorage.removeItem("pin_tv");PIN="";pedir("PIN incorrecto");} return; }
     $("estado").textContent="🟢 "+new Date().toLocaleTimeString("es-VE",{hour:"2-digit",minute:"2-digit"});
-    const ps=(r.pedidos||[]).filter(o=>o.Tipo=="pedido"&&o.Estado=="en cocina");
+    const ps=(r.pedidos||[]).filter(o=>o.Tipo=="pedido"&&o.Estado=="en cocina").sort((a,b)=>(+a.Num||0)-(+b.Num||0)||String(a.ID).localeCompare(String(b.ID)));
     const ids=new Set(ps.map(o=>o.ID)), nuevos=vistos?ps.filter(o=>!vistos.has(o.ID)).map(o=>o.ID):[];
     if(nuevos.length) sonar();
     vistos=ids;
-    $("lista").innerHTML=ps.length?ps.map(o=>`<div class="p${nuevos.includes(o.ID)?" nuevo":""}">${platos(o.Pedido)}</div>`).join(""):`<div class="vacio">Sin pedidos por ahora</div>`;
+    $("lista").innerHTML=ps.length?ps.map(o=>`<div class="p${nuevos.includes(o.ID)?" nuevo":""}"><div class="num">N.º ${esc(o.Num)}</div>${platos(o.Pedido)}</div>`).join(""):`<div class="vacio">Sin pedidos por ahora</div>`;
   }).catch(()=>$("estado").textContent="⚠️ Sin conexión, reintentando…");
 }
 function pedir(m){$("capa").style.display="flex";$("pin").style.display="";$("msg").textContent=m||"";$("pin").focus();}
