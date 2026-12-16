@@ -40,11 +40,11 @@ let vistos=null, ctx=null;
 const api=q=>fetch(LC.API+"?"+new URLSearchParams(Object.assign({app:LC.APP||"lochinito"},q))).then(r=>r.json());
 function sonar(){if(window.LCTONO&&(LCTONO.play()||LCTONO.pitidos()))return;try{ctx=ctx||new AudioContext();[0,.25,.5].forEach(t=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=880;o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(.4,ctx.currentTime+t);g.gain.exponentialRampToValueAtTime(.01,ctx.currentTime+t+.2);o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+.22);});}catch(e){}}
 // N.º de pedido (orden de llegada) + nombre del plato: sin precios, cliente, referencias ni notas
-// Extras (categoría Adicionales: salsas, refrescos…) NO salen en la TV: van empaquetados aparte; solo los ve Cocina normal (David 2026-12-16)
+// Extras (categoría Adicionales: salsas, refrescos…) NO salen en la TV, salvo los marcados «Las cocineras lo preparan» (cat. «Adicionales cocina», p. ej. lumpia): van empaquetados aparte; solo los ve Cocina normal (David 2026-12-16)
 let EXTRAS=new Set(), EXT_T=0;
 let EXT_OK=false;
-function leerExtras(){ if(Date.now()-EXT_T<300000) return; EXT_T=Date.now(); api({accion:"menu"}).then(r=>{ if(r.ok){ EXT_OK=true; if(!EXTRAS.size) setTimeout(cargar,50); } if(r.ok) EXTRAS=new Set((r.productos||[]).filter(p=>/adicional|extra/i.test(p.cat||"")).map(p=>String(p.nombre).trim().toLowerCase())); }).catch(()=>{ EXT_T=0; }); }
-function esEx(nom){ return EXTRAS.has(nom.toLowerCase())||/^(\+|extra\b|adicional\b)/i.test(nom); }
+function leerExtras(){ if(Date.now()-EXT_T<300000) return; EXT_T=Date.now(); api({accion:"menu"}).then(r=>{ if(r.ok){ EXT_OK=true; if(!EXTRAS.size) setTimeout(cargar,50); } if(r.ok) EXTRAS=new Set((r.productos||[]).filter(p=>/adicional|extra/i.test(p.cat||"")&&!/cocin/i.test(p.cat||"")).map(p=>String(p.nombre).trim().toLowerCase())); }).catch(()=>{ EXT_T=0; }); }
+function esEx(nom){ return EXTRAS.has(nom.toLowerCase()); }
 function lineas(txt){ return String(txt||"").split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(\d+)\s*x\s*(.+)$/i);return {n:m?+m[1]:1, nom:(m?m[2]:l).split("·")[0].trim()};}).filter(x=>!esEx(x.nom)); }
 function platos(txt){return lineas(txt).map(x=>`<div class="pl">${esc(x.nom)}${x.n>1?`<i>×${x.n}</i>`:""}</div>`).join("");}
 let ENC=false, timer=0;

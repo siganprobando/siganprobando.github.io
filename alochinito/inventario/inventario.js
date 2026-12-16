@@ -881,11 +881,13 @@ function editarProd(p,catIni){
     <label>Descripción</label><textarea id="mf-d" rows="2" placeholder="Qué trae">${esc(p.desc||"")}</textarea>
     <label>Precio ($)</label><div class="mon"><b class="sim">$</b><input id="mf-p" inputmode="decimal" value="${esc(String(p.precio||"").replace(".",","))}" placeholder="0,00"></div>
     <label>Categoría</label><input id="mf-c" list="mf-cl" value="${esc(p.cat||"")}" placeholder="Combos, Adicionales, Refrescos…" autocomplete="off"><datalist id="mf-cl">${cats.map(c=>`<option value="${esc(c)}">`).join("")}</datalist>
+    <label class="mn-sw" id="mf-tvl" style="display:none"><input type="checkbox" id="mf-tv" ${/cocin/i.test(p.cat||"")?"checked":""}> 🍳 Las cocineras lo preparan (sale en la TV de cocina)</label>
     <label class="mn-sw"><input type="checkbox" id="mf-v" ${p.disponible!==false?"checked":""}> Visible en el menú</label>
     ${!n?`<small class="gris">Si cambias el nombre, revisa su receta en Recetas.</small>`:""}
     <div class="mn-bt">${!n?`<button class="b3d rojo" id="mf-del">🗑️ Borrar</button>`:""}<button class="b3d" data-x>Cancelar</button><button class="b3d verde" id="mf-ok">💾 Guardar</button></div>
     <div id="mf-msg" style="margin-top:8px"></div></div>`);
   const q=s=>m.querySelector(s);
+  const esAdic=()=>/adicional|extra/i.test(q("#mf-c").value); const verTv=()=>{ q("#mf-tvl").style.display=esAdic()?"":"none"; }; q("#mf-c").oninput=verTv; verTv();
   q("#mf-ver").onclick=()=>q("#mf-file").click();
   q("#mf-file").onchange=e=>{ const f=e.target.files[0]; if(!f) return; q("#mf-msg").textContent="Preparando foto…";
     achicar(f).then(u=>{ foto=u; q("#mf-ver").innerHTML=`<img src="${u}" alt="">`; q("#mf-msg").textContent=""; }).catch(()=>q("#mf-msg").textContent="⚠️ No pude leer esa foto"); };
@@ -894,7 +896,7 @@ function editarProd(p,catIni){
     if(!nombre) return q("#mf-msg").textContent="⚠️ Escribe el nombre";
     if(!(parseFloat(precio)>=0)) return q("#mf-msg").textContent="⚠️ Escribe el precio";
     const b=q("#mf-ok"); b.disabled=true; b.textContent="Guardando…"; q("#mf-msg").textContent=/^data:/.test(foto)?"Subiendo foto (unos segundos)…":"";
-    apiPost({accion:"producto",op:"guardar",original:n?"":p.nombre,nombre,desc:q("#mf-d").value.trim(),precio,cat:q("#mf-c").value.trim(),foto,disponible:q("#mf-v").checked?"SI":"NO"},90000)
+    apiPost({accion:"producto",op:"guardar",original:n?"":p.nombre,nombre,desc:q("#mf-d").value.trim(),precio,cat:(()=>{ let c=q("#mf-c").value.trim(); if(/adicional|extra/i.test(c)){ c=c.replace(/\s*(de\s+)?cocina\s*$/i,"").trim(); if(q("#mf-tv").checked) c+=" cocina"; } return c; })(),foto,disponible:q("#mf-v").checked?"SI":"NO"},90000)
      .then(r=>{ b.disabled=false; b.textContent="💾 Guardar"; if(!fin(r)) return; m.remove(); toast(n?"✅ Producto agregado al menú":"✅ Producto actualizado"); TAB="men"; cargar(); })
      .catch(()=>{ b.disabled=false; b.textContent="💾 Guardar"; q("#mf-msg").textContent="Sin conexión, intenta de nuevo"; }); };
   if(!n) q("#mf-del").onclick=()=>{ if(!confirm("¿Borrar «"+p.nombre+"» del menú?")) return;
