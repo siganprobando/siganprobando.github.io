@@ -9,7 +9,7 @@ if(Q.get("guia")=="1"){ try{localStorage.removeItem("guia_off");localStorage.rem
 let OFF=false; try{OFF=localStorage.getItem("guia_off")=="1"}catch(e){}
 if(OFF) return;
 const CARRO=()=>{ try{ return (typeof carro!="undefined"&&carro)||{}; }catch(e){ return {}; } };
-const V="?v13";
+const V="?v14";
 const st=document.createElement("style");
 st.textContent=`
 .sin-letra #pasos,.sin-letra .h-pasos{display:none!important}
@@ -136,14 +136,13 @@ C.addEventListener("click",e=>{ e.stopPropagation(); if(C._movido){ C._movido=fa
 })();
 // Los teléfonos solo dejan sonar la voz después del primer toque: ahí sale el holograma del paso actual
 document.addEventListener("pointerdown",e=>{ if(tocado||e.target.closest("#chin,#holo3")) return; tocado=true; conectar(); try{AC&&AC.resume()}catch(_){}
-  setTimeout(()=>{ const k=leer(); if((PEND||!OIDOS[k])&&!H.classList.contains("on")){ PEND=""; paso=k; holograma(k); } },500); },true);
+  setTimeout(()=>{ const k=leer(); if(!H.classList.contains("on")){ PEND=""; paso=k; holograma(k); } },500); },true);
 function tick(){
   if(!document.querySelector("#grid .card")) return;
   if(!inicio){ inicio=true; arrancar(); return; }
   if(Date.now()-tecleo<2200) return;
   const k=leer(); if(k==paso) return; paso=k;
-  if(OIDOS[k]){ C.classList.remove("llama"); return; }
-  if(tocado) holograma(k); else C.classList.add("llama");
+  holograma(k);   // cada ventana empieza hablando sola (David 2026-12-16)
 }
 function arrancar(){   // el chinito sale del logo y se para a un lado
   document.body.appendChild(H); document.body.appendChild(C);
