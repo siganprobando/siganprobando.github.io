@@ -772,20 +772,31 @@ $("recargar").onclick=()=>{ menuLat(false); cargar(); };
 // Equipo: el dueño da de alta a quién entra a Caja y a Cocina con su correo (David 2026-12-16)
 $("equipo").onclick=()=>{ menuLat(false); verEquipo(); };
 function verEquipo(){
-  const m=modal(`<h3>👥 Equipo de Caja y Cocina</h3><p>Cada persona entra con su correo y su clave. Al agregarla, le llega un correo para crear su clave.</p><div id="eq-l">Cargando…</div>
+  let FOTO="";
+  const m=modal(`<h3>👥 Equipo</h3><p>Cada persona entra con su correo y su clave. Al agregarla, le llega un correo para crear su clave.</p><div id="eq-l">Cargando…</div>
     <div class="mn-f" style="margin-top:12px"><label>Agregar persona</label><input id="eq-n" placeholder="Nombre"><input id="eq-e" type="email" placeholder="Correo" style="margin-top:8px">
-    <div class="mn-bt"><button class="b3d verde" data-r="caja">🧾 A Caja</button><button class="b3d vino" data-r="cocina">👨‍🍳 A Cocina</button></div></div>
+    <div class="mn-bt"><button class="b3d verde" data-r="caja">🧾 A Caja</button><button class="b3d vino" data-r="cocina">👨‍🍳 A Cocina</button></div>
+    <button class="b3d" data-r="moto" style="width:100%;margin-top:8px">🛵 A Motorizados</button>
+    <details style="margin-top:10px"><summary>Datos del motorizado (opcional)</summary>
+      <input id="eq-t" inputmode="tel" placeholder="Teléfono" style="margin-top:8px"><input id="eq-c" inputmode="numeric" placeholder="Cédula" style="margin-top:8px"><input id="eq-p" placeholder="Placa de la moto" style="margin-top:8px">
+      <label for="eq-f" class="b3d" style="display:block;text-align:center;margin-top:8px;cursor:pointer">📷 Foto</label><input id="eq-f" type="file" accept="image/*" capture="environment" style="display:none"><div id="eq-fv"></div></details></div>
     <button data-x style="width:100%;margin-top:10px">Cerrar</button>`);
-  const pinta=()=>api({accion:"equipolista"}).then(r=>{ if(!r.ok){ m.querySelector("#eq-l").textContent=r.error; return; }
-    const fila=(rol,x)=>`<div class="mp-c"><b>${esc(x.nombre)}</b> <small class="gris">${x.activo?"✅ con clave":"⏳ falta crear clave"}</small><br>✉️ ${esc(x.email)}<div class="mp-b"><button class="mp-no" data-q="${esc(x.email)}" data-qr="${rol}">Quitar</button></div></div>`;
-    m.querySelector("#eq-l").innerHTML=[["caja","🧾 Caja"],["cocina","👨‍🍳 Cocina"]].map(([k,t])=>`<b>${t}</b>${(r.equipo[k]||[]).map(x=>fila(k,x)).join("")||'<p class="gris">Nadie todavía</p>'}`).join("");
+  const q=x=>m.querySelector(x);
+  q("#eq-f").onchange=e=>{ const fl=e.target.files[0]; if(!fl) return; const im=new Image(); im.onload=()=>{ const k=Math.min(1,480/Math.max(im.width,im.height)), c=document.createElement("canvas"); c.width=im.width*k; c.height=im.height*k; c.getContext("2d").drawImage(im,0,0,c.width,c.height); FOTO=c.toDataURL("image/jpeg",.8); q("#eq-fv").innerHTML=`<img src="${FOTO}" alt="" style="width:96px;height:96px;object-fit:cover;border-radius:50%;margin-top:8px">`; }; im.src=URL.createObjectURL(fl); };
+  const pinta=()=>Promise.all([api({accion:"equipolista"}),api({accion:"motos"})]).then(([r,mo])=>{ if(!r.ok){ q("#eq-l").textContent=r.error; return; }
+    const fila=(rol,x)=>`<div class="mp-c">${x.foto?`<img src="${esc(x.foto)}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:50%;float:right;margin-left:8px">`:""}<b>${esc(x.nombre)}</b> <small class="gris">${x.activo?"✅ con clave":"⏳ falta crear clave"}</small><br>✉️ ${esc(x.email)}${x.placa?` · 🏍️ ${esc(x.placa)}`:""}<div class="mp-b" style="clear:both"><button class="mp-no" data-q="${esc(x.email)}" data-qr="${rol}">Quitar</button></div></div>`;
+    const grupos={caja:r.equipo.caja||[],cocina:r.equipo.cocina||[],moto:(mo&&mo.ok?mo.motos:[])||[]};
+    q("#eq-l").innerHTML=[["caja","🧾 Caja"],["cocina","👨‍🍳 Cocina"],["moto","🛵 Motorizados"]].map(([k,t])=>`<b>${t}</b>${grupos[k].map(x=>fila(k,x)).join("")||'<p class="gris">Nadie todavía</p>'}`).join("");
     m.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{ if(!confirm("¿Quitar a esta persona? Ya no podrá entrar.")) return; b.disabled=true;
-      api({accion:"equipoquitar",erol:b.dataset.qr,email:b.dataset.q}).then(x=>{ if(!x.ok) alert(x.error); pinta(); }).catch(()=>{ alert("Sin conexión"); b.disabled=false; }); });
-  }).catch(()=>{ m.querySelector("#eq-l").textContent="Sin conexión"; });
-  m.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{ const n=m.querySelector("#eq-n").value.trim(), e=m.querySelector("#eq-e").value.trim();
+      const qq=b.dataset.qr=="moto"?{accion:"motoquitar",email:b.dataset.q}:{accion:"equipoquitar",erol:b.dataset.qr,email:b.dataset.q};
+      api(qq).then(x=>{ if(!x.ok) alert(x.error); pinta(); }).catch(()=>{ alert("Sin conexión"); b.disabled=false; }); });
+  }).catch(()=>{ q("#eq-l").textContent="Sin conexión"; });
+  m.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{ const n=q("#eq-n").value.trim(), e=q("#eq-e").value.trim(), rol=b.dataset.r;
     if(n.length<2) return alert("Escribe el nombre"); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return alert("Escribe un correo válido");
-    b.disabled=true; api({accion:"equipoagregar",erol:b.dataset.r,nombre:n,email:e}).then(x=>{ b.disabled=false; if(!x.ok) return alert(x.error);
-      toast("✓ "+n+" agregado. Le llegó el correo para crear su clave."); m.querySelector("#eq-n").value=""; m.querySelector("#eq-e").value=""; pinta(); }).catch(()=>{ b.disabled=false; alert("Sin conexión"); }); });
+    b.disabled=true;
+    const p=rol=="moto"?apiPost({accion:"motoagregar",rol:"encargado",nombre:n,email:e,tel:q("#eq-t").value.trim(),cedula:q("#eq-c").value.trim(),placa:q("#eq-p").value.trim(),foto:FOTO}):api({accion:"equipoagregar",erol:rol,nombre:n,email:e});
+    p.then(x=>{ b.disabled=false; if(!x.ok) return alert(x.error);
+      toast("✓ "+n+" agregado. Le llegó el correo para crear su clave."); ["#eq-n","#eq-e","#eq-t","#eq-c","#eq-p"].forEach(k=>q(k).value=""); FOTO=""; q("#eq-fv").innerHTML=""; pinta(); }).catch(()=>{ b.disabled=false; alert("Sin conexión"); }); });
   pinta();
 }
 if($("nuevo")) $("nuevo").onclick=()=>editar(null);
