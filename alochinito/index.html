@@ -767,7 +767,6 @@ function abrirFicha(k){
    <div class="fi-b"><h3>${esc(p.nombre)}</h3><p>${esc(p.desc)}</p><div class="fi-pr">$${esc(p.precio)}${bsDe(n(p.precio))?` <small>≈ ${bsDe(n(p.precio))}</small>`:""}</div>
    <div class="fi-cant"><button data-c="-1">−</button><b id="fi-n">1</b><button data-c="1">+</button></div>
    ${`<details class="fi-ex"><summary>➕ Adicionales <span id="fi-exn"></span></summary>${EX.length?"":`<div class="fi-exl" style="opacity:.7">Sin adicionales por ahora</div>`}${EX.map((x,i)=>`<div class="fi-exl"><span>${esc(x.nombre)}<small>+$${esc(x.precio).replace(/\.00$/,"")}</small></span><button data-e="${i}" data-d="-1">−</button><b id="fi-e${i}">0</b><button data-e="${i}" data-d="1">+</button></div>`).join("")}</details>`}
-   <textarea id="fi-nota" class="fi-nota" placeholder="📝 Nota (ej: salsa agridulce aparte)"></textarea>
    <button class="btn fi-ok" id="fi-ok"></button></div></div>`;
   document.body.appendChild(f); document.body.style.overflow="hidden"; capaAbre();
   f._cierra=()=>{f.remove();document.body.style.overflow="";};
@@ -779,7 +778,7 @@ function abrirFicha(k){
   f.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{cant=Math.max(1,cant+ +b.dataset.c);tot();});
   f.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{const i=b.dataset.e;sel[i]=Math.max(0,(sel[i]||0)+ +b.dataset.d);f.querySelector("#fi-e"+i).textContent=sel[i];tot();});
   f.querySelector("#fi-ok").onclick=()=>{ if(p.disp>0&&enCarro(p.nombre)+cant>p.disp){ aviso("Solo quedan "+p.disp+" de "+p.nombre+(enCarro(p.nombre)?" (ya tienes "+enCarro(p.nombre)+" en el carrito)":"")); return; } carro[p.nombre]=(carro[p.nombre]||0)+cant; EX.forEach((x,i)=>{ if(sel[i]) carro[x.nombre]=(carro[x.nombre]||0)+sel[i]; });
-    const fn=f.querySelector("#fi-nota").value.trim(); if(fn){ const N=$("nota"); N.value=(N.value?N.value+" | ":"")+p.nombre+": "+fn; }
+    const fn=""; if(fn){ const N=$("nota"); N.value=(N.value?N.value+" | ":"")+p.nombre+": "+fn; }
     pintarCarro(); cerrar(); aviso("✓ "+p.nombre+" agregado a tu pedido"); };
   tot();
 }

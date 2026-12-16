@@ -797,15 +797,15 @@ function pintarMen(){
      <div class="pr">$${esc(String(p.precio||"0").replace(".",","))} ✏️</div></button>`).join(""):`<div class="vacio vidrio">Todavía no hay productos. Toca «Agregar producto».</div>`;
   $("mn-lista").querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>editarProd((D.productos||[]).find(x=>x.nombre==b.dataset.p)));
 }
-$("mn-nuevo").onclick=()=>editarProd(null);
+$("mn-nuevo").onclick=()=>editarProd(null); if($("mn-extra")) $("mn-extra").onclick=()=>editarProd(null,"Adicionales");
 function achicar(file){ return new Promise((ok,no)=>{ const fr=new FileReader(); fr.onerror=no; fr.onload=()=>{ const im=new Image(); im.onerror=no; im.onload=()=>{
   const M=800, k=Math.min(1,M/Math.max(im.width,im.height)), c=document.createElement("canvas"); c.width=Math.round(im.width*k); c.height=Math.round(im.height*k);
   c.getContext("2d").drawImage(im,0,0,c.width,c.height); ok(c.toDataURL("image/jpeg",0.78)); }; im.src=fr.result; }; fr.readAsDataURL(file); }); }
-function editarProd(p){
-  const n=!p; p=p||{nombre:"",desc:"",precio:"",cat:MNC!="Todos"?MNC:"",foto:"",disponible:true};
+function editarProd(p,catIni){
+  const n=!p; p=p||{nombre:"",desc:"",precio:"",cat:catIni||(MNC!="Todos"?MNC:""),foto:"",disponible:true};
   const cats=[...new Set((D.productos||[]).map(x=>x.cat).filter(c=>c&&c!="PRUEBA"))];
   let foto=p.foto||"";
-  const m=modal(`<h3>${n?"➕ Nuevo producto":"✏️ "+esc(p.nombre)}</h3><div class="mn-f">
+  const m=modal(`<h3>${n?(catIni?"➕ Nuevo adicional":"➕ Nuevo producto"):"✏️ "+esc(p.nombre)}</h3><div class="mn-f">
     <div class="mn-foto" id="mf-ver">${foto?fotoHtml(foto):"📷"}</div><small class="gris">Toca para tomar o elegir una foto</small>
     <input type="file" id="mf-file" accept="image/*" style="display:none">
     <label>Nombre</label><input id="mf-n" value="${esc(p.nombre)}" placeholder="Ej: Combo 5 · Pareja" autocomplete="off">
