@@ -1,0 +1,113 @@
+package ve.alochinito.equipo;
+
+import android.app.*;
+import android.content.*;
+import android.net.Uri;
+import android.os.*;
+import android.provider.Settings;
+import android.view.*;
+import android.webkit.*;
+
+public class MainActivity extends Activity {
+  static final String BASE = "https://siganprobando.github.io/alochinito/";
+  static final String ELEGIR = "file:///android_asset/elegir.html";
+  static MainActivity yo;
+  WebView web;
+  SharedPreferences pref;
+  ValueCallback<Uri[]> archivoCb;
+
+  @Override protected void onCreate(Bundle b) {
+    super.onCreate(b);
+    yo = this;
+    pref = getSharedPreferences("app", MODE_PRIVATE);
+    Avisos.canales(this);
+    web = new WebView(this);
+    setContentView(web);
+    WebSettings s = web.getSettings();
+    s.setJavaScriptEnabled(true);
+    s.setDomStorageEnabled(true);
+    s.setDatabaseEnabled(true);
+    s.setMediaPlaybackRequiresUserGesture(false);
+    s.setAllowFileAccess(false);
+    s.setCacheMode(WebSettings.LOAD_DEFAULT);
+    s.setUserAgentString(s.getUserAgentString() + " AloChinitoApp");
+    CookieManager.getInstance().setAcceptCookie(true);
+    web.addJavascriptInterface(new Puente(), "AloApp");
+    web.setWebViewClient(new WebViewClient() {
+      @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+        String u = r.getUrl().toString();
+        if (u.startsWith(BASE) || u.startsWith("file:///android_asset/") || u.startsWith("https://script.google.com") || u.startsWith("https://script.googleusercontent.com") || u.startsWith("https://accounts.google.com")) return false;
+        try { startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl())); } catch (Exception e) {}
+        return true;
+      }
+    });
+    web.setWebChromeClient(new WebChromeClient() {
+      @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+        if (archivoCb != null) archivoCb.onReceiveValue(null);
+        archivoCb = cb;
+        try { startActivityForResult(p.createIntent(), 7); } catch (Exception e) { archivoCb = null; return false; }
+        return true;
+      }
+    });
+    web.setDownloadListener((url, ua, cd, mime, len) -> {
+      try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception e) {}
+    });
+    String ruta = pref.getString("ruta", "");
+    if (ruta.isEmpty()) web.loadUrl(ELEGIR); else abrir(ruta);
+    pedirPermisos();
+  }
+
+  void abrir(String ruta) {
+    pref.edit().putString("ruta", ruta).apply();
+    if (ruta.startsWith("tv")) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    Intent i = new Intent(this, Atento.class).putExtra("ruta", ruta);
+    if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
+    web.loadUrl(BASE + ruta);
+  }
+
+  void elegirOtra() {
+    pref.edit().remove("ruta").apply();
+    stopService(new Intent(this, Atento.class));
+    Avisos.parar(this);
+    web.loadUrl(ELEGIR);
+  }
+
+  void pedirPermisos() {
+    if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0)
+      requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 3);
+    if (Build.VERSION.SDK_INT >= 23 && !pref.getBoolean("bateria", false)) {
+      pref.edit().putBoolean("bateria", true).apply();
+      PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+      if (!pm.isIgnoringBatteryOptimizations(getPackageName())) {
+        try { startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName()))); } catch (Exception e) {}
+      }
+    }
+  }
+
+  void js(final String code) { runOnUiThread(() -> web.evaluateJavascript(code, null)); }
+
+  @Override protected void onActivityResult(int req, int res, Intent data) {
+    if (req == 7 && archivoCb != null) { archivoCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data)); archivoCb = null; return; }
+    super.onActivityResult(req, res, data);
+  }
+
+  @Override public void onBackPressed() {
+    if (web.canGoBack()) { web.goBack(); return; }
+    if (web.getUrl() != null && web.getUrl().startsWith(ELEGIR)) { moveTaskToBack(true); return; }
+    new AlertDialog.Builder(this).setTitle("Aló Chinito Equipo")
+      .setItems(new String[]{"Seguir atento en segundo plano", "Cambiar de pantalla"}, (d, w) -> { if (w == 0) moveTaskToBack(true); else elegirOtra(); })
+      .show();
+  }
+
+  /* No se pausa el WebView en onPause: así sigue revisando pedidos y puede sonar */
+  @Override protected void onDestroy() { if (yo == this) yo = null; super.onDestroy(); }
+
+  class Puente {
+    @JavascriptInterface public boolean esApp() { return true; }
+    @JavascriptInterface public void elegir(String ruta) { runOnUiThread(() -> abrir(ruta)); }
+    @JavascriptInterface public void cambiar() { runOnUiThread(MainActivity.this::elegirOtra); }
+    @JavascriptInterface public void alerta(String texto) { Avisos.alerta(MainActivity.this, texto); }
+    @JavascriptInterface public void parar() { Avisos.parar(MainActivity.this); }
+  }
+}

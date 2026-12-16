@@ -3,7 +3,7 @@
   var ROLK = "tono_" + (window.ROL || (location.pathname.split("/").filter(Boolean).slice(-1)[0] || "x"));
   var DB = null, URLT = null, AUD = null, NOMBRE = localStorage.getItem(ROLK + "_n") || "", VOL = parseFloat(localStorage.getItem(ROLK + "_v") || "1");
   if (!(VOL >= 0 && VOL <= 1)) VOL = 1;
-  var REP = localStorage.getItem(ROLK + "_r") === "1", REPI = 0, REPV = null;
+  var APP = window.AloApp && AloApp.esApp && AloApp.esApp(), REPG = localStorage.getItem(ROLK + "_r"), REP = REPG ? REPG === "1" : !!APP, REPI = 0, REPV = null;
 
   function db(){ return new Promise(function(ok, no){
     if (DB) return ok(DB);
@@ -39,9 +39,10 @@
     } catch (e) { return false; }
   }
   /* Repetir hasta que alguien toque «Ya lo vi» */
-  function parar(){ clearInterval(REPI); REPI = 0; if (AUD) { AUD.loop = false; try { AUD.pause(); AUD.currentTime = 0; } catch (e) {} } if (REPV) { REPV.remove(); REPV = null; } }
+  function parar(){ if (APP) try { AloApp.parar(); } catch (e) {} clearInterval(REPI); REPI = 0; if (AUD) { AUD.loop = false; try { AUD.pause(); AUD.currentTime = 0; } catch (e) {} } if (REPV) { REPV.remove(); REPV = null; } }
   function aviso(){
-    if (!REP) return false;
+    if (APP) try { AloApp.alerta("Abre la pantalla para verlo"); } catch (e) {}
+    if (!REP) { if (APP) setTimeout(function(){ try { AloApp.parar(); } catch (e) {} }, 20000); return false; }
     if (REPV) return true;
     REPV = document.createElement("div"); REPV.className = "tono-rep";
     REPV.innerHTML = '<div><b>🔔 ¡Pedido nuevo!</b><button type="button">Ya lo vi</button></div>';

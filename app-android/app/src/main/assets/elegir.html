@@ -1,0 +1,13 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;min-height:100vh;background:#120b0c;color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
+img{width:96px;height:96px;border-radius:22px;margin-bottom:10px}h1{font-size:1.35rem;margin:0 0 4px}p{color:#bdb0a8;margin:0 0 22px}
+.g{display:grid;gap:12px;width:min(92vw,420px)}button{border:1px solid #3a2a2c;background:#1e1416;color:#fff;border-radius:16px;padding:18px;font:inherit;font-size:1.15rem;font-weight:700;text-align:left}
+button:focus,button:active{outline:3px solid #d9a441;background:#2a1b1e}</style></head><body>
+<img src="icono.png" alt=""><h1>Aló Chinito Equipo</h1><p>¿Qué pantalla es este equipo?</p>
+<div class="g">
+<button onclick="AloApp.elegir('caja/')">💵 Caja</button>
+<button onclick="AloApp.elegir('cocina/')">👨‍🍳 Cocina</button>
+<button onclick="AloApp.elegir('tv/')">📺 Cocina TV</button>
+<button onclick="AloApp.elegir('motorizado/')">🛵 Motorizado</button>
+<button onclick="AloApp.elegir('inventario/')">⚙️ Panel de control</button>
+</div><script>document.querySelector("button").focus()</script></body></html>

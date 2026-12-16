@@ -1,0 +1,36 @@
+name: App Android Aló Chinito
+on:
+  push:
+    branches: [main]
+    paths: ['app-android/**', '.github/workflows/app-android.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v3
+        with: { gradle-version: '8.7' }
+      - name: Firma fija (se crea una sola vez)
+        run: |
+          if [ ! -f app-android/firma.p12 ]; then
+            keytool -genkeypair -keystore app-android/firma.p12 -storetype pkcs12 -storepass alochinito -keypass alochinito -alias alochinito -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Alo Chinito"
+            git config user.name "Sigan Probando"; git config user.email "dinig.oficial@gmail.com"
+            git add app-android/firma.p12; git commit -m "Firma de la app Android"; git push
+          fi
+      - name: Construir APK
+        working-directory: app-android
+        env: { VCODE: '${{ github.run_number }}' }
+        run: gradle --no-daemon assembleRelease
+      - name: Publicar
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: app-equipo
+          name: Aló Chinito Equipo
+          make_latest: true
+          files: app-android/app/build/outputs/apk/release/app-release.apk
