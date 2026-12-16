@@ -17,11 +17,11 @@ const tok=(location.hash.match(/t=([0-9a-f]{64})/)||[])[1]||"";
 history.replaceState(null,"",location.pathname); // el enlace no queda en la barra
 const api=q=>fetch(API+"?"+new URLSearchParams(Object.assign({app:"lochinito"},q))).then(r=>r.json());
 const fin=h=>$("c").innerHTML=`<img src="../logo.png" alt="">${h}`;
-const malo=()=>fin(`<h2>⏰ Enlace no válido</h2><p>Este enlace ya se usó o venció (dura 30 minutos). Pide otro desde <b>Inventario › Pagos › ¿Olvidaste el PIN?</b></p>`);
+const malo=()=>fin(`<h2>⏰ Enlace no válido</h2><p>Este enlace ya se usó o venció (dura 30 minutos). Pide otro desde <b>Panel de control › Pagos › ¿Olvidaste el PIN?</b></p>`);
 if(!tok){ malo(); return; }
 api({accion:"duenotoken",token:tok}).then(r=>{ if(!r.ok){ malo(); return; }
   const crear=r.tipo=="crear";
-  fin(`<h2>🔐 ${crear?"Crea tu PIN de dueño":"Pon tu PIN nuevo"}</h2><p class="gris" style="font-size:.9rem">De 6 a 8 números. Protege los datos de cobro en Inventario › Pagos. No lo compartas con el personal.</p>
+  fin(`<h2>🔐 ${crear?"Crea tu PIN de dueño":"Pon tu PIN nuevo"}</h2><p class="gris" style="font-size:.9rem">De 6 a 8 números. Protege los datos de cobro en Panel de control › Pagos. No lo compartas con el personal.</p>
     <label>PIN nuevo</label><input id="p1" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password">
     <label>Repite el PIN</label><input id="p2" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password">
     <div id="msg"></div><button class="b3d verde" id="ok" style="width:100%">💾 Guardar PIN</button>`);
@@ -30,7 +30,7 @@ api({accion:"duenotoken",token:tok}).then(r=>{ if(!r.ok){ malo(); return; }
     if(a!==b){ $("msg").textContent="Los dos PIN no son iguales."; return; }
     const bt=$("ok"); bt.disabled=true; bt.textContent="Guardando…";
     api({accion:"duenopin",token:tok,pinnuevo:a}).then(r=>{ bt.disabled=false; bt.textContent="💾 Guardar PIN";
-      if(r.ok){ fin(`<h2>✅ PIN ${crear?"creado":"cambiado"}</h2><p>Ya puedes abrir <b>Inventario › Pagos</b> con tu PIN de dueño. Te enviamos un aviso al correo.</p>`); return; }
+      if(r.ok){ fin(`<h2>✅ PIN ${crear?"creado":"cambiado"}</h2><p>Ya puedes abrir <b>Panel de control › Pagos</b> con tu PIN de dueño. Te enviamos un aviso al correo.</p>`); return; }
       if(r.error=="ENLACE"){ malo(); return; } $("msg").textContent="⚠️ "+r.error; })
     .catch(()=>{ bt.disabled=false; bt.textContent="💾 Guardar PIN"; $("msg").textContent="Sin conexión. Intenta de nuevo."; }); };
 }).catch(()=>{ $("msg").textContent="Sin conexión. Recarga la página."; });

@@ -737,7 +737,7 @@ const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 let productos=[],filtro="Todos";
 // Platos disponibles según lo que hay en el almacén (receta) o los platos listos (por tandas).
 let DISP={};
-function cargarDisp(){ if(!API) return; fetch(API+"?app=lochinito&accion=disponibles&t="+Date.now()).then(r=>r.json()).then(r=>{ if(!r||!r.ok) return; DISP=r.disp||{};
+function cargarDisp(){ return; /* sin almacén: solo cuenta Visible/Oculto del panel */ if(!API) return; fetch(API+"?app=lochinito&accion=disponibles&t="+Date.now()).then(r=>r.json()).then(r=>{ if(!r||!r.ok) return; DISP=r.disp||{};
   productos.forEach(p=>{ const d=DISP[p.nombre]; p.disp=(d==null?null:Number(d)); if(p.disp===0) p.ok=false; else if(p.disp>0&&!p.agot) p.ok=true; }); pintar(); }).catch(()=>{}); }
 function enCarro(n){ return carro[n]||0; }
 

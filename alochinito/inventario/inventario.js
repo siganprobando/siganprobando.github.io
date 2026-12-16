@@ -373,7 +373,7 @@ function numVE(t){ let s=String(t==null?"":t).replace(/[^\d.,-]/g,""); if(!s) re
 
 let PIN=localStorage.getItem("pin_encargado")||"", NOMBRE=localStorage.getItem("encargado_nombre")||"";
 let TUR=null, PL=null, CMP=null, GAN=null, GDIAS=7;
-let D={insumos:[],recetas:{},productos:[],movimientos:[],alias:{},platos:[],produccion:[]}, TAB="alm", ALMV="stock", Q2="";
+let D={insumos:[],recetas:{},productos:[],movimientos:[],alias:{},platos:[],produccion:[]}, TAB="men", ALMV="stock", Q2="";
 const hoyVE=()=>new Date().toLocaleDateString("en-CA",{timeZone:"America/Caracas"});
 const fDia=f=>{ const d=new Date(String(f).slice(0,10)+"T12:00:00"); return isNaN(d)?String(f):d.toLocaleDateString("es-VE",{weekday:"long",day:"numeric",month:"long"}); };
 const N=v=>{ if(typeof v=="number") return v; const n=numVE(v); return isNaN(n)?0:n; };
@@ -424,9 +424,7 @@ function pintar(){
   document.querySelectorAll("#tabs>button").forEach(b=>b.classList.toggle("on",b.dataset.t==TAB));
   { const b=document.querySelector('#tabs>button[data-t="'+TAB+'"]'); if(b&&$("menu-act")) $("menu-act").textContent=b.textContent.replace(/\d+$/,"").trim(); }
   pintarSubAlm();
-  ["men","alm","rec","pre","gan","tur","pag","cor"].forEach(t=>$("v-"+t).style.display=t==TAB?"block":"none");
-  $("nuevo").style.display=TAB=="alm"?"":"none";
-  const nb=(D.insumos||[]).filter(i=>estado(i)!="ok").length; $("t-alm").style.display=nb?"inline-block":"none"; $("t-alm").textContent=nb;
+  ["men","pag"].forEach(t=>$("v-"+t).style.display=t==TAB?"block":"none");
   ({men:pintarMen,alm:pintarAlm,rec:pintarRec,pre:pintarPre,gan:pintarGan,tur:pintarTur,pag:pintarPag,cor:pintarCor})[TAB]();
 }
 
@@ -762,9 +760,9 @@ $("entrar").onclick=()=>{ const p=$("pin").value.trim(), n=$("nombre").value.tri
 $("pin").onkeydown=e=>{ if(e.key=="Enter") $("entrar").click(); };
 $("salir").onclick=()=>{ PIN=""; localStorage.removeItem("pin_encargado"); login(); };
 $("recargar").onclick=()=>cargar();
-$("nuevo").onclick=()=>editar(null);
+if($("nuevo")) $("nuevo").onclick=()=>editar(null);
 
-$("q2").oninput=e=>{ Q2=e.target.value; pintarRec(); };
+if($("q2")) $("q2").oninput=e=>{ Q2=e.target.value; pintarRec(); };
 
 $("foto").onchange=e=>{ const f=e.target.files&&e.target.files[0]; e.target.value=""; if(f) escanear(f); };
 document.querySelectorAll("#tabs>button").forEach(b=>b.onclick=()=>{ TAB=b.dataset.t; if(TAB=="alm"){ ALMV="stock"; } else menuLat(false); pintar(); window.scrollTo(0,0); });

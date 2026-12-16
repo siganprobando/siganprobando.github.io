@@ -413,7 +413,7 @@ function leerMotos(f){ if(!PIN) return; api({accion:"motos",pin:PIN}).then(r=>{ 
 function barraDespacho(ps){
   const listos=ps.filter(o=>o.Estado=="listo"&&!o.Mesa); [...MARCADOS].forEach(id=>{ if(!listos.some(o=>String(o.ID)==id)) MARCADOS.delete(id); });
   if(Date.now()-MOTOS_T>60000) leerMotos(()=>{ if(listos.length) cargar(); });
-  const pend=MOTOS_PEND.length?`<div class="desp-pend">⏳ Esperando aprobación de Inventario: <b>${MOTOS_PEND.map(m=>esc(m.nombre)).join(", ")}</b></div>`:"";
+  const pend=MOTOS_PEND.length?`<div class="desp-pend">⏳ Esperando aprobación del Panel de control: <b>${MOTOS_PEND.map(m=>esc(m.nombre)).join(", ")}</b></div>`:"";
   const coc=ps.filter(o=>o.Tipo=="pedido"&&!o.Mesa&&o.Estado=="en cocina").map(o=>"N.º "+esc(o.Num));
   const disp=MOTOS.length?`<div class="desp-pend" style="color:inherit">Motorizados: <b>${MOTOS.map(m=>esc(m.nombre)).join(", ")}</b></div>`:"";
   if(!listos.length) return `<div class="despacho"><b>🛵 Despacho</b> · ${coc.length?`🍳 ${coc.join(", ")} en cocina. Cuando cocina toque «Listo» aparece aquí para elegir el motorizado.`:"sin pedidos listos para entregar."} <button type="button" data-moto-add>➕ Motorizado</button>${disp}${pend}</div>`;
@@ -441,7 +441,7 @@ function activarDespacho(){
 // Caja pide el alta de un motorizado; Inventario (el dueño) la aprueba y al motorizado le llega el correo para crear su clave.
 function formMoto(){
   const m=document.createElement("div"); m.className="moto-modal";
-  m.innerHTML=`<div class="moto-hoja"><h3>🛵 Nuevo motorizado</h3><p>Lo aprueba Inventario. Al aprobarlo, le llega un correo para crear su clave.</p>
+  m.innerHTML=`<div class="moto-hoja"><h3>🛵 Nuevo motorizado</h3><p>Lo aprueba el Panel de control. Al aprobarlo, le llega un correo para crear su clave.</p>
     <label class="nm-foto" id="nm-fv">📷<small>Foto del motorizado</small><input id="nm-f" type="file" accept="image/*" capture="user" hidden></label><input id="nm-n" placeholder="Nombre" autocomplete="off"><input id="nm-e" type="email" placeholder="Correo"><input id="nm-t" type="tel" inputmode="tel" placeholder="Teléfono"><input id="nm-c" inputmode="numeric" placeholder="Cédula"><input id="nm-p" placeholder="Placa de la moto" autocapitalize="characters">
     <div id="nm-err" class="moto-err"></div><button type="button" id="nm-ok" class="desp-ok">Pedir aprobación</button><button type="button" id="nm-x">Cancelar</button></div>`;
   document.body.appendChild(m); m.onclick=e=>{ if(e.target==m) m.remove(); }; m.querySelector("#nm-x").onclick=()=>m.remove();
@@ -456,7 +456,7 @@ function formMoto(){
     if(t.replace(/\D/g,"").length<7) return err("Escribe el teléfono"); if(c.replace(/\D/g,"").length<5) return err("Escribe la cédula"); if(pl.replace(/[^A-Z0-9]/g,"").length<5) return err("Escribe la placa de la moto");
     ok.disabled=true; ok.textContent="Enviando…";
     apiPost({accion:"motoagregar",pin:PIN,nombre:n,email:e,tel:t,cedula:c,placa:pl,foto:FOTO,mesero:MESERO||""}).then(r=>{ ok.disabled=false; ok.textContent="Pedir aprobación";
-      if(!r.ok) return err(r.error); m.remove(); toast(r.pendiente?"⏳ "+n+" quedó esperando la aprobación de Inventario":"✓ "+n+" registrado. Le llegó un correo para crear su clave."); MOTOS_T=0; leerMotos(cargar); })
+      if(!r.ok) return err(r.error); m.remove(); toast(r.pendiente?"⏳ "+n+" quedó esperando la aprobación del Panel de control":"✓ "+n+" registrado. Le llegó un correo para crear su clave."); MOTOS_T=0; leerMotos(cargar); })
     .catch(()=>{ ok.disabled=false; ok.textContent="Pedir aprobación"; err("Sin conexión"); }); };
 }
 function cargar(){

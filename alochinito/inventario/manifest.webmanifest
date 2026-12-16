@@ -1,6 +1,6 @@
 {
- "name": "Inventario · Alo Chinito",
- "short_name": "Inventario AC",
+ "name": "Panel de control · Alo Chinito",
+ "short_name": "Panel AC",
  "description": "Encargado: stock, recetas del menú, movimientos y compras.",
  "id": "./",
  "start_url": "./",
