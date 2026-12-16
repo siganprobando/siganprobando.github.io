@@ -15,6 +15,7 @@ html,body{height:100%;background:#1a0505;color:#fff;font-family:Poppins,system-u
 .num{display:inline-block;background:#e53935;color:#fff;font-weight:800;font-size:4vh;border-radius:1.2vh;padding:.2vh 1.6vh;margin-bottom:.8vh}
 .pl{font-size:5vh;font-weight:800;line-height:1.15;padding:.6vh 0}
 .pl+.pl{border-top:2px dashed rgba(0,0,0,.15)}
+.pl.ex{font-size:4.2vh;background:#ffd23f;color:#1a0505;border-radius:1.2vh;padding:.6vh 1.2vh;margin:.6vh 0;border-top:0!important}
 .pl i{font-style:normal;background:#e53935;color:#fff;border-radius:1vh;padding:0 1.2vh;margin-left:1vh;font-size:4.2vh}
 .vacio{grid-column:1/-1;text-align:center;font-size:5vh;opacity:.6;margin-top:25vh}
 .capa{position:fixed;inset:0;background:#1a0505;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3vh;z-index:9}
@@ -40,9 +41,13 @@ let vistos=null, ctx=null;
 const api=q=>fetch(LC.API+"?"+new URLSearchParams(Object.assign({app:LC.APP||"lochinito"},q))).then(r=>r.json());
 function sonar(){if(window.LCTONO&&(LCTONO.play()||LCTONO.pitidos()))return;try{ctx=ctx||new AudioContext();[0,.25,.5].forEach(t=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=880;o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(.4,ctx.currentTime+t);g.gain.exponentialRampToValueAtTime(.01,ctx.currentTime+t+.2);o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+.22);});}catch(e){}}
 // N.º de pedido (orden de llegada) + nombre del plato: sin precios, cliente, referencias ni notas
-function platos(txt){return String(txt||"").split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(\d+)\s*x\s*(.+)$/i);const n=m?+m[1]:1, nom=(m?m[2]:l).split("·")[0].trim();return `<div class="pl">${esc(nom)}${n>1?`<i>×${n}</i>`:""}</div>`;}).join("");}
+// Extras (categoría Adicionales del menú): salen marcados con ➕ debajo del plato (David 2026-12-16)
+let EXTRAS=new Set(), EXT_T=0;
+function leerExtras(){ if(Date.now()-EXT_T<300000) return; EXT_T=Date.now(); api({accion:"menu"}).then(r=>{ if(r.ok) EXTRAS=new Set((r.productos||[]).filter(p=>/adicional|extra/i.test(p.cat||"")).map(p=>String(p.nombre).trim().toLowerCase())); }).catch(()=>{ EXT_T=0; }); }
+function platos(txt){return String(txt||"").split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(\d+)\s*x\s*(.+)$/i);const n=m?+m[1]:1, nom=(m?m[2]:l).split("·")[0].trim(), ex=EXTRAS.has(nom.toLowerCase())||/^(\+|extra\b|adicional\b)/i.test(nom);return `<div class="pl${ex?" ex":""}">${ex?"➕ ":""}${esc(nom.replace(/^\+\s*/,""))}${n>1?`<i>×${n}</i>`:""}</div>`;}).join("");}
 let ENC=false, timer=0;
 function cargar(){
+  leerExtras();
   api({accion:"lista",tv:1}).then(r=>{
     if(!r.ok){ if(r.error=="TV_APAGADA") apagar(); else $("estado").textContent="⚠️ "+r.error; return; }
     encender();
