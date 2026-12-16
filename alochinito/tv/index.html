@@ -9,7 +9,7 @@ html,body{height:100%;background:#1a0505;color:#fff;font-family:Poppins,system-u
 #top{display:flex;align-items:center;gap:14px;padding:1.2vh 2vw;background:#7a0d0d;border-bottom:4px solid #ffd23f}
 #top img{height:6vh}#top b{font-size:3.2vh;color:#ffd23f;letter-spacing:.1em}
 #top span{margin-left:auto;font-size:2.4vh;opacity:.85}
-#lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(26vw,1fr));gap:2vh 1.5vw;padding:2vh 1.5vw;height:calc(100% - 9vh);overflow:hidden;align-content:start}
+#lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(26vw,1fr));gap:2vh 1.5vw;padding:2vh 1.5vw;height:calc(100% - 9vh);overflow-y:auto;scroll-behavior:smooth;align-content:start;scrollbar-width:none}#lista::-webkit-scrollbar{display:none}
 .p{background:#fff8e1;color:#1a0505;border-radius:2vh;padding:2vh 2vw;border-left:1.2vh solid #e53935;box-shadow:0 1vh 3vh rgba(0,0,0,.5);animation:entra .5s ease}
 .p.nuevo{border-left-color:#ffd23f;outline:.6vh solid #ffd23f}
 .num{display:inline-block;background:#e53935;color:#fff;font-weight:800;font-size:4vh;border-radius:1.2vh;padding:.2vh 1.6vh;margin-bottom:.8vh}
@@ -77,4 +77,14 @@ function cocineras(){ api({accion:"tvestado"}).then(r=>{ if(!r.ok) return; const
   const fila=c=>`<div class="cc">${c.foto?`<img src="${esc(c.foto)}" alt="">`:`<span>${esc((c.nombre||"?")[0].toUpperCase())}</span>`}<b>${esc(c.nombre)}</b></div>`, E=L.filter(c=>c.puesto=="encargado"), C=L.filter(c=>c.puesto!="encargado");
   $("cocs").innerHTML=(E.length?`<h4>👨‍🍳 ENCARGADO DE COCINA</h4>`+E.map(fila).join(""):"")+(C.length?`<h4>👩‍🍳 COCINERAS(OS)</h4>`+C.map(fila).join(""):""); }).catch(()=>{}); }
 cargar(); setInterval(cargar,6000); cocineras(); setInterval(cocineras,20000);
-</script></body></html>
+</script><script>
+// Control remoto: ▲▼ (o Canal +/−) bajan y suben la lista de pedidos; ◀▶ / OK siguen para la campanita (David 2026-12-16)
+document.addEventListener("keydown",e=>{
+  if(document.querySelector(".tono-v,.tono-c")) return;            // si está abierta la ventana de tonos, no tocar
+  const L=document.getElementById("lista"); if(!L) return;
+  const k=e.key||"", c=e.keyCode, paso=L.clientHeight*0.6;
+  if(k=="ArrowDown"||k=="PageDown"||k=="ChannelDown"||c==40||c==34||c==167){ e.preventDefault(); L.scrollBy(0,paso); if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); }
+  else if(k=="ArrowUp"||k=="PageUp"||k=="ChannelUp"||c==38||c==33||c==166){ e.preventDefault(); L.scrollBy(0,-paso); if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); }
+},true);
+</script>
+</body></html>
