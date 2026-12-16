@@ -12,7 +12,7 @@ public class Atento extends Service {
   /* Con la pantalla apagada o la app atrás, el teléfono frena los relojes de la página: la app le pide revisar cada 6 s */
   final Runnable revisar = new Runnable() { public void run() {
     if (!MainActivity.visible) new Thread(Atento.this::sondear).start();
-    h.postDelayed(this, 7000);
+    h.postDelayed(this, 4000);
   } };
 
   /* La propia app revisa los pedidos (no depende de la página): así suena con el teléfono bloqueado */
@@ -60,7 +60,7 @@ public class Atento extends Service {
     else startForeground(1, n.build());
     if (cpu == null) { cpu = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "alo:atento"); cpu.acquire(); }
     if (wifi == null) { wifi = ((WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE)).createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "alo:wifi"); wifi.acquire(); }
-    h.removeCallbacks(revisar); h.postDelayed(revisar, 7000);
+    h.removeCallbacks(revisar); h.postDelayed(revisar, 4000);
     return START_STICKY;
   }
 
