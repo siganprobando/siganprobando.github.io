@@ -25,13 +25,13 @@ html,body{height:100%;background:#1a0505;color:#fff;font-family:Poppins,system-u
 <div id="top"><img src="../logo.png" alt=""><b>COCINA</b><span id="estado">Conectando…</span></div>
 <div id="lista"></div>
 <div class="capa" id="capa"><img src="../logo.png" alt=""><input id="pin" type="password" inputmode="numeric" placeholder="PIN de cocina" style="display:none"><button id="ok">Empezar</button><div id="msg" style="font-size:3vh"></div></div>
-<script src="../config.js?v9"></script>
+<script src="../config.js?v9"></script><script src="../comun/tono.js?v1"></script>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let PIN=localStorage.getItem("pin_tv")||localStorage.getItem("pin_cocina")||"", vistos=null, ctx=null;
 const api=q=>fetch(LC.API+"?"+new URLSearchParams(Object.assign({app:LC.APP||"lochinito"},q))).then(r=>r.json());
-function sonar(){try{ctx=ctx||new AudioContext();[0,.25,.5].forEach(t=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=880;o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(.4,ctx.currentTime+t);g.gain.exponentialRampToValueAtTime(.01,ctx.currentTime+t+.2);o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+.22);});}catch(e){}}
+function sonar(){if(window.LCTONO&&LCTONO.play())return;try{ctx=ctx||new AudioContext();[0,.25,.5].forEach(t=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=880;o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(.4,ctx.currentTime+t);g.gain.exponentialRampToValueAtTime(.01,ctx.currentTime+t+.2);o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+.22);});}catch(e){}}
 // N.º de pedido (orden de llegada) + nombre del plato: sin precios, cliente, referencias ni notas
 function platos(txt){return String(txt||"").split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(\d+)\s*x\s*(.+)$/i);const n=m?+m[1]:1, nom=(m?m[2]:l).split("·")[0].trim();return `<div class="pl">${esc(nom)}${n>1?`<i>×${n}</i>`:""}</div>`;}).join("");}
 function cargar(){
