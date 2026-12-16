@@ -771,7 +771,7 @@ $("salir").onclick=()=>{ menuLat(false); api1({accion:"duenosalir"},15000).catch
 $("recargar").onclick=()=>{ menuLat(false); cargar(); };
 // Equipo: el dueño da de alta a quién entra a Caja y a Cocina con su correo (David 2026-12-16)
 $("equipo").onclick=()=>{ menuLat(false); verEquipo(); };
-const EQ={caja:{t:"🧾 Caja",c:"#2e7d4f",f:"#eaf5ee",i:["💵","🪙","🧾","💲","💰","🔢"]},cocina:{t:"👨‍🍳 Cocina",c:"#9c2b2b",f:"#f8ecec",i:["🥄","🍅","🥕","🍳","🥦","🍋"]},moto:{t:"🛵 Motorizados",c:"#1f5f99",f:"#e9f1f9",i:["🛵","📦","📍","🛣️","🏍️","⏱️"]}};
+const EQ={caja:{t:"🧾 Caja",c:"#2e7d4f",f:"#eaf5ee",i:["💵","🪙","🧾","💲","💰","🔢"]},cocina:{t:"👨‍🍳 Cocina",c:"#9c2b2b",f:"#f8ecec",i:["🥄","🍅","🥕","🍳","🥦","🍋"]},moto:{t:"🛵 Motorizados",c:"#1f5f99",f:"#e9f1f9",i:["🛵","🚦","📍","🛣️","🗺️","🧭"]}};
 const fondoEq=C=>{ const p=[[18,26],[70,20],[122,34],[40,78],[96,86],[150,72],[20,132],[72,140],[128,128]];
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="170" height="160"><g opacity=".2" font-size="26">${p.map((xy,k)=>`<text x="${xy[0]}" y="${xy[1]}" transform="rotate(${(k%3-1)*18} ${xy[0]} ${xy[1]})">${C.i[k%C.i.length]}</text>`).join("")}</g></svg>`;
   return `${C.f} url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`; };
