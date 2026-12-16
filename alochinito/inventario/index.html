@@ -2,7 +2,7 @@
 <html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Panel de control · Alo Chinito</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="../icono-192.png" type="image/png"><link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<meta name="theme-color" content="#2a2e34"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Panel de control">
+<meta name="theme-color" content="#0b0708"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Panel de control">
 <link rel="preconnect" href="https://fonts.gstatic.com"><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../comun/panel.css?v6"><link rel="stylesheet" href="../comun/alo3d.css?v3">
 <style>
@@ -274,10 +274,42 @@ body.app-inventario .card,body.app-inventario .hoja,body.app-inventario .capa>di
 body.app-inventario .cu span,body.app-inventario .tu-k div,body.app-inventario .cp-n div,body.app-inventario .tl,body.app-inventario .badge.info,body.app-inventario .chip{background:#14171b!important;color:#eef1f4!important;border:1px solid rgba(220,226,234,.18)}
 body.app-inventario .chip.on{background:linear-gradient(180deg,#f4f6f8,#c3cad2)!important;color:#1d2127!important}
 body.app-inventario .cu span b,body.app-inventario .kpi b{text-shadow:0 1px 2px rgba(0,0,0,.6)}
+
+/* ===== Tema neón futurista · barrio chino (2026-12-16) ===== */
+body.app-inventario{--vino-1:#0b0708;--fondo:radial-gradient(90% 50% at 100% 0%,rgba(255,40,70,.28),transparent 60%),radial-gradient(80% 45% at 0% 100%,rgba(255,190,60,.16),transparent 60%),linear-gradient(170deg,#1a0a0e 0%,#0d0608 45%,#060405 100%);
+  --vidrio:rgba(20,8,12,.88);--vidrio-2:rgba(10,4,6,.94);--borde-oro:rgba(255,200,90,.35);--borde-oro-f:rgba(255,210,110,.8);
+  --txt:#fff6ec;--txt-2:#f3dcc6;--txt-3:#c9a88f;--crema:#fff6ec;--neon:#ff2d55;--neon-oro:#ffc24a;
+  --g-vino:linear-gradient(180deg,#ff3b5c 0%,#c4122f 55%,#7d0a1d 100%);
+  --brillo-oro:0 0 0 1px rgba(255,194,74,.45),0 0 18px rgba(255,45,85,.35)}
+body.app-inventario{background:var(--fondo) fixed,#060405!important}
+body.app-inventario:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.35;
+  background-image:linear-gradient(rgba(255,45,85,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(255,45,85,.10) 1px,transparent 1px);background-size:34px 34px;
+  -webkit-mask-image:linear-gradient(180deg,transparent,#000 40%,transparent);mask-image:linear-gradient(180deg,transparent,#000 40%,transparent)}
+body.app-inventario main{position:relative;z-index:1}
+body.app-inventario header{position:sticky;background:linear-gradient(180deg,rgba(28,8,14,.96),rgba(12,4,7,.96))!important;border-bottom:1px solid rgba(255,45,85,.6)!important;box-shadow:0 0 22px rgba(255,45,85,.35),0 1px 0 rgba(255,194,74,.5)!important;padding-left:62px!important;min-height:64px}
+body.app-inventario header:after{background:linear-gradient(90deg,transparent,#ff2d55,#ffc24a,#ff2d55,transparent)!important;box-shadow:0 0 12px #ff2d55}
+.logo-esq{position:absolute;top:10px;left:10px;width:44px;height:44px;border-radius:50%;box-shadow:0 0 0 2px #ffc24a,0 0 14px rgba(255,194,74,.8),0 0 26px rgba(255,45,85,.6);z-index:2}
+body.app-inventario header h1{order:1;flex:1;text-align:left!important;color:#fff!important;text-shadow:0 0 8px rgba(255,45,85,.9),0 0 18px rgba(255,45,85,.5)!important;font-size:1.25rem!important;line-height:1.15}
+body.app-inventario header h1 .marca{display:block!important;color:#ffc24a!important;font-size:.66rem!important;letter-spacing:3px;text-shadow:0 0 8px rgba(255,194,74,.8)}
+body.app-inventario #recargar{order:2}body.app-inventario #salir{order:3}
+body.app-inventario #menu-btn{order:4}
+body.app-inventario #estado{order:5;flex:1;width:auto!important;color:#f3dcc6}
+body.app-inventario header button:not(.menu-btn){background:rgba(255,45,85,.08)!important;border:1px solid rgba(255,45,85,.7)!important;color:#fff!important;box-shadow:0 0 10px rgba(255,45,85,.45),inset 0 0 8px rgba(255,45,85,.25)!important}
+body.app-inventario .menu-btn{background:linear-gradient(180deg,#ffd36b,#e0a020)!important;color:#2a0a10!important;border:1px solid #ffe7a6!important;box-shadow:0 0 14px rgba(255,194,74,.6),0 3px 0 #8a5a00!important}
+body.app-inventario .menu-btn .hb i{background:#2a0a10!important}
+body.app-inventario .vidrio,body.app-inventario .kpi,body.app-inventario .card,body.app-inventario .hoja,body.app-inventario .capa>div{background:linear-gradient(165deg,rgba(40,12,18,.92),rgba(14,5,8,.96))!important;border:1px solid rgba(255,45,85,.45)!important;box-shadow:0 0 18px rgba(255,45,85,.18),inset 0 1px 0 rgba(255,194,74,.18)!important}
+body.app-inventario textarea,body.app-inventario input,body.app-inventario select{background:#0a0406!important;color:#fff6ec!important;border:1px solid rgba(255,194,74,.4)!important;border-radius:12px}
+body.app-inventario textarea:focus,body.app-inventario input:focus{outline:none;border-color:#ffc24a!important;box-shadow:0 0 0 2px rgba(255,194,74,.35),0 0 14px rgba(255,194,74,.4)}
+body.app-inventario .cu span,body.app-inventario .tu-k div,body.app-inventario .cp-n div,body.app-inventario .tl,body.app-inventario .badge.info,body.app-inventario .chip{background:#140609!important;color:#fff6ec!important;border:1px solid rgba(255,45,85,.35)!important}
+body.app-inventario .chip.on,nav.tabs>button.on{background:linear-gradient(180deg,#ff4d6a,#c4122f)!important;color:#fff!important;box-shadow:0 0 14px rgba(255,45,85,.6)!important}
+body.app-inventario nav.tabs{background:linear-gradient(170deg,rgba(34,10,16,.98),rgba(8,3,5,.99))!important;border:1px solid rgba(255,45,85,.5)!important;box-shadow:12px 0 40px rgba(255,45,85,.25)!important}
+body.app-inventario .b3d.vino{background:linear-gradient(180deg,#ff4d6a,#c4122f 55%,#7d0a1d)!important;color:#fff!important;box-shadow:0 0 14px rgba(255,45,85,.5)!important}
+body.app-inventario .marca{color:#ffc24a!important}
+body.app-inventario h2,body.app-inventario h3{color:#ffd88a;text-shadow:0 0 10px rgba(255,194,74,.45)}
 </style>
 <style>#moto-pend:empty{display:none}#moto-pend{margin:0 0 10px}.mp-btn{width:100%;font-size:1.15rem;padding:14px;border-radius:14px;border:0;background:#1e8449;color:#fff;font-weight:800}.mp-c{border:1px solid #ddd;border-radius:12px;padding:12px;margin:8px 0}.mp-c b{font-size:1.1rem}.mp-c .mp-b{display:flex;gap:8px;margin-top:10px}.mp-c .mp-b button{flex:1;font-size:1.05rem;padding:12px;border-radius:10px;border:0;font-weight:700}.mp-si{background:#1e8449;color:#fff}.mp-no{background:#eee;color:#b3121a}</style>
 </head><body class="app app-inventario">
-<header><button id="menu-btn" class="menu-btn" aria-label="Abrir menú"><span class="hb"><i></i><i></i><i></i></span><b id="menu-act">Menú</b></button><h1><span class="marca"><img src="../logo.png" alt="">Alo Chinito</span>📦 Inventario</h1><button id="recargar">⟳</button><button id="salir">Salir</button>
+<header><img class="logo-esq" src="../logo.png" alt="Alo Chinito"><button id="menu-btn" class="menu-btn" aria-label="Abrir menú"><span class="hb"><i></i><i></i><i></i></span><b id="menu-act">Menú</b></button><h1><span class="marca">Alo Chinito</span>⚙️ Panel de control</h1><button id="recargar">⟳</button><button id="salir">Salir</button>
 <div id="estado" style="width:100%">Conectando…</div></header>
 <main>
   <section id="moto-pend"></section>
