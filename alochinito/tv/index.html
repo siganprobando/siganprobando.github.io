@@ -15,7 +15,7 @@ html,body{height:100%;background:#1a0505;color:#fff;font-family:Poppins,system-u
 .num{display:inline-block;background:#e53935;color:#fff;font-weight:800;font-size:4vh;border-radius:1.2vh;padding:.2vh 1.6vh;margin-bottom:.8vh}
 .pl{font-size:5vh;font-weight:800;line-height:1.15;padding:.6vh 0}
 .pl+.pl{border-top:2px dashed rgba(0,0,0,.15)}
-.exs{margin-top:1.2vh;background:#ffd23f;border-radius:1.4vh;padding:.8vh 1.4vw}.exs b{display:block;font-size:2.6vh;letter-spacing:.1em;color:#7a1010}.exs .pl{font-size:4.2vh}.exs .pl+.pl{border-top:2px dashed rgba(0,0,0,.2)}
+.exs{margin-top:1.2vh;background:#1565c0;color:#fff;border-radius:1.4vh;padding:.8vh 1.4vw}.exs b{display:block;font-size:2.6vh;letter-spacing:.1em;color:#ffd23f}.exs .pl{font-size:4.2vh}.exs .pl+.pl{border-top:2px dashed rgba(255,255,255,.35)}.exs .pl i{background:#ffd23f;color:#1a0505}
 .pl i{font-style:normal;background:#e53935;color:#fff;border-radius:1vh;padding:0 1.2vh;margin-left:1vh;font-size:4.2vh}
 .vacio{grid-column:1/-1;text-align:center;font-size:5vh;opacity:.6;margin-top:25vh}
 .capa{position:fixed;inset:0;background:#1a0505;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3vh;z-index:9}
@@ -41,10 +41,12 @@ let vistos=null, ctx=null;
 const api=q=>fetch(LC.API+"?"+new URLSearchParams(Object.assign({app:LC.APP||"lochinito"},q))).then(r=>r.json());
 function sonar(){if(window.LCTONO&&(LCTONO.play()||LCTONO.pitidos()))return;try{ctx=ctx||new AudioContext();[0,.25,.5].forEach(t=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=880;o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(.4,ctx.currentTime+t);g.gain.exponentialRampToValueAtTime(.01,ctx.currentTime+t+.2);o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+.22);});}catch(e){}}
 // N.º de pedido (orden de llegada) + nombre del plato: sin precios, cliente, referencias ni notas
-// Platos con su cantidad (×N) y abajo, en un recuadro de otro color, los EXTRAS (categoría Adicionales) con su cantidad (David 2026-12-16)
-let EXTRAS=new Set(), EXT_T=0;
-function leerExtras(){ if(Date.now()-EXT_T<300000) return; EXT_T=Date.now(); api({accion:"menu"}).then(r=>{ if(!r.ok) return; const ant=EXTRAS.size; EXTRAS=new Set((r.productos||[]).filter(p=>/adicional|extra/i.test(p.cat||"")).map(p=>String(p.nombre).trim().toLowerCase())); if(!ant&&EXTRAS.size) setTimeout(cargar,50); }).catch(()=>{ EXT_T=0; }); }
-function esEx(nom){ return EXTRAS.has(nom.toLowerCase()); }
+// Platos con su cantidad (×N) y abajo, en un recuadro AZUL, los EXTRAS (categoría Adicionales) con su cantidad (David 2026-12-16)
+let EXTRAS=new Set(), PLATOS=new Set(), EXT_T=0;
+function leerExtras(){ if(Date.now()-EXT_T<300000) return; EXT_T=Date.now(); api({accion:"menu"}).then(r=>{ if(!r.ok) return; const ant=PLATOS.size, ps=r.productos||[], nm=p=>String(p.nombre).trim().toLowerCase(), ex=p=>/adicional|extra/i.test(p.cat||"");
+  EXTRAS=new Set(ps.filter(ex).map(nm)); PLATOS=new Set(ps.filter(p=>!ex(p)).map(nm)); if(!ant&&PLATOS.size) setTimeout(cargar,50); }).catch(()=>{ EXT_T=0; }); }
+// Es extra si está en Adicionales; si el nombre no está en el menú (p. ej. lo escribió la caja), también va en Extras
+function esEx(nom){ const k=nom.toLowerCase(); return EXTRAS.has(k)||(PLATOS.size>0&&!PLATOS.has(k)); }
 function lineas(txt){ return String(txt||"").split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(\d+)\s*x\s*(.+)$/i);return {n:m?+m[1]:1, nom:(m?m[2]:l).split("·")[0].trim()};}); }
 function platos(txt){ const L=lineas(txt), pl=L.filter(x=>!esEx(x.nom)), ex=L.filter(x=>esEx(x.nom)), f=x=>`<div class="pl">${esc(x.nom)}<i>×${x.n}</i></div>`;
   return pl.map(f).join("")+(ex.length?`<div class="exs"><b>➕ EXTRAS</b>${ex.map(f).join("")}</div>`:""); }
