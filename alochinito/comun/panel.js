@@ -104,8 +104,9 @@ function tarjeta(o){
   if(verDatos && dir){
     const g = dir.match(/^(-?\d+\.\d+),\s*(-?\d+\.\d+)\s*(?:\((?:Ref:\s*)?([\s\S]*)\))?$/);
     const destino = g ? g[1]+","+g[2] : dir;
-    const texto = g ? "Ubicación GPS del cliente"+(g[3]?" · Ref: "+esc(g[3]):"") : esc(dir);
-    extra += `<div class="dir">📍 ${texto}${ROL=="repartidor"?`<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destino)}">🧭 Cómo llegar</a>`:""}</div>`;
+    const dg = g ? dirGps(g[1],g[2]) : null;
+    const texto = g ? (dg&&dg.t ? "<b>"+esc(dg.t)+"</b>" : "Buscando la dirección…")+(g[3]?"<br>Ref: "+esc(g[3]):"") : esc(dir);
+    extra += `<div class="dir">📍 ${texto}${ROL=="caja"&&g?`<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(destino)}">🗺️ Ver en el mapa</a>`:""}${ROL=="repartidor"?`<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destino)}">🧭 Cómo llegar</a>`:""}</div>`;
   }
   return `<div class="card ${clase}"><div class="top"><b>${titulo}${o.Num&&o.Tipo=="pedido"?` <span class="num-ped">N.º ${esc(o.Num)}</span>`:""}</b><span>${esc(o.Hora)} · ${mins(o.Hora)}</span></div>
     ${o.Tipo=="pedido"?`<div class="items">${items}</div>`:""}${ROL=="cocina"&&o.Cliente&&o.Tipo=="pedido"?`<div class="nota">👤 ${esc(o.Cliente)}</div>`:""}${nota?`<div class="nota">📝 ${esc(nota)}</div>`:""}${extra}${precio}${linea(o)}
@@ -410,8 +411,30 @@ function verReporte(alCerrar){
     v.querySelector("[data-imp]").onclick=()=>window.print();
   }).catch(()=>{ v.remove(); alert("Sin conexión"); });
 }
+// ===== Dirección escrita a partir del GPS del cliente (OpenStreetMap), guardada en este teléfono (David 2026-12-16) =====
+const DIRS=(()=>{ try{ return JSON.parse(localStorage.getItem("dirs_gps")||"{}"); }catch(e){ return {}; } })(), DIR_COLA=[]; let DIR_T=0;
+function claveGps(a,b){ return (+a).toFixed(4)+","+(+b).toFixed(4); }
+const DIR_FALLO={};
+function dirGps(a,b){ const k=claveGps(a,b); if(DIRS[k]) return DIRS[k]; if(Date.now()-(DIR_FALLO[k]||0)<300000) return null; if(!DIR_COLA.includes(k)) DIR_COLA.push(k); if(!DIR_T) DIR_T=setTimeout(dirSig,50); return null; }
+function dirSig(){
+  const k=DIR_COLA.shift(); if(!k){ DIR_T=0; cargar(); return; } const [a,b]=k.split(",");
+  fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=es&lat="+a+"&lon="+b).then(r=>r.json()).then(j=>{
+    const d=j.address||{}, calle=d.road||d.pedestrian||d.residential||d.footway||"", zona=d.neighbourhood||d.suburb||d.quarter||d.hamlet||d.village||"", ciudad=d.city||d.town||d.municipality||d.county||"";
+    DIRS[k]={t:[calle,zona,ciudad].filter(Boolean).join(", ")||String(j.display_name||"").split(",").slice(0,3).join(","), z:zona||ciudad||""};
+    try{ localStorage.setItem("dirs_gps",JSON.stringify(DIRS)); }catch(e){}
+  }).catch(()=>{ DIR_FALLO[k]=Date.now(); }).finally(()=>{ DIR_T=setTimeout(dirSig,1100); });
+}
+function gpsDe(o){ const m=String(partir(o.Nota).dir||"").match(/^(-?\d+\.\d+),\s*(-?\d+\.\d+)/); return m?[+m[1],+m[2]]:null; }
+function kmEntre(p,q){ const R=6371,r=Math.PI/180,dl=(q[0]-p[0])*r,dn=(q[1]-p[1])*r,x=Math.sin(dl/2)**2+Math.cos(p[0]*r)*Math.cos(q[0]*r)*Math.sin(dn/2)**2; return 2*R*Math.asin(Math.sqrt(x)); }
+// Agrupa los pedidos listos que quedan cerca (a 2 km o menos) para dárselos a un solo motorizado
+function zonasListos(listos){
+  const gs=[];
+  listos.forEach(o=>{ const p=gpsDe(o); if(!p) return; let g=gs.find(g=>g.ps.some(q=>kmEntre(q,p)<=2)); if(!g){ g={ids:[],ps:[],nom:{}}; gs.push(g); } g.ids.push(String(o.ID)); g.ps.push(p);
+    const d=DIRS[claveGps(p[0],p[1])]; if(d&&d.z) g.nom[d.z]=(g.nom[d.z]||0)+1; });
+  return gs.map((g,i)=>({ids:g.ids, nombre:Object.keys(g.nom).sort((a,b)=>g.nom[b]-g.nom[a])[0]||("Zona "+(i+1))})).sort((a,b)=>b.ids.length-a.ids.length);
+}
 // ===== Despacho: Caja marca los pedidos listos y elige a qué motorizado entregarlos (David 2026-12-15) =====
-const MARCADOS=new Set(); let MOTOS=[], MOTOS_PEND=[], MOTOS_T=0, MOTO_SEL=localStorage.getItem("despacho_moto")||"";
+const MARCADOS=new Set(); let ZONAS=[], MOTOS=[], MOTOS_PEND=[], MOTOS_T=0, MOTO_SEL=localStorage.getItem("despacho_moto")||"";
 function leerMotos(f){ if(!PIN) return; api({accion:"motos",pin:PIN}).then(r=>{ if(r.ok){ MOTOS=r.motos||[]; MOTOS_PEND=r.pendientes||[]; MOTOS_T=Date.now(); if(f) f(); } }).catch(()=>{}); }
 function barraDespacho(ps){
   const listos=ps.filter(o=>o.Estado=="listo"&&!o.Mesa); [...MARCADOS].forEach(id=>{ if(!listos.some(o=>String(o.ID)==id)) MARCADOS.delete(id); });
@@ -421,16 +444,19 @@ function barraDespacho(ps){
   const disp=MOTOS.length?`<div class="desp-pend" style="color:inherit">Motorizados: <b>${MOTOS.map(m=>esc(m.nombre)).join(", ")}</b></div>`:"";
   if(!listos.length) return `<div class="despacho"><b>🛵 Despacho</b> · ${coc.length?`🍳 ${coc.join(", ")} en cocina. Cuando cocina toque «Listo» aparece aquí para elegir el motorizado.`:"sin pedidos listos para entregar."} ${disp}${pend}</div>`;
   const ops=MOTOS.map(m=>`<option ${m.nombre==MOTO_SEL?"selected":""}>${esc(m.nombre)}</option>`).join("");
+  ZONAS=zonasListos(listos);
+  const zon=ZONAS.length>1||(ZONAS[0]&&ZONAS[0].ids.length>1) ? `<div class="desp-zonas">📍 Por zona: ${ZONAS.map((z,i)=>`<button type="button" data-zona="${i}">${esc(z.nombre)} · ${z.ids.length}</button>`).join("")}<small>Toca una zona para marcar todos los pedidos de ahí y dárselos a un solo motorizado.</small></div>` : "";
   return `<div class="despacho desp-on"><b>🛵 Despacho · ${listos.length} listo${listos.length>1?"s":""}</b><div class="desp-f">
     <button type="button" data-marca-todo>${MARCADOS.size==listos.length?"Desmarcar":"Marcar todos"}</button>
     <select id="desp-moto"><option value="">Elegir motorizado…</option>${ops}</select>
     <button type="button" class="desp-ok" data-asignar ${MARCADOS.size?"":"disabled"}>Entregar ${MARCADOS.size||""} ${MARCADOS.size==1?"pedido":"pedidos"}</button>
-    </div>${MOTOS.length?"":`<div class="desp-pend">No hay motorizados. Agrégalos en Panel de control › Equipo.</div>`}${pend}</div>`;
+    </div>${zon}${MOTOS.length?"":`<div class="desp-pend">No hay motorizados. Agrégalos en Panel de control › Equipo.</div>`}${pend}</div>`;
 }
 function activarDespacho(){
   const L=$("lista");
   L.querySelectorAll("input[data-asig]").forEach(c=>c.onchange=()=>{ c.checked?MARCADOS.add(c.dataset.asig):MARCADOS.delete(c.dataset.asig); cargar(); });
   const t=L.querySelector("[data-marca-todo]"); if(t) t.onclick=()=>{ const cs=[...L.querySelectorAll("input[data-asig]")]; const todos=cs.every(c=>c.checked); cs.forEach(c=>todos?MARCADOS.delete(c.dataset.asig):MARCADOS.add(c.dataset.asig)); cargar(); };
+  L.querySelectorAll("[data-zona]").forEach(b=>b.onclick=()=>{ const z=ZONAS[+b.dataset.zona]; if(!z) return; MARCADOS.clear(); z.ids.forEach(id=>MARCADOS.add(id)); cargar(); });
   const s=$("desp-moto"); if(s) s.onchange=()=>{ MOTO_SEL=s.value; localStorage.setItem("despacho_moto",MOTO_SEL); };
   const a=L.querySelector("[data-asignar]"); if(a) a.onclick=()=>{
     const m=($("desp-moto")||{}).value; if(!m){ alert("Elige el motorizado"); return; }
