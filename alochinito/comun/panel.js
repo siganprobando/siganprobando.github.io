@@ -8,7 +8,9 @@ const CON_NOMBRE = true;                     // todos entran con su nombre: cada
 const CLAVE_NOMBRE = ROL+"_nombre";
 const $ = id => document.getElementById(id);
 const esc = s => String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let API = "", PIN = localStorage.getItem("pin_"+ROL) || "", MESERO = localStorage.getItem(CLAVE_NOMBRE) || "";
+const EQ = ROL=="caja"||ROL=="cocina";      // caja y cocina entran con correo y clave (David 2026-12-16)
+let SES = EQ ? (localStorage.getItem("es_"+ROL)||"") : "";
+let API = "", PIN = EQ ? (SES?"s":"") : (localStorage.getItem("pin_"+ROL) || ""), MESERO = localStorage.getItem(CLAVE_NOMBRE) || "";
 let vistos = null, audio = null, ocupado = false;
 
 function parseCSV(t){const R=[];let r=[],c="",q=false;for(let i=0;i<t.length;i++){const x=t[i];if(q){if(x=='"'){if(t[i+1]=='"'){c+='"';i++}else q=false}else c+=x}else if(x=='"')q=true;else if(x==','){r.push(c);c=""}else if(x=='\n'){r.push(c);R.push(r);r=[];c=""}else if(x!='\r')c+=x}if(c||r.length){r.push(c);R.push(r)}return R}
@@ -19,8 +21,9 @@ function sonar(){ if(window.LCTONO&&LCTONO.play()){ if(navigator.vibrate) naviga
   }catch(e){}
   if(navigator.vibrate) navigator.vibrate([300,150,300]);
 }
-const apiPost = d => fetch(API+"?app="+encodeURIComponent(LC.APP||"lochinito"),{method:"POST",body:JSON.stringify(Object.assign({app:LC.APP||"lochinito"},d))}).then(r=>r.json());
-const api = q => fetch(API+"?"+new URLSearchParams(Object.assign({app:LC.APP||"lochinito"},q))).then(r=>r.json());
+const conSes = o => (EQ&&SES) ? Object.assign(o,{es:SES,erol:ROL}) : o;
+const apiPost = d => fetch(API+"?app="+encodeURIComponent(LC.APP||"lochinito"),{method:"POST",body:JSON.stringify(conSes(Object.assign({app:LC.APP||"lochinito"},d)))}).then(r=>r.json());
+const api = q => fetch(API+"?"+new URLSearchParams(conSes(Object.assign({app:LC.APP||"lochinito"},q)))).then(r=>r.json());
 
 function mins(h){ if(!h) return ""; const [a,b]=h.split(":").map(Number); const d=new Date(); let m=d.getHours()*60+d.getMinutes()-(a*60+b); if(m<0)m+=1440; return m<1?"ahora":"hace "+m+" min"; }
 
@@ -462,7 +465,7 @@ function formMoto(){
 function cargar(){
   if(ocupado) return; ocupado=true;
   api(ROL=="repartidor"?{accion:"motolista",s:PIN}:{accion:"lista",rol:ROL,pin:PIN}).then(r=>{
-    if(!r.ok){ if(r.error=="SESION"){ localStorage.removeItem("pin_"+ROL); PIN=""; pedirPin("Entra con tu correo y tu clave"); } else if(r.error=="PIN"){ localStorage.removeItem("pin_"+ROL); PIN=""; pedirPin("PIN incorrecto"); } else $("estado").textContent="⚠️ "+r.error; return; }
+    if(!r.ok){ if(r.error=="SESION"){ localStorage.removeItem("pin_"+ROL); localStorage.removeItem("es_"+ROL); SES=""; PIN=""; pedirPin("Entra con tu correo y tu clave"); } else if(r.error=="PIN"){ localStorage.removeItem("pin_"+ROL); PIN=""; pedirPin("PIN incorrecto"); } else $("estado").textContent="⚠️ "+r.error; return; }
     if(ROL=="repartidor" && r.nombre){ MESERO=r.nombre; localStorage.setItem(CLAVE_NOMBRE,MESERO); $("rol").textContent="Motorizado · "+MESERO; }
     $("estado").textContent="🟢 Conectado · "+new Date().toLocaleTimeString("es-VE",{hour:"2-digit",minute:"2-digit"});
     MESAS = (r.mesas || []).filter(m=>esMia(m.mesa));
@@ -499,10 +502,26 @@ function toast(t){ let d=document.getElementById("toast"); if(!d){ d=document.cr
   d.textContent=t; d.className="on"; clearTimeout(d._t); d._t=setTimeout(()=>d.className="",6000); }
 function pedirPin(msg){
   $("login").style.display="flex"; $("login-msg").textContent=msg||"";
-  if(ROL=="repartidor"){ $("m-email").value=localStorage.getItem("moto_email")||""; return; }
+  if(ROL=="repartidor"||EQ){ $("m-email").value=localStorage.getItem(EQ?"eq_email":"moto_email")||""; return; }
   $("mesero-nombre").style.display = CON_NOMBRE ? "block" : "none";
   $("mesero-nombre").value = MESERO;
 }
+if(EQ){                                      // caja y cocina: correo y clave que da de alta el Panel de control
+  $("entrar").onclick=()=>{
+    const e=$("m-email").value.trim(), c=$("m-clave").value; if(!e||!c){ $("login-msg").textContent="Escribe tu correo y tu clave"; return; }
+    $("entrar").disabled=true; $("login-msg").textContent="Entrando…";
+    api({accion:"equipoentrar",erol:ROL,email:e,clave:c}).then(r=>{ $("entrar").disabled=false;
+      if(!r.ok){ $("login-msg").textContent=r.error; return; }
+      localStorage.setItem("eq_email",e); SES=r.s; localStorage.setItem("es_"+ROL,SES); PIN="s"; MESERO=r.nombre; localStorage.setItem(CLAVE_NOMBRE,MESERO);
+      $("rol").textContent=NOMBRES[ROL]+" · "+MESERO; $("m-clave").value=""; $("login").style.display="none"; $("login-msg").textContent=""; sonar(); vistos=null; cargar(); verTv(); })
+    .catch(()=>{ $("entrar").disabled=false; $("login-msg").textContent="Sin conexión"; });
+  };
+  $("m-olvide").onclick=()=>{
+    const e=$("m-email").value.trim(); if(!e){ $("login-msg").textContent="Primero escribe tu correo"; return; }
+    $("login-msg").textContent="Enviando…";
+    api({accion:"equipoolvide",erol:ROL,email:e}).then(r=>{ $("login-msg").textContent=r.ok?r.msg:r.error; }).catch(()=>{ $("login-msg").textContent="Sin conexión"; });
+  };
+} else
 if(ROL=="repartidor"){                       // motorizado: entra con su correo y su clave (David 2026-12-15)
   $("entrar").onclick=()=>{
     const e=$("m-email").value.trim(), c=$("m-clave").value; if(!e||!c){ $("login-msg").textContent="Escribe tu correo y tu clave"; return; }
@@ -528,7 +547,18 @@ $("entrar").onclick=()=>{
   if(CON_NOMBRE){ const n=$("mesero-nombre").value.trim(); if(!n){ $("login-msg").textContent="Escribe tu nombre"; return; } MESERO=n; localStorage.setItem(CLAVE_NOMBRE,n); }
   PIN=p; localStorage.setItem("pin_"+ROL,p); $("login").style.display="none"; sonar(); vistos=null; cargar();
 };
-if(ROL!="repartidor") $("salir").onclick=()=>{ localStorage.removeItem("pin_"+ROL); PIN=""; pedirPin(); };
+function salirEq(){ if(SES) api({accion:"equiposalir",erol:ROL,es:SES}).catch(()=>{}); localStorage.removeItem("es_"+ROL); SES=""; PIN=""; }
+if(ROL!="repartidor") $("salir").onclick=()=>{ if(EQ){ if(!confirm("¿Cerrar tu sesión?")) return; salirEq(); } localStorage.removeItem("pin_"+ROL); PIN=""; pedirPin(); };
+// Cocina enciende o apaga la pantalla de Cocina TV (sin PIN en el televisor)
+let TV_ON=null;
+function verTv(){ if(ROL!="cocina"||!API) return;
+  let b=$("tv-btn"); if(!b){ b=document.createElement("button"); b.id="tv-btn"; b.type="button"; document.body.appendChild(b);
+    const st=document.createElement("style"); st.textContent="#tv-btn{position:fixed;right:14px;bottom:14px;z-index:900;border:0;border-radius:999px;padding:14px 18px;font:inherit;font-weight:800;font-size:1rem;box-shadow:0 6px 18px rgba(0,0,0,.35);background:#2b2b2b;color:#fff}#tv-btn.on{background:#1e8449}"; document.head.appendChild(st);
+    b.onclick=()=>{ if(!PIN) return; const si=!TV_ON; b.disabled=true; b.textContent="…";
+      api({accion:"tvactivar",si:si?1:0}).then(r=>{ b.disabled=false; if(!r.ok){ alert(r.error); return pintaTv(); } TV_ON=r.activa; pintaTv(); toast(TV_ON?"📺 Pantalla de TV encendida":"📺 Pantalla de TV apagada"); }).catch(()=>{ b.disabled=false; pintaTv(); alert("Sin conexión"); }); }; }
+  api({accion:"tvestado"}).then(r=>{ if(r.ok){ TV_ON=r.activa; pintaTv(); } }).catch(()=>{});
+}
+function pintaTv(){ const b=$("tv-btn"); if(!b) return; b.classList.toggle("on",!!TV_ON); b.textContent=TV_ON?"📺 TV encendida · Apagar":"📺 Encender TV"; }
 if($("tickets")) $("tickets").onclick=()=>verTickets();
 function cerrarCaja(p){
   if(!p){ pedirPin("Escribe el PIN para cerrar la caja"); return; }
@@ -537,7 +567,7 @@ function cerrarCaja(p){
   api({accion:"lista",rol:ROL,pin:p}).then(r=>{
     if(!r.ok){ const m = r.error=="PIN" ? "PIN incorrecto" : r.error; pedirPin(m); return; }
     PIN=p; verReporte(()=>{});
-    localStorage.removeItem("pin_"+ROL); PIN=""; $("pin").value="";
+    if(EQ) salirEq(); localStorage.removeItem("pin_"+ROL); PIN=""; $("pin").value="";
     $("ventas").textContent=""; $("lista").innerHTML='<div class="vacio">Caja cerrada.</div>';
     pedirPin("Caja cerrada · Hoy: "+r.pedidosHoy+" pedidos · $"+Number(r.ventasHoy).toFixed(2));
     $("login-msg").style.color="#1e8449"; setTimeout(()=>{ $("login-msg").style.color=""; },8000);
@@ -550,6 +580,7 @@ $("activar").onclick=()=>{ $("activar").closest(".capa").style.display="none"; s
 
 document.title = NOMBRES[ROL]+" · Alo Chinito";
 $("rol").textContent = NOMBRES[ROL] + (CON_NOMBRE&&MESERO?" · "+MESERO:"");
+if(EQ&&PIN) setTimeout(verTv,500);
 API = LC.API || "";
 if(!/^https:\/\/script\.google\.com\//.test(API)){ $("estado").textContent="⚠️ Falta la URL del sistema en config.js."; }
 else {

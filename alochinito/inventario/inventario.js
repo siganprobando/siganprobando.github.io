@@ -769,6 +769,25 @@ $("olvide").onclick=()=>{ const e=$("correo").value.trim(); if(!e){ lmsg("Escrib
   lmsg("Enviando…"); api1({accion:"duenoolvide",email:e},25000).then(r=>lmsg(r.ok?r.msg:r.error)).catch(()=>lmsg("Sin conexión")); };
 $("salir").onclick=()=>{ menuLat(false); api1({accion:"duenosalir"},15000).catch(()=>{}); PIN=""; localStorage.removeItem("dueno_s"); login(); };
 $("recargar").onclick=()=>{ menuLat(false); cargar(); };
+// Equipo: el dueño da de alta a quién entra a Caja y a Cocina con su correo (David 2026-12-16)
+$("equipo").onclick=()=>{ menuLat(false); verEquipo(); };
+function verEquipo(){
+  const m=modal(`<h3>👥 Equipo de Caja y Cocina</h3><p>Cada persona entra con su correo y su clave. Al agregarla, le llega un correo para crear su clave.</p><div id="eq-l">Cargando…</div>
+    <div class="mn-f" style="margin-top:12px"><label>Agregar persona</label><input id="eq-n" placeholder="Nombre"><input id="eq-e" type="email" placeholder="Correo" style="margin-top:8px">
+    <div class="mn-bt"><button class="b3d verde" data-r="caja">🧾 A Caja</button><button class="b3d vino" data-r="cocina">👨‍🍳 A Cocina</button></div></div>
+    <button data-x style="width:100%;margin-top:10px">Cerrar</button>`);
+  const pinta=()=>api({accion:"equipolista"}).then(r=>{ if(!r.ok){ m.querySelector("#eq-l").textContent=r.error; return; }
+    const fila=(rol,x)=>`<div class="mp-c"><b>${esc(x.nombre)}</b> <small class="gris">${x.activo?"✅ con clave":"⏳ falta crear clave"}</small><br>✉️ ${esc(x.email)}<div class="mp-b"><button class="mp-no" data-q="${esc(x.email)}" data-qr="${rol}">Quitar</button></div></div>`;
+    m.querySelector("#eq-l").innerHTML=[["caja","🧾 Caja"],["cocina","👨‍🍳 Cocina"]].map(([k,t])=>`<b>${t}</b>${(r.equipo[k]||[]).map(x=>fila(k,x)).join("")||'<p class="gris">Nadie todavía</p>'}`).join("");
+    m.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{ if(!confirm("¿Quitar a esta persona? Ya no podrá entrar.")) return; b.disabled=true;
+      api({accion:"equipoquitar",erol:b.dataset.qr,email:b.dataset.q}).then(x=>{ if(!x.ok) alert(x.error); pinta(); }).catch(()=>{ alert("Sin conexión"); b.disabled=false; }); });
+  }).catch(()=>{ m.querySelector("#eq-l").textContent="Sin conexión"; });
+  m.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{ const n=m.querySelector("#eq-n").value.trim(), e=m.querySelector("#eq-e").value.trim();
+    if(n.length<2) return alert("Escribe el nombre"); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return alert("Escribe un correo válido");
+    b.disabled=true; api({accion:"equipoagregar",erol:b.dataset.r,nombre:n,email:e}).then(x=>{ b.disabled=false; if(!x.ok) return alert(x.error);
+      toast("✓ "+n+" agregado. Le llegó el correo para crear su clave."); m.querySelector("#eq-n").value=""; m.querySelector("#eq-e").value=""; pinta(); }).catch(()=>{ b.disabled=false; alert("Sin conexión"); }); });
+  pinta();
+}
 if($("nuevo")) $("nuevo").onclick=()=>editar(null);
 
 if($("q2")) $("q2").oninput=e=>{ Q2=e.target.value; pintarRec(); };

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crear clave · Caja · Aló Chinito</title><link rel="icon" href="../icono-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0;font-family:Poppins,sans-serif;background:#7a0d0d;color:#222;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.c{background:#fff;border-radius:18px;padding:26px 22px;max-width:380px;width:100%;text-align:center}img{width:110px}h2{margin:8px 0 14px}
+input{width:100%;box-sizing:border-box;font-size:1.15rem;padding:14px;border-radius:12px;border:1px solid #ccc;margin:6px 0}
+button,a.b{display:block;width:100%;box-sizing:border-box;font-size:1.15rem;padding:14px;border-radius:12px;border:0;background:#b3121a;color:#fff;font-weight:700;margin-top:10px;text-decoration:none}
+#m{min-height:1.3em;margin:8px 0;color:#c0392b}</style></head><body>
+<div class="c"><img src="../logo.png" alt=""><h2>🧾 Crea tu clave</h2>
+<div id="f"><input id="c1" type="password" autocomplete="new-password" placeholder="Clave nueva (mínimo 6)"><input id="c2" type="password" autocomplete="new-password" placeholder="Repite la clave"><div id="m"></div><button id="g">Guardar clave</button></div>
+<a class="b" id="ir" href="./" style="display:none">Ir a mi pantalla</a></div>
+<script src="../config.js?v9"></script><script>
+const t=new URLSearchParams(location.search).get("t")||"", $=i=>document.getElementById(i);
+if(!t){ $("m").textContent="Enlace incompleto. Pide otro desde tu pantalla."; $("g").disabled=true; }
+$("g").onclick=()=>{ const a=$("c1").value,b=$("c2").value;
+  if(a.length<6){ $("m").textContent="Mínimo 6 caracteres"; return; } if(a!==b){ $("m").textContent="Las claves no coinciden"; return; }
+  $("g").disabled=true; $("m").style.color="#555"; $("m").textContent="Guardando…";
+  fetch(LC.API+"?"+new URLSearchParams({app:LC.APP||"lochinito",accion:"equipoclave",erol:"caja",t,clave:a})).then(r=>r.json()).then(r=>{
+    if(!r.ok){ $("g").disabled=false; $("m").style.color="#c0392b"; $("m").textContent=r.error; return; }
+    try{ localStorage.setItem("eq_email",r.email); }catch(e){}
+    history.replaceState(null,"",location.pathname);
+    $("f").innerHTML='<p style="font-size:1.15rem">✅ Listo, '+String(r.nombre).replace(/[<>&]/g,"")+'. Ya puedes entrar con tu correo y tu clave.</p>'; $("ir").style.display="block";
+  }).catch(()=>{ $("g").disabled=false; $("m").textContent="Sin conexión"; });
+};
+</script></body></html>

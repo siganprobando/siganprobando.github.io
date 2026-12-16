@@ -20,23 +20,26 @@ html,body{height:100%;background:#1a0505;color:#fff;font-family:Poppins,system-u
 .capa{position:fixed;inset:0;background:#1a0505;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3vh;z-index:9}
 .capa img{height:22vh}.capa input,.capa button{font:inherit;font-size:4vh;padding:1.5vh 3vw;border-radius:2vh;border:0;text-align:center}
 .capa button{background:#ffd23f;color:#1a0505;font-weight:800;cursor:pointer}
+#dvd{position:fixed;inset:0;background:#000;z-index:20;overflow:hidden}#dvd small{position:absolute;left:0;right:0;bottom:3vh;text-align:center;font-size:2.2vh;opacity:.35}#bola{position:absolute;left:0;top:0;width:22vh;height:auto;will-change:transform;filter:drop-shadow(0 0 2vh rgba(255,210,63,.35))}
 @keyframes entra{from{transform:scale(.9);opacity:0}}
 </style></head><body>
 <div id="top"><img src="../logo.png" alt=""><b>COCINA</b><span id="estado">Conectando…</span></div>
 <div id="lista"></div>
-<div class="capa" id="capa"><img src="../logo.png" alt=""><input id="pin" type="password" inputmode="numeric" placeholder="PIN de cocina" style="display:none"><button id="ok">Empezar</button><div id="msg" style="font-size:3vh"></div></div>
+<div id="dvd"><img id="bola" src="../logo.png" alt=""><small id="dvd-m">Pantalla apagada · se enciende desde la Cocina</small></div>
 <script src="../config.js?v9"></script><script src="../comun/tono.js?v3"></script>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let PIN=localStorage.getItem("pin_tv")||localStorage.getItem("pin_cocina")||"", vistos=null, ctx=null;
+let vistos=null, ctx=null;
 const api=q=>fetch(LC.API+"?"+new URLSearchParams(Object.assign({app:LC.APP||"lochinito"},q))).then(r=>r.json());
 function sonar(){if(window.LCTONO&&LCTONO.play())return;try{ctx=ctx||new AudioContext();[0,.25,.5].forEach(t=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=880;o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(.4,ctx.currentTime+t);g.gain.exponentialRampToValueAtTime(.01,ctx.currentTime+t+.2);o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+.22);});}catch(e){}}
 // N.º de pedido (orden de llegada) + nombre del plato: sin precios, cliente, referencias ni notas
 function platos(txt){return String(txt||"").split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(\d+)\s*x\s*(.+)$/i);const n=m?+m[1]:1, nom=(m?m[2]:l).split("·")[0].trim();return `<div class="pl">${esc(nom)}${n>1?`<i>×${n}</i>`:""}</div>`;}).join("");}
+let ENC=false, timer=0;
 function cargar(){
-  api({accion:"lista",rol:"cocina",pin:PIN}).then(r=>{
-    if(!r.ok){ if(r.error=="PIN"){localStorage.removeItem("pin_tv");PIN="";pedir("PIN incorrecto");} return; }
+  api({accion:"lista",tv:1}).then(r=>{
+    if(!r.ok){ if(r.error=="TV_APAGADA") apagar(); else $("estado").textContent="⚠️ "+r.error; return; }
+    encender();
     $("estado").textContent="🟢 "+new Date().toLocaleTimeString("es-VE",{hour:"2-digit",minute:"2-digit"});
     const ps=(r.pedidos||[]).filter(o=>o.Tipo=="pedido"&&o.Estado=="en cocina").sort((a,b)=>(+a.Num||0)-(+b.Num||0)||String(a.ID).localeCompare(String(b.ID)));
     const ids=new Set(ps.map(o=>o.ID)), nuevos=vistos?ps.filter(o=>!vistos.has(o.ID)).map(o=>o.ID):[];
@@ -45,11 +48,16 @@ function cargar(){
     $("lista").innerHTML=ps.length?ps.map(o=>`<div class="p${nuevos.includes(o.ID)?" nuevo":""}"><div class="num">N.º ${esc(o.Num)}</div>${platos(o.Pedido)}</div>`).join(""):`<div class="vacio">Sin pedidos por ahora</div>`;
   }).catch(()=>$("estado").textContent="⚠️ Sin conexión, reintentando…");
 }
-function pedir(m){$("capa").style.display="flex";$("pin").style.display="";$("msg").textContent=m||"";$("pin").focus();}
-$("ok").onclick=()=>{ try{ctx=new AudioContext();}catch(e){}
-  if(!PIN){const p=$("pin").value.trim(); if(!p){pedir("Escribe el PIN de cocina");return;} PIN=p; localStorage.setItem("pin_tv",p);}
-  $("capa").style.display="none"; try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}catch(e){}
-  cargar(); setInterval(cargar,8000);
-};
-if(!PIN) $("pin").style.display="";
+function encender(){ if(ENC) return; ENC=true; $("dvd").style.display="none"; vistos=null; }
+function apagar(){ ENC=false; vistos=null; $("lista").innerHTML=""; $("dvd").style.display="block"; if(window.LCTONO) LCTONO.parar(); }
+/* Logo rebotando por las paredes mientras la pantalla está apagada */
+(function(){ const b=$("bola"); let x=50,y=50,vx=2.2,vy=1.8,h=0;
+  function paso(){ if($("dvd").style.display!="none"){ const W=innerWidth-b.offsetWidth, H=innerHeight-b.offsetHeight;
+      x+=vx; y+=vy; let g=false; if(x<=0||x>=W){ vx=-vx; x=Math.max(0,Math.min(W,x)); g=true; } if(y<=0||y>=H){ vy=-vy; y=Math.max(0,Math.min(H,y)); g=true; }
+      if(g){ h=(h+67)%360; b.style.filter="hue-rotate("+h+"deg) drop-shadow(0 0 2vh rgba(255,210,63,.35))"; }
+      b.style.transform="translate("+x+"px,"+y+"px)"; }
+    requestAnimationFrame(paso); }
+  requestAnimationFrame(paso); })();
+document.addEventListener("pointerdown",()=>{ try{ ctx=ctx||new AudioContext(); ctx.resume&&ctx.resume(); }catch(e){} try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}catch(e){} },{once:true});
+cargar(); setInterval(cargar,6000);
 </script></body></html>
