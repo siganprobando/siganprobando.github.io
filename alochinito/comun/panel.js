@@ -551,12 +551,34 @@ function salirEq(){ if(SES) api({accion:"equiposalir",erol:ROL,es:SES}).catch(()
 if(ROL!="repartidor") $("salir").onclick=()=>{ if(EQ){ if(!confirm("¿Cerrar tu sesión?")) return; salirEq(); } localStorage.removeItem("pin_"+ROL); PIN=""; pedirPin(); };
 // Cocina enciende o apaga la pantalla de Cocina TV (sin PIN en el televisor)
 let TV_ON=null;
-function verTv(){ if(ROL!="cocina"||!API) return;
+function verTv(){ if(ROL!="cocina"||!API) return; verCocineras();
   let b=$("tv-btn"); if(!b){ b=document.createElement("button"); b.id="tv-btn"; b.type="button"; document.body.appendChild(b);
     const st=document.createElement("style"); st.textContent="#tv-btn{position:fixed;right:14px;bottom:14px;z-index:900;border:0;border-radius:999px;padding:14px 18px;font:inherit;font-weight:800;font-size:1rem;box-shadow:0 6px 18px rgba(0,0,0,.35);background:#2b2b2b;color:#fff}#tv-btn.on{background:#1e8449}"; document.head.appendChild(st);
     b.onclick=()=>{ if(!PIN) return; const si=!TV_ON; b.disabled=true; b.textContent="…";
       api({accion:"tvactivar",si:si?1:0}).then(r=>{ b.disabled=false; if(!r.ok){ alert(r.error); return pintaTv(); } TV_ON=r.activa; pintaTv(); toast(TV_ON?"📺 Pantalla de TV encendida":"📺 Pantalla de TV apagada"); }).catch(()=>{ b.disabled=false; pintaTv(); alert("Sin conexión"); }); }; }
   api({accion:"tvestado"}).then(r=>{ if(r.ok){ TV_ON=r.activa; pintaTv(); } }).catch(()=>{});
+}
+// Cocineras en la TV: quien maneja Cocina toca las que están trabajando y salen con su foto en la TV (David 2026-12-16)
+function verCocineras(){ if(ROL!="cocina"||$("coc-btn")) return;
+  const b=document.createElement("button"); b.id="coc-btn"; b.type="button"; b.textContent="👩‍🍳 Cocineras en TV"; document.body.appendChild(b);
+  const st=document.createElement("style"); st.textContent=`#coc-btn{position:fixed;right:14px;bottom:80px;z-index:900;border:0;border-radius:999px;padding:14px 18px;font:inherit;font-weight:800;font-size:1rem;box-shadow:0 6px 18px rgba(0,0,0,.35);background:#9c2b2b;color:#fff}
+#coc-v{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:14px}
+#coc-v .h{background:#141826;color:#fff;border-radius:14px;width:100%;max-width:460px;max-height:92vh;overflow:auto;padding:20px;text-align:center}
+#coc-v h3{margin:0 0 4px}#coc-v p{margin:0 0 14px;opacity:.8;font-size:.95rem}
+#coc-v .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}
+#coc-v .c{border:3px solid transparent;border-radius:14px;background:#222838;color:#fff;padding:12px 8px;font:inherit;font-weight:700;position:relative}
+#coc-v .c.on{border-color:#2ecc71;background:#1d3a2a}#coc-v .c.on:after{content:"✓";position:absolute;top:6px;right:8px;background:#2ecc71;color:#fff;border-radius:50%;width:24px;height:24px;line-height:24px}
+#coc-v .c img,#coc-v .c span.av{display:block;width:76px;height:76px;margin:0 auto 8px;border-radius:50%;object-fit:cover;background:#9c2b2b;font-size:30px;line-height:76px}
+#coc-v .ok{display:block;width:100%;margin-top:16px;padding:15px;border:0;border-radius:12px;background:#1e8449;color:#fff;font:inherit;font-weight:800;font-size:1.1rem}
+#coc-v .x{display:block;width:100%;margin-top:8px;padding:12px;border:0;background:none;color:#aaa;font:inherit}`; document.head.appendChild(st);
+  b.onclick=()=>{ if(!PIN&&!SES) return; const v=document.createElement("div"); v.id="coc-v"; v.innerHTML=`<div class="h"><h3>👩‍🍳 ¿Quiénes están cocinando?</h3><p>Toca a las que están trabajando ahora. Salen con su foto en la TV.</p><div class="g">Cargando…</div><button class="ok" disabled>Guardar</button><button class="x">Cerrar</button></div>`; document.body.appendChild(v);
+    const q=x=>v.querySelector(x); q(".x").onclick=()=>v.remove(); v.onclick=e=>{ if(e.target===v) v.remove(); };
+    api({accion:"tvcocineras",pin:PIN}).then(r=>{ if(!r.ok){ q(".g").textContent=r.error=="SESION"?"Vuelve a entrar a Cocina.":r.error; return; }
+      const L=r.cocineras||[]; if(!L.length){ q(".g").innerHTML="<p style='grid-column:1/-1'>No hay cocineras registradas. Agrégalas en Panel de control › Equipo › Cocina.</p>"; return; }
+      q(".g").innerHTML=L.map(c=>`<button type="button" class="c${c.tv?" on":""}" data-e="${esc(c.email)}">${c.foto?`<img src="${esc(c.foto)}" alt="">`:`<span class="av">${esc((c.nombre||"?")[0].toUpperCase())}</span>`}${esc(c.nombre)}</button>`).join("");
+      v.querySelectorAll(".c").forEach(x=>x.onclick=()=>x.classList.toggle("on")); q(".ok").disabled=false;
+      q(".ok").onclick=()=>{ const sel=[...v.querySelectorAll(".c.on")].map(x=>x.dataset.e); q(".ok").disabled=true; q(".ok").textContent="Guardando…";
+        api({accion:"tvcocineras",pin:PIN,sel:JSON.stringify(sel)}).then(x=>{ if(!x.ok){ alert(x.error); q(".ok").disabled=false; q(".ok").textContent="Guardar"; return; } v.remove(); toast(sel.length?"👩‍🍳 "+sel.length+" en la TV":"👩‍🍳 Nadie en la TV"); }).catch(()=>{ alert("Sin conexión"); q(".ok").disabled=false; q(".ok").textContent="Guardar"; }); }; }).catch(()=>{ q(".g").textContent="Sin conexión"; }); };
 }
 // Caja carga un pedido que llegó por llamada o por fuera: abre el menú en modo caja
 function verPedTel(){ if(ROL!="caja"||$("ptel-btn")) return;
