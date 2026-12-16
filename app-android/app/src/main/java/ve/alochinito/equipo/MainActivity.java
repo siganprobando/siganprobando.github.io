@@ -56,8 +56,7 @@ public class MainActivity extends Activity {
     /* Con cada versión nueva de la app se borra la copia vieja de las pantallas */
     try { int v = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
       if (pref.getInt("ver", 0) != v) { web.clearCache(true); pref.edit().putInt("ver", v).apply(); } } catch (Exception e) {}
-    String ruta = pref.getString("ruta", "");
-    if (ruta.isEmpty()) web.loadUrl(ELEGIR); else abrir(ruta);
+    abrir(BuildConfig.RUTA);   /* cada app abre siempre su propia pantalla */
     pedirPermisos();
   }
 
@@ -99,9 +98,7 @@ public class MainActivity extends Activity {
   @Override public void onBackPressed() {
     if (web.canGoBack()) { web.goBack(); return; }
     if (web.getUrl() != null && web.getUrl().startsWith(ELEGIR)) { moveTaskToBack(true); return; }
-    new AlertDialog.Builder(this).setTitle("Aló Chinito Equipo")
-      .setItems(new String[]{"Seguir atento en segundo plano", "Cambiar de pantalla"}, (d, w) -> { if (w == 0) moveTaskToBack(true); else elegirOtra(); })
-      .show();
+    moveTaskToBack(true);   /* sigue atento en segundo plano */
   }
 
   /* No se pausa el WebView en onPause: así sigue revisando pedidos y puede sonar */
@@ -112,7 +109,7 @@ public class MainActivity extends Activity {
 
   class Puente {
     @JavascriptInterface public boolean esApp() { return true; }
-    @JavascriptInterface public void elegir(String ruta) { runOnUiThread(() -> abrir(ruta)); }
+    @JavascriptInterface public void elegir(String ruta) { runOnUiThread(() -> abrir(BuildConfig.RUTA)); }
     @JavascriptInterface public void cambiar() { runOnUiThread(MainActivity.this::elegirOtra); }
     @JavascriptInterface public void alerta(String texto) { Avisos.alerta(MainActivity.this, texto); }
     @JavascriptInterface public void parar() { Avisos.parar(MainActivity.this); }
