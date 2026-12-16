@@ -1,27 +1,13 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>
-body{margin:0;min-height:100vh;background:#120b0c;color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column}
-.hero{position:relative;height:40vh;min-height:200px;overflow:hidden;background:#7a0d0d url(portada.jpg) center top/cover}
-.hero video{position:absolute;top:0;left:0;width:100%;height:auto;aspect-ratio:9/16;object-fit:cover;transform:translateY(-26%)}
-.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 45%,#120b0c 100%)}
-.marca{position:absolute;left:16px;bottom:12px;z-index:2;display:flex;align-items:center;gap:12px}
-.marca img{width:72px;height:72px;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.6))}
-.marca h1{margin:0;font-size:1.5rem;line-height:1.1;text-shadow:0 2px 8px #000}.marca small{display:block;font-size:.95rem;font-weight:600;color:#ffd23f}
-main{flex:1;display:flex;flex-direction:column;align-items:center;padding:16px 18px 24px}
-p{color:#bdb0a8;margin:4px 0 16px}
-.g{display:grid;gap:12px;width:min(92vw,460px)}
-button{border:1px solid #3a2a2c;background:#1e1416;color:#fff;border-radius:16px;padding:18px;font:inherit;font-size:1.15rem;font-weight:700;text-align:left}
-button:focus,button:active{outline:3px solid #d9a441;background:#2a1b1e}
-@media (orientation:landscape){.hero{height:46vh}.hero video{width:40%;left:30%}.g{grid-template-columns:1fr 1fr 1fr;width:min(94vw,900px)}}
-</style></head><body>
-<div class="hero"><video src="portada.mp4" muted loop autoplay playsinline poster="portada.jpg"></video>
-<div class="marca"><img src="logo.png" alt=""><div><h1>Aló Chinito</h1><small>Equipo</small></div></div></div>
-<main><p>¿Qué pantalla es este equipo?</p>
+<style>body{margin:0;min-height:100vh;background:#120b0c;color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
+img{width:96px;height:96px;border-radius:22px;margin-bottom:10px}h1{font-size:1.35rem;margin:0 0 4px}p{color:#bdb0a8;margin:0 0 22px}
+.g{display:grid;gap:12px;width:min(92vw,420px)}button{border:1px solid #3a2a2c;background:#1e1416;color:#fff;border-radius:16px;padding:18px;font:inherit;font-size:1.15rem;font-weight:700;text-align:left}
+button:focus,button:active{outline:3px solid #d9a441;background:#2a1b1e}</style></head><body>
+<img src="icono.png" alt=""><h1>Aló Chinito Equipo</h1><p>¿Qué pantalla es este equipo?</p>
 <div class="g">
 <button onclick="AloApp.elegir('caja/')">💵 Caja</button>
 <button onclick="AloApp.elegir('cocina/')">👨‍🍳 Cocina</button>
 <button onclick="AloApp.elegir('tv/')">📺 Cocina TV</button>
 <button onclick="AloApp.elegir('motorizado/')">🛵 Motorizado</button>
 <button onclick="AloApp.elegir('inventario/')">⚙️ Panel de control</button>
-</div></main>
-<script>document.querySelector("button").focus();var v=document.querySelector("video");v.play&&v.play().catch(function(){});</script></body></html>
+</div><script>document.querySelector("button").focus()</script></body></html>
