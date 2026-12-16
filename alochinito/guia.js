@@ -3,7 +3,7 @@
 // lo que hay que hacer (una sola vez por paso). Para volver a escucharlo, se toca al chinito.
 (function(){
 const Q=new URLSearchParams(location.search);
-if(Q.get("kiosco")=="1") return;
+if(Q.get("kiosco")=="1"||Q.get("caja")=="1") return;
 const MESA_G=!!Q.get("mesa");
 if(Q.get("guia")=="1"){ try{localStorage.removeItem("guia_off");localStorage.removeItem("guia_oidos")}catch(e){} }
 let OFF=false; try{OFF=localStorage.getItem("guia_off")=="1"}catch(e){}

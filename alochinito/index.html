@@ -832,6 +832,54 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(
  const r=im.getBoundingClientRect(),v=document.createElement("img");v.src=im.src;v.className="vuela";v.style.left=(r.left+r.width/2-23)+"px";v.style.top=(r.top+r.height/2-23)+"px";document.body.appendChild(v);
  requestAnimationFrame(()=>{const t=bar.getBoundingClientRect();v.style.left=(t.left+t.width/2-23)+"px";v.style.top=(t.top||innerHeight-40)+"px";v.style.transform="scale(.3)";v.style.opacity=".2"});setTimeout(()=>v.remove(),760)},true);
 </script>
-<script src="guia.js?v15"></script>
+<script>
+// ===== MODO CAJA (?caja=1): el cajero carga un pedido que llegó por llamada o por fuera. Entra al sistema igual que uno del menú. =====
+(function(){
+if(new URLSearchParams(location.search).get("caja")!="1") return;
+if(!localStorage.getItem("es_caja")&&!localStorage.getItem("pin_caja")){ location.replace("caja/"); return; }
+let RETIRA=false;
+const st=document.createElement("style"); st.textContent=`#bot-btn,#bot,#chin,#pago-wa,#pago-oficial{display:none!important}
+#cj-bar{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:10px;background:#2e7d4f;color:#fff;padding:10px 12px;font-weight:800}
+#cj-bar button{border:0;border-radius:10px;padding:9px 12px;font:inherit;font-weight:800;background:rgba(0,0,0,.25);color:#fff}
+#cj-modo{display:flex;gap:8px;margin:8px 0}#cj-modo button{flex:1;padding:12px;border-radius:12px;border:2px solid #2e7d4f;background:#fff;color:#2e7d4f;font:inherit;font-weight:800}
+#cj-modo button.on{background:#2e7d4f;color:#fff}`; document.head.appendChild(st);
+const bar=document.createElement("div"); bar.id="cj-bar"; bar.innerHTML=`<button id="cj-vol">‹ Caja</button><span>📞 Pedido por teléfono</span>`; document.body.prepend(bar);
+$("cj-vol").onclick=()=>{ if(Object.values(carro).some(x=>x>0)&&!confirm("¿Salir sin enviar este pedido?")) return; location.href="caja/"; };
+$("cli-nombre").placeholder="Nombre del cliente"; $("cli-tel").placeholder="Teléfono del cliente";
+$("datos").insertAdjacentHTML("afterbegin",`<div id="cj-modo"><button type="button" data-m="0" class="on">🛵 Delivery</button><button type="button" data-m="1">🏪 Retira en el local</button></div>`);
+$("gps-btn").insertAdjacentHTML("beforebegin",`<div id="cj-env"><input id="cj-ubi" class="campo" placeholder="📍 Pega la ubicación de WhatsApp o escribe la dirección"><input id="cj-del" class="campo" inputmode="decimal" placeholder="🛵 Delivery $ (si no hay ubicación)" style="display:none"></div>`);
+$("gps-btn").style.display="none";
+const ubi=()=>{ const t=$("cj-ubi").value, mm=t.match(/(-?\d{1,2}\.\d{3,})\s*[, ]\s*(-?\d{1,3}\.\d{3,})/);
+  GPS=mm?mm[1]+","+mm[2]:""; $("gps-ok").textContent=mm?"✅ Ubicación leída, delivery calculado":(t.trim()?"Sin coordenadas: escribe el delivery a mano":"");
+  $("cj-del").style.display=(!mm&&t.trim())?"block":"none"; pintarCarro(); };
+$("cj-ubi").oninput=ubi;
+$("cj-modo").querySelectorAll("button").forEach(b=>b.onclick=()=>{ RETIRA=b.dataset.m=="1"; $("cj-modo").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
+  $("cj-env").style.display=RETIRA?"none":"block"; if(RETIRA){ GPS=""; $("gps-ok").textContent=""; } else ubi(); pintarCarro(); });
+const nuevo=()=>{ carro={}; $("nota").value=""; ["cli-nombre","cli-tel","cj-ubi","cj-del","pago-ref","pago-vuelto"].forEach(i=>{ const e=$(i); if(e) e.value=""; });
+  GPS=""; $("gps-ok").textContent=""; $("cj-del").style.display="none"; PAGO=null; if(typeof pintarPagos=="function") pintarPagos(); pintarCarro(); $("carro").classList.remove("open"); window.scrollTo({top:0}); };
+$("enviar").onclick=()=>{
+  const {ks}=ultimo; if(!ks.length) return aviso("Agrega los platos del pedido");
+  const cli=$("cli-nombre").value.trim(), tel=$("cli-tel").value.trim(), nota=$("nota").value.trim();
+  if(!cli||!tel) return aviso("Escribe el nombre y el teléfono del cliente");
+  const sub=ks.reduce((a,k)=>a+carro[k]*n((productos.find(p=>p.nombre==k)||{}).precio),0);
+  const q={tipo:"pedido",mesa:RETIRA?"Kiosco":"",pedido:ks.map(k=>carro[k]+" x "+k).join("\n"),cliente:cli,tel};
+  const pref=$("pago-ref").value.trim(), vu=$("pago-vuelto").value.trim(), pg=PAGO?PAGO.nombre+(pref?" · Ref "+pref:"")+(vu?" · paga con "+vu:""):"";
+  if(RETIRA){ q.total=sub.toFixed(2); q.nota=("📞 Por teléfono · Retira en el local · "+cli+" · "+tel+(pg?" · Pago: "+pg:"")+(nota?" · "+nota:"")).slice(0,290); }
+  else {
+    const dir=$("cj-ubi").value.trim().replace(/·/g,"-"); if(!dir) return aviso("Pega la ubicación o escribe la dirección");
+    if(!PAGO) return aviso("Elige cómo va a pagar");
+    let env=ENV?ENV.monto:0, km=ENV?ENV.km:0; if(!ENV){ env=n($("cj-del").value); if(!(env>0)) return aviso("Escribe cuánto cobras de delivery"); }
+    q.total=(sub+env).toFixed(2);
+    q.nota=("📞 Por teléfono · Delivery: $"+env.toFixed(2)+(km?" ("+km.toFixed(1)+" km)":"")+" · Pago: "+pg+" · Dirección: "+(GPS?GPS+(dir!==GPS?" ("+dir.slice(0,80)+")":""):dir)+(nota?" · "+nota:"")).slice(0,290);
+  }
+  $("enviar").disabled=true; $("enviar").textContent="Enviando…";
+  enviarSistema(q).then(r=>{ $("enviar").disabled=false; $("enviar").textContent="✅ Enviar pedido";
+    alert("✅ Pedido N.º "+(r.num||"")+" cargado. Ya está en Caja para aprobarlo y pasarlo a Cocina."); nuevo();
+  }).catch(e=>{ $("enviar").disabled=false; $("enviar").textContent="✅ Enviar pedido"; aviso("⚠️ "+e.message); });
+};
+setTimeout(()=>{ try{ localStorage.removeItem("sg_pedido"); clearInterval(seguir); SG=null; }catch(e){} $("seguimiento").style.display="none"; pintarCarro(); },50);
+})();
+</script>
+<script src="guia.js?v16"></script>
 </body>
 </html>

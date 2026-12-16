@@ -78,7 +78,7 @@ function tarjeta(o){
   let botones="", clase="", titulo="";
   const items = esc(o.Pedido).replace(/\n/g,"<br>");
   const {dir, nota} = partir(o.Nota);
-  const lugar = o.Mesa=="Kiosco" ? "🏪 Kiosco · para retirar" : o.Mesa ? "Mesa "+esc(o.Mesa) : (ROL=="cocina" ? "🛵 Para delivery" : "Delivery · "+esc(o.Cliente));
+  const lugar = o.Mesa=="Kiosco" ? (o.Cliente&&ROL!="cocina"?"🏪 Retira en el local · "+esc(o.Cliente):"🏪 Para retirar en el local") : o.Mesa ? "Mesa "+esc(o.Mesa) : (ROL=="cocina" ? "🛵 Para delivery" : "Delivery · "+esc(o.Cliente));
   if(o.Tipo=="mesonero"){ titulo="🙋 "+lugar+" llama al mesero"; clase="alerta"; botones=`<button data-id="${o.ID}" data-n="atendido">✓ Ya voy</button>`; }
   else if(o.Tipo=="cuenta"){ titulo="🙋 "+lugar+" solicita al mesero"; clase="alerta";
     botones= ROL=="mesero" ? `<div style="width:100%"><div><b>Consumo acumulado de la mesa:</b></div>${o.Pedido?`<div class="items">${items}</div><div class="tot">Total: $${esc(o.Total)}</div>`:"<div>Sin pedidos registrados</div>"}
@@ -513,7 +513,7 @@ if(EQ){                                      // caja y cocina: correo y clave qu
     api({accion:"equipoentrar",erol:ROL,email:e,clave:c}).then(r=>{ $("entrar").disabled=false;
       if(!r.ok){ $("login-msg").textContent=r.error; return; }
       localStorage.setItem("eq_email",e); SES=r.s; localStorage.setItem("es_"+ROL,SES); PIN="s"; MESERO=r.nombre; localStorage.setItem(CLAVE_NOMBRE,MESERO);
-      $("rol").textContent=NOMBRES[ROL]+" · "+MESERO; $("m-clave").value=""; $("login").style.display="none"; $("login-msg").textContent=""; sonar(); vistos=null; cargar(); verTv(); })
+      $("rol").textContent=NOMBRES[ROL]+" · "+MESERO; $("m-clave").value=""; $("login").style.display="none"; $("login-msg").textContent=""; sonar(); vistos=null; cargar(); verTv(); verPedTel(); })
     .catch(()=>{ $("entrar").disabled=false; $("login-msg").textContent="Sin conexión"; });
   };
   $("m-olvide").onclick=()=>{
@@ -558,6 +558,11 @@ function verTv(){ if(ROL!="cocina"||!API) return;
       api({accion:"tvactivar",si:si?1:0}).then(r=>{ b.disabled=false; if(!r.ok){ alert(r.error); return pintaTv(); } TV_ON=r.activa; pintaTv(); toast(TV_ON?"📺 Pantalla de TV encendida":"📺 Pantalla de TV apagada"); }).catch(()=>{ b.disabled=false; pintaTv(); alert("Sin conexión"); }); }; }
   api({accion:"tvestado"}).then(r=>{ if(r.ok){ TV_ON=r.activa; pintaTv(); } }).catch(()=>{});
 }
+// Caja carga un pedido que llegó por llamada o por fuera: abre el menú en modo caja
+function verPedTel(){ if(ROL!="caja"||$("ptel-btn")) return;
+  const b=document.createElement("button"); b.id="ptel-btn"; b.type="button"; b.textContent="📞 Nuevo pedido"; document.body.appendChild(b);
+  const st=document.createElement("style"); st.textContent="#ptel-btn{position:fixed;right:14px;bottom:14px;z-index:900;border:0;border-radius:999px;padding:15px 20px;font:inherit;font-weight:800;font-size:1.05rem;box-shadow:0 6px 18px rgba(0,0,0,.35);background:#2e7d4f;color:#fff}"; document.head.appendChild(st);
+  b.onclick=()=>{ if(!PIN) return pedirPin(); location.href="../?caja=1"; }; }
 function pintaTv(){ const b=$("tv-btn"); if(!b) return; b.classList.toggle("on",!!TV_ON); b.textContent=TV_ON?"📺 TV encendida · Apagar":"📺 Encender TV"; }
 if($("tickets")) $("tickets").onclick=()=>verTickets();
 function cerrarCaja(p){
@@ -576,7 +581,7 @@ function cerrarCaja(p){
 if($("cerrar-caja")) $("cerrar-caja").onclick=()=>cerrarCaja($("pin").value.trim()||PIN);
 if($("cerrar-caja-top")) $("cerrar-caja-top").onclick=()=>cerrarCaja(PIN);
 
-$("activar").onclick=()=>{ $("activar").closest(".capa").style.display="none"; sonar(); iniciarGPS(); if(!PIN) pedirPin(); else cargar(); };
+$("activar").onclick=()=>{ $("activar").closest(".capa").style.display="none"; sonar(); iniciarGPS(); if(!PIN) pedirPin(); else { cargar(); verTv(); verPedTel(); } };
 
 document.title = NOMBRES[ROL]+" · Alo Chinito";
 $("rol").textContent = NOMBRES[ROL] + (CON_NOMBRE&&MESERO?" · "+MESERO:"");
