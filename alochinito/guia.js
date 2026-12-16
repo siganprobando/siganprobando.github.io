@@ -37,6 +37,11 @@ st.textContent=`
 @keyframes hEntra{0%{opacity:0;transform:scale(.25) translateY(30%)}70%{opacity:1;transform:scale(1.04)}100%{transform:none}}
 @keyframes hSale{to{opacity:0;transform:scale(.25) translateY(30%)}}
 @keyframes hHabla{0%,100%{transform:rotate(0) translateY(0)}25%{transform:rotate(-1.5deg) translateY(-3px)}75%{transform:rotate(1.5deg) translateY(-2px)}}
+#chin .ch-tip{position:absolute;bottom:100%;left:0;margin-bottom:8px;white-space:nowrap;background:#ffd23f;color:#3a0507;font:800 .78rem/1.15 Poppins,system-ui,sans-serif;padding:6px 9px;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,.45);animation:chTip 1.1s ease-in-out infinite;pointer-events:none;text-align:left}
+#chin .ch-tip:after{content:"";position:absolute;top:100%;left:14px;border:7px solid transparent;border-top-color:#ffd23f}
+#chin.der .ch-tip{left:auto;right:0;text-align:right}#chin.der .ch-tip:after{left:auto;right:14px}
+#chin.usado .ch-tip{display:none}
+@keyframes chTip{0%,100%{opacity:1;transform:translateY(0) scale(1)}50%{opacity:.55;transform:translateY(-4px) scale(1.05)}}
 @media (prefers-reduced-motion:reduce){#chin *,#holo3 *{animation:none!important}}
 `;
 document.head.appendChild(st);
@@ -47,7 +52,10 @@ document.body.classList.add("sin-letra");
 [0,1].forEach(i=>{ const im=new Image(); im.src="chinito3d-"+i+".webp"+V; });
 
 const C=document.createElement("button"); C.id="chin"; C.type="button"; C.setAttribute("aria-label","Chinito: toca para que te explique");
-C.innerHTML=`<img src="chinito3d-mini.webp${V}" alt="">`;
+C.innerHTML=`<span class="ch-tip">👇 ¡Tócame!<br>Te guío</span><img src="chinito3d-mini.webp${V}" alt="">`;
+C.classList.add("llama");
+setInterval(()=>{ const r=C.getBoundingClientRect(); C.classList.toggle("der", r.left+r.width/2>innerWidth/2); },700);
+C.addEventListener("click",()=>C.classList.add("usado"));
 const H=document.createElement("div"); H.id="holo3";
 H.innerHTML=`<div class="piso"></div><div class="fig"><img class="a" src="chinito3d-0.webp${V}" alt=""><img class="b" src="chinito3d-1.webp${V}" alt=""></div>`;
 
