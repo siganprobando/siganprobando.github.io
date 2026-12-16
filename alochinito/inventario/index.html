@@ -306,10 +306,41 @@ body.app-inventario nav.tabs{background:linear-gradient(170deg,rgba(34,10,16,.98
 body.app-inventario .b3d.vino{background:linear-gradient(180deg,#ff4d6a,#c4122f 55%,#7d0a1d)!important;color:#fff!important;box-shadow:0 0 14px rgba(255,45,85,.5)!important}
 body.app-inventario .marca{color:#ffc24a!important}
 body.app-inventario h2,body.app-inventario h3{color:#ffd88a;text-shadow:0 0 10px rgba(255,194,74,.45)}
+
+/* ajustes 2026-12-16 08:35: logo grande, título en una línea, botones en la esquina sin marco, menú por encima de la barra */
+body.app-inventario header{padding:36px 10px 8px 84px!important;min-height:86px}
+.logo-esq{top:12px!important;left:12px!important;width:62px!important;height:62px!important}
+body.app-inventario header h1{white-space:nowrap;font-size:1.32rem!important;flex:1 1 100%!important}
+body.app-inventario header h1 .marca{font-size:.7rem!important}
+body.app-inventario #estado{flex:1 1 100%!important;font-size:.85rem}
+.esq-btns{position:absolute;top:4px;right:6px;display:flex;align-items:center;gap:2px;z-index:3}
+body.app-inventario .esq-btns button,body.app-inventario .esq-btns .menu-btn{background:none!important;border:0!important;box-shadow:none!important;padding:6px 8px!important;color:#fff!important;font-weight:800;font-size:.95rem!important;text-shadow:0 0 8px rgba(255,45,85,.9)}
+body.app-inventario .esq-btns .menu-btn .hb i{background:#ffc24a!important;box-shadow:0 0 6px rgba(255,194,74,.8)}
+body.app-inventario .esq-btns .menu-btn b{color:#ffc24a}
+nav.tabs{z-index:1001!important}.velo-m{z-index:1000!important}
+
+/* sobrio y profesional (2026-12-16 08:40): menos brillo, superficies planas, acento rojo y dorado */
+body.app-inventario{background:linear-gradient(180deg,#140a0c 0%,#0c0708 100%) fixed,#0c0708!important}
+body.app-inventario:before{display:none!important}
+body.app-inventario header{background:#12090b!important;box-shadow:0 2px 12px rgba(0,0,0,.5)!important;border-bottom:1px solid rgba(255,194,74,.35)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body.app-inventario header:after{background:linear-gradient(90deg,#c4122f,#ffc24a 50%,#c4122f)!important;box-shadow:none!important;height:2px!important;opacity:.9}
+.logo-esq{box-shadow:0 0 0 2px #d9a441,0 4px 12px rgba(0,0,0,.6)!important}
+body.app-inventario header h1{text-shadow:none!important;font-weight:800;letter-spacing:-.2px}
+body.app-inventario header h1 .marca{text-shadow:none!important;color:#d9a441!important}
+body.app-inventario .esq-btns button,body.app-inventario .esq-btns .menu-btn{text-shadow:none!important;color:#f3e6da!important;font-weight:700}
+body.app-inventario .esq-btns .menu-btn .hb i{background:#d9a441!important;box-shadow:none!important}
+body.app-inventario .esq-btns .menu-btn b{color:#f3e6da}
+body.app-inventario .vidrio,body.app-inventario .kpi,body.app-inventario .card,body.app-inventario .hoja,body.app-inventario .capa>div{background:#1a1113!important;border:1px solid rgba(255,255,255,.08)!important;box-shadow:0 6px 18px rgba(0,0,0,.35)!important;border-radius:16px}
+body.app-inventario textarea,body.app-inventario input,body.app-inventario select{background:#0f0a0b!important;border:1px solid rgba(255,255,255,.14)!important}
+body.app-inventario textarea:focus,body.app-inventario input:focus{border-color:#d9a441!important;box-shadow:0 0 0 2px rgba(217,164,65,.25)!important}
+body.app-inventario h2,body.app-inventario h3{color:#f3e6da;text-shadow:none}
+body.app-inventario .chip.on,nav.tabs>button.on{background:#b5172f!important;box-shadow:none!important}
+body.app-inventario nav.tabs{background:#140b0d!important;border:0!important;border-right:1px solid rgba(255,255,255,.08)!important;box-shadow:12px 0 40px rgba(0,0,0,.6)!important}
+body.app-inventario .b3d.vino{background:#b5172f!important;box-shadow:none!important}
 </style>
 <style>#moto-pend:empty{display:none}#moto-pend{margin:0 0 10px}.mp-btn{width:100%;font-size:1.15rem;padding:14px;border-radius:14px;border:0;background:#1e8449;color:#fff;font-weight:800}.mp-c{border:1px solid #ddd;border-radius:12px;padding:12px;margin:8px 0}.mp-c b{font-size:1.1rem}.mp-c .mp-b{display:flex;gap:8px;margin-top:10px}.mp-c .mp-b button{flex:1;font-size:1.05rem;padding:12px;border-radius:10px;border:0;font-weight:700}.mp-si{background:#1e8449;color:#fff}.mp-no{background:#eee;color:#b3121a}</style>
 </head><body class="app app-inventario">
-<header><img class="logo-esq" src="../logo.png" alt="Alo Chinito"><button id="menu-btn" class="menu-btn" aria-label="Abrir menú"><span class="hb"><i></i><i></i><i></i></span><b id="menu-act">Menú</b></button><h1><span class="marca">Alo Chinito</span>⚙️ Panel de control</h1><button id="recargar">⟳</button><button id="salir">Salir</button>
+<header><div class="esq-btns"><button id="menu-btn" class="menu-btn" aria-label="Abrir menú"><span class="hb"><i></i><i></i><i></i></span><b id="menu-act">Menú</b></button><button id="recargar">⟳</button><button id="salir">Salir</button></div><img class="logo-esq" src="../logo.png" alt="Alo Chinito"><h1><span class="marca">Alo Chinito</span>⚙️ Panel de control</h1>
 <div id="estado" style="width:100%">Conectando…</div></header>
 <main>
   <section id="moto-pend"></section>
