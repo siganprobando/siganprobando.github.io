@@ -53,6 +53,9 @@ public class MainActivity extends Activity {
     web.setDownloadListener((url, ua, cd, mime, len) -> {
       try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception e) {}
     });
+    /* Con cada versión nueva de la app se borra la copia vieja de las pantallas */
+    try { int v = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+      if (pref.getInt("ver", 0) != v) { web.clearCache(true); pref.edit().putInt("ver", v).apply(); } } catch (Exception e) {}
     String ruta = pref.getString("ruta", "");
     if (ruta.isEmpty()) web.loadUrl(ELEGIR); else abrir(ruta);
     pedirPermisos();

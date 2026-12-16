@@ -11,7 +11,11 @@ public class Atento extends Service {
   final Handler h = new Handler(Looper.getMainLooper());
   /* Con la pantalla apagada o la app atrás, el teléfono frena los relojes de la página: la app le pide revisar cada 6 s */
   final Runnable revisar = new Runnable() { public void run() {
-    if (!MainActivity.visible) new Thread(Atento.this::sondear).start();
+    if (!MainActivity.visible) {
+      new Thread(Atento.this::sondear).start();
+      if (MainActivity.yo != null)   /* además despierta la página para que también revise */
+        MainActivity.yo.js("try{if(typeof cargar=='function'&&PIN&&document.getElementById('login').style.display!='flex')cargar()}catch(e){}");
+    }
     h.postDelayed(this, 4000);
   } };
 
