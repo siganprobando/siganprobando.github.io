@@ -12,6 +12,7 @@ public class MainActivity extends Activity {
   static final String BASE = "https://siganprobando.github.io/alochinito/";
   static final String ELEGIR = "file:///android_asset/elegir.html";
   static MainActivity yo;
+  static volatile boolean visible;
   WebView web;
   SharedPreferences pref;
   ValueCallback<Uri[]> archivoCb;
@@ -101,6 +102,9 @@ public class MainActivity extends Activity {
   }
 
   /* No se pausa el WebView en onPause: así sigue revisando pedidos y puede sonar */
+  @Override protected void onResume() { super.onResume(); visible = true; }
+  @Override protected void onPause() { visible = false; super.onPause(); web.onResume(); web.resumeTimers(); }
+  @Override protected void onStop() { visible = false; super.onStop(); web.onResume(); web.resumeTimers(); }
   @Override protected void onDestroy() { if (yo == this) yo = null; super.onDestroy(); }
 
   class Puente {
