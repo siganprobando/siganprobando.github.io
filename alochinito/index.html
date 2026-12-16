@@ -346,6 +346,13 @@ footer{font-size:.72rem;padding:14px 10px 110px;opacity:.75}
 .hero-in{position:absolute!important;inset:auto 0 0 0;z-index:1;padding:0!important;height:0}
 #ap-bar{top:50%!important;right:10px!important;transform:translateY(-50%);flex-direction:column;align-items:flex-end;gap:6px!important;z-index:3!important}
 #ap-bar button{background:rgba(20,4,4,.6)!important;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+/* Carrito flotante redondo en la esquina y portada fija más baja (David 2026-12-16) */
+#carro-bar{left:auto!important;right:14px!important;bottom:16px!important;width:70px;height:70px;max-width:none;margin:0!important;padding:0!important;border-radius:50%!important;display:flex!important;align-items:center;justify-content:center;overflow:visible!important}
+#carro-bar.vacio{display:flex!important}
+#carro-bar .cb-ico{font-size:2rem;line-height:1}
+#carro-bar .cb-n{position:absolute;top:-4px;right:-4px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:#d01c1f;color:#fff;font-size:.85rem;line-height:24px;font-weight:800;border:2px solid #fff;box-sizing:border-box}
+#carro-bar .cb-t{position:absolute;bottom:-12px;left:50%;transform:translateX(-50%);background:#1a1200;color:#ffd23f;font-size:.78rem;font-weight:800;padding:2px 8px;border-radius:10px;white-space:nowrap}
+.hero{position:sticky!important;top:0;z-index:50;height:clamp(170px,25vh,230px)!important}
 </style>
 </head>
 <body class="menu">
@@ -534,7 +541,9 @@ function pintarCarro(){
   const bar0=$("carro-bar"); if(cant>(window._cant0||0)){bar0.classList.remove("ring");void bar0.offsetWidth;bar0.classList.add("ring");} window._cant0=cant;
   const bar=$("carro-bar"), sigue=$("seguimiento").style.display=="block"; bar.classList.toggle("vacio",!cant&&!sigue);
   $("bot-btn").classList.toggle("alto",!!cant); $("bot").classList.toggle("alto",!!cant);
-  bar.textContent=cant?"🛒 Ver pedido · "+cant+(cant==1?" producto":" productos")+" · $"+tot.toFixed(2).replace(/\.00$/,""):(sigue||MESA?"📋 Ver mi pedido"+(MESA?" y solicitar al mesero":""):"🛒 Tu carrito · agrega lo que quieras");
+  { const lbl=cant?"Ver pedido · "+cant+(cant==1?" producto":" productos")+" · $"+tot.toFixed(2).replace(/\.00$/,""):(sigue||MESA?"Ver mi pedido"+(MESA?" y solicitar al mesero":""):"Tu carrito");
+    bar.setAttribute("aria-label",lbl); bar.title=lbl;
+    bar.innerHTML=`<span class="cb-ico">${!cant&&(sigue||MESA)?"📋":"🛒"}</span>`+(cant?`<span class="cb-n">${cant}</span><span class="cb-t">$${tot.toFixed(2).replace(/\.00$/,"")}</span>`:""); }
   $("carro-items").innerHTML=ks.length?ks.map(k=>`<div class="it"><span>${esc(k)}</span><button data-k="${esc(k)}" data-d="-1">−</button><b>${carro[k]}</b><button data-k="${esc(k)}" data-d="1">+</button><button class="it-del" data-k="${esc(k)}" data-del="1" aria-label="Eliminar">🗑️</button></div>`).join("")+`<button type="button" class="btn sec vaciar" id="vaciar">🗑️ Eliminar todo el pedido</button>`:"<p>Tu pedido está vacío.</p>";
   $("carro-items").querySelectorAll("button[data-k]").forEach(b=>b.onclick=()=>{ if(b.dataset.del){ delete carro[b.dataset.k]; aviso("🗑️ "+b.dataset.k+" eliminado"); } else carro[b.dataset.k]=Math.max(0,(carro[b.dataset.k]||0)+ +b.dataset.d); pintarCarro()});
   { const v=$("vaciar"); if(v) v.onclick=()=>{ if(!confirm("¿Eliminar todo tu pedido?")) return; carro={}; $("nota").value=""; pintarCarro(); aviso("🗑️ Pedido eliminado"); capaCierra(()=>$("carro").classList.remove("open")); }; }
@@ -906,6 +915,7 @@ const st=document.createElement("style"); st.textContent=`#ap-bar{position:absol
 document.head.appendChild(st);
 const hero=document.querySelector("header.hero"); if(!hero) return; if(getComputedStyle(hero).position=="static") hero.style.position="relative";
 const bar=document.createElement("div"); bar.id="ap-bar"; bar.innerHTML=`<button id="ap-up" aria-label="Actualizar">🔄 Actualizar</button><button id="ap-in" style="display:none">📲 Instalar</button><button id="ap-sh">📤 Compartir</button>`; hero.appendChild(bar);
+const fijaTop=()=>{ const t=document.getElementById("tasa-bar"); hero.style.top=(t&&getComputedStyle(t).position=="sticky"?t.offsetHeight:0)+"px"; }; fijaTop(); addEventListener("resize",fijaTop); setTimeout(fijaTop,1500);
 const $$=i=>document.getElementById(i);
 $$("ap-up").onclick=async()=>{ $$("ap-up").textContent="⏳"; try{ if(window.caches){ for(const k of await caches.keys()) await caches.delete(k); } if(navigator.serviceWorker){ for(const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } }catch(e){}
   const u=new URL(location.href); u.searchParams.set("v",Date.now()); location.replace(u.toString()); };
@@ -939,6 +949,6 @@ $$("ap-sh").onclick=async()=>{
 };
 })();
 </script>
-<script src="guia.js?v18"></script>
+<script src="guia.js?v19"></script>
 </body>
 </html>
