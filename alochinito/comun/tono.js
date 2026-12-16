@@ -21,7 +21,10 @@
     if (!blob) { AUD = null; return; }
     URLT = URL.createObjectURL(blob); AUD = new Audio(URLT); AUD.preload = "auto"; AUD.volume = VOL;
   }
-  leer().then(function(b){ if (b) preparar(b); else if (NOMBRE) { NOMBRE = ""; localStorage.removeItem(ROLK + "_n"); } pintarBtn(); });
+  /* Motorizado: tono fijo «¡Aló Chinito! Nuevo pedido», sin elegir (David 2026-12-16) */
+  var FIJO = window.ROL === "repartidor";
+  if (FIJO) { AUD = new Audio("../comun/alochinito.mp3"); AUD.preload = "auto"; AUD.volume = 1; VOL = 1; }
+  else leer().then(function(b){ if (b) preparar(b); else if (NOMBRE) { NOMBRE = ""; localStorage.removeItem(ROLK + "_n"); } pintarBtn(); });
 
   /* El navegador solo deja sonar audio después de un toque: lo "despertamos" en el primer toque. */
   var listo = false;
@@ -73,6 +76,7 @@
 
   var fab = null;
   function pintarBtn(){
+    if (FIJO) return;
     if (!document.body) return document.addEventListener("DOMContentLoaded", pintarBtn);
     if (!fab) { fab = document.createElement("button"); fab.className = "tono-fab"; fab.type = "button"; fab.setAttribute("aria-label", "Sonido de avisos"); fab.textContent = "🔔"; fab.onclick = abrir; document.body.appendChild(fab); }
     fab.classList.toggle("on", !!AUD);

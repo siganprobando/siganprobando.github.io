@@ -42,7 +42,7 @@ public class Atento extends Service {
         if (!vistos.contains(k)) nuevo = true;
       }
       p.edit().putString("s_vistos", ahora.toString()).apply();
-      if (nuevo && !MainActivity.visible) Avisos.alerta(this, "Abre la app para verlo");
+      if (nuevo && !MainActivity.visible) Avisos.alerta(this, "Abre la app para verlo", rol);
     } catch (Exception e) {}
   }
 
