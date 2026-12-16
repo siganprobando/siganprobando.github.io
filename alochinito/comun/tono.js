@@ -3,6 +3,7 @@
   var ROLK = "tono_" + (window.ROL || (location.pathname.split("/").filter(Boolean).slice(-1)[0] || "x"));
   var DB = null, URLT = null, AUD = null, NOMBRE = localStorage.getItem(ROLK + "_n") || "", VOL = parseFloat(localStorage.getItem(ROLK + "_v") || "1");
   if (!(VOL >= 0 && VOL <= 1)) VOL = 1;
+  var REP = localStorage.getItem(ROLK + "_r") === "1", REPI = 0, REPV = null;
 
   function db(){ return new Promise(function(ok, no){
     if (DB) return ok(DB);
@@ -37,7 +38,20 @@
       return true;
     } catch (e) { return false; }
   }
-  window.LCTONO = { play: sonarPropio, abrir: abrir };
+  /* Repetir hasta que alguien toque «Ya lo vi» */
+  function parar(){ clearInterval(REPI); REPI = 0; if (AUD) { AUD.loop = false; try { AUD.pause(); AUD.currentTime = 0; } catch (e) {} } if (REPV) { REPV.remove(); REPV = null; } }
+  function aviso(){
+    if (!REP) return false;
+    if (REPV) return true;
+    REPV = document.createElement("div"); REPV.className = "tono-rep";
+    REPV.innerHTML = '<div><b>🔔 ¡Pedido nuevo!</b><button type="button">Ya lo vi</button></div>';
+    REPV.querySelector("button").onclick = parar; document.body.appendChild(REPV);
+    if (AUD) { clearTimeout(corte); AUD.loop = true; AUD.currentTime = 0; AUD.volume = VOL; var p = AUD.play(); if (p && p.catch) p.catch(function(){}); }
+    else { pitidos(); REPI = setInterval(pitidos, 2500); }
+    if (navigator.vibrate) navigator.vibrate([400, 200, 400, 200, 400]);
+    return true;
+  }
+  window.LCTONO = { play: sonarPropio, abrir: abrir, aviso: aviso, parar: parar };
 
   /* ---------- botón y ventana ---------- */
   var st = document.createElement("style");
@@ -49,6 +63,8 @@
     + ".tono-a{background:#0f0a0b;border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-weight:700;word-break:break-word}"
     + ".tono-c button{width:100%;border:0;border-radius:14px;padding:15px;font:inherit;font-weight:800;font-size:1.05rem;margin-top:10px;cursor:pointer}"
     + ".tono-1{background:#d9a441;color:#1b0c06}.tono-2{background:#2a1d20;color:#fff}.tono-3{background:transparent;color:#ff8a8a}"
+    + ".tono-rep{position:fixed;inset:0;z-index:2100;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;animation:tnp 1s infinite alternate}@keyframes tnp{from{background:rgba(120,0,20,.75)}to{background:rgba(0,0,0,.75)}}.tono-rep>div{background:#1a1113;border:2px solid #d9a441;border-radius:22px;padding:26px 22px;text-align:center;width:min(86vw,360px);color:#fff}.tono-rep b{display:block;font-size:1.5rem;margin-bottom:16px}.tono-rep button{width:100%;border:0;border-radius:14px;padding:18px;font:inherit;font-weight:800;font-size:1.2rem;background:#d9a441;color:#1b0c06}"
+    + ".tono-sw{display:flex;align-items:center;gap:10px;margin:12px 0 2px;font-weight:700}.tono-sw input{width:22px;height:22px;accent-color:#d9a441}"
     + ".tono-c label{display:block;margin:6px 0 2px;font-weight:700}.tono-c input[type=range]{width:100%;accent-color:#d9a441}";
   document.head.appendChild(st);
 
@@ -65,6 +81,7 @@
     var v = document.createElement("div"); v.className = "tono-v";
     v.innerHTML = '<div class="tono-c"><h3>🔔 Sonido de avisos</h3><p>Elige el tono que suena cuando llega un aviso a esta pantalla.</p>'
       + '<div class="tono-a" id="tn-a"></div>'
+      + '<label class="tono-sw"><input type="checkbox" id="tn-rep"> Repetir hasta que toque «Ya lo vi»</label>'
       + '<label for="tn-vol">Volumen</label><input type="range" id="tn-vol" min="0" max="1" step="0.05">'
       + '<button class="tono-1" id="tn-el">🎵 Elegir música o tono del teléfono</button>'
       + '<button class="tono-2" id="tn-pr">▶️ Probar</button>'
@@ -74,7 +91,7 @@
     document.body.appendChild(v);
     var q = function(s){ return v.querySelector(s); };
     var pinta = function(){ q("#tn-a").textContent = AUD ? "🎵 " + (NOMBRE || "Tono del teléfono") : "🔔 Tono normal (pitidos)"; q("#tn-qu").style.display = AUD ? "" : "none"; };
-    pinta(); q("#tn-vol").value = VOL;
+    pinta(); q("#tn-vol").value = VOL; q("#tn-rep").checked = REP; q("#tn-rep").onchange = function(e){ REP = e.target.checked; localStorage.setItem(ROLK + "_r", REP ? "1" : "0"); };
     q("#tn-vol").oninput = function(e){ VOL = parseFloat(e.target.value); localStorage.setItem(ROLK + "_v", VOL); if (AUD) AUD.volume = VOL; };
     q("#tn-el").onclick = function(){ q("#tn-f").click(); };
     q("#tn-f").onchange = function(e){

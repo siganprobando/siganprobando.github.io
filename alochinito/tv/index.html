@@ -25,7 +25,7 @@ html,body{height:100%;background:#1a0505;color:#fff;font-family:Poppins,system-u
 <div id="top"><img src="../logo.png" alt=""><b>COCINA</b><span id="estado">Conectando…</span></div>
 <div id="lista"></div>
 <div class="capa" id="capa"><img src="../logo.png" alt=""><input id="pin" type="password" inputmode="numeric" placeholder="PIN de cocina" style="display:none"><button id="ok">Empezar</button><div id="msg" style="font-size:3vh"></div></div>
-<script src="../config.js?v9"></script><script src="../comun/tono.js?v1"></script>
+<script src="../config.js?v9"></script><script src="../comun/tono.js?v2"></script>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -40,7 +40,7 @@ function cargar(){
     $("estado").textContent="🟢 "+new Date().toLocaleTimeString("es-VE",{hour:"2-digit",minute:"2-digit"});
     const ps=(r.pedidos||[]).filter(o=>o.Tipo=="pedido"&&o.Estado=="en cocina").sort((a,b)=>(+a.Num||0)-(+b.Num||0)||String(a.ID).localeCompare(String(b.ID)));
     const ids=new Set(ps.map(o=>o.ID)), nuevos=vistos?ps.filter(o=>!vistos.has(o.ID)).map(o=>o.ID):[];
-    if(nuevos.length) sonar();
+    if(nuevos.length){ if(!(window.LCTONO&&LCTONO.aviso())) sonar(); }
     vistos=ids;
     $("lista").innerHTML=ps.length?ps.map(o=>`<div class="p${nuevos.includes(o.ID)?" nuevo":""}"><div class="num">N.º ${esc(o.Num)}</div>${platos(o.Pedido)}</div>`).join(""):`<div class="vacio">Sin pedidos por ahora</div>`;
   }).catch(()=>$("estado").textContent="⚠️ Sin conexión, reintentando…");
