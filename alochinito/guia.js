@@ -81,11 +81,16 @@ function holograma(clip){
   const f=H.querySelector(".fig"); f.style.animation="none"; void f.offsetWidth; f.style.animation="";
   conectar(); try{ AC&&AC.resume&&AC.resume(); }catch(e){}
   A.src="voz/"+clip+".mp3"+V; A.currentTime=0;
-  const p=A.play(); if(p&&p.catch) p.catch(()=>{ C.classList.add("llama"); cerrar(); });
+  const p=A.play(); if(p&&p.catch) p.catch(()=>{ PEND=clip; C.classList.add("llama"); cerrar(); });
   cancelAnimationFrame(raf); boca();
   marcar(clip);
 }
-H.addEventListener("click",()=>{ try{A.pause()}catch(e){} cerrar(); });
+// Tocar al chinito mientras habla lo pausa; tocarlo otra vez sigue hablando (David 2026-12-16)
+let PEND="", TPAUSA=0;
+function pausar(){ try{A.pause()}catch(e){} H.classList.remove("habla","boca"); clearTimeout(TPAUSA); TPAUSA=setTimeout(cerrar,15000); }
+function seguir(){ clearTimeout(TPAUSA); if(!H.classList.contains("on")){ H.classList.remove("cierra"); H.classList.add("on"); }
+  H.classList.add("habla"); try{AC&&AC.resume()}catch(e){} const p=A.play(); if(p&&p.catch) p.catch(()=>{}); cancelAnimationFrame(raf); boca(); }
+H.addEventListener("click",()=>{ if(A.paused) seguir(); else pausar(); });
 
 // Pasos ya escuchados (una vez por paso; luego solo al tocar al chinito)
 let OIDOS={}; try{ OIDOS=JSON.parse(localStorage.getItem("guia_oidos")||"{}")||{}; }catch(e){}
@@ -114,7 +119,8 @@ function leer(){
 }
 let paso="", inicio=false, tecleo=0, tocado=false;
 document.addEventListener("input",()=>tecleo=Date.now(),true);
-C.addEventListener("click",e=>{ e.stopPropagation(); if(C._movido){ C._movido=false; return; } tocado=true; holograma(leer()); });
+C.addEventListener("click",e=>{ e.stopPropagation(); if(C._movido){ C._movido=false; return; } tocado=true;
+  const k=leer(); if(A.paused&&A.currentTime>0&&!A.ended&&A.src.indexOf("voz/"+k+".mp3")>=0){ seguir(); return; } holograma(k); });
 // Mantener presionado al chinito y arrastrarlo a cualquier parte; se recuerda dónde quedó
 (function(){ let t=null, on=false, ox=0, oy=0;
   function pon(x,y){ const w=C.offsetWidth||42, h=C.offsetHeight||85; x=Math.max(0,Math.min(innerWidth-w,x)); y=Math.max(0,Math.min(innerHeight-h,y));
@@ -130,7 +136,7 @@ C.addEventListener("click",e=>{ e.stopPropagation(); if(C._movido){ C._movido=fa
 })();
 // Los teléfonos solo dejan sonar la voz después del primer toque: ahí sale el holograma del paso actual
 document.addEventListener("pointerdown",e=>{ if(tocado||e.target.closest("#chin,#holo3")) return; tocado=true; conectar(); try{AC&&AC.resume()}catch(_){}
-  setTimeout(()=>{ const k=leer(); if(!OIDOS[k]&&!H.classList.contains("on")){ paso=k; holograma(k); } },700); },true);
+  setTimeout(()=>{ const k=leer(); if((PEND||!OIDOS[k])&&!H.classList.contains("on")){ PEND=""; paso=k; holograma(k); } },500); },true);
 function tick(){
   if(!document.querySelector("#grid .card")) return;
   if(!inicio){ inicio=true; arrancar(); return; }
@@ -141,7 +147,9 @@ function tick(){
 }
 function arrancar(){   // el chinito sale del logo y se para a un lado
   document.body.appendChild(H); document.body.appendChild(C);
-  paso=leer(); if(!OIDOS[paso]) C.classList.add("llama");
+  paso=leer(); C.classList.add("llama");
+  // Al abrir la pantalla habla solo; si el teléfono no deja sonar sin toque, habla con el primer toque
+  setTimeout(()=>{ if(!H.classList.contains("on")) holograma(paso); },1300);
   const lg=document.querySelector(".hero-logo"); if(!lg||!C.animate) return;
   const r=lg.getBoundingClientRect(); if(r.bottom<0||r.top>innerHeight) return;
   const c=C.getBoundingClientRect(), dx=r.left+r.width/2-(c.left+c.width/2), dy=r.top+r.height/2-(c.top+c.height/2);
