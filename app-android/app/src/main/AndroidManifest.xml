@@ -23,7 +23,7 @@
         <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
       </intent-filter>
     </activity>
-    <service android:name=".Atento" android:exported="false" android:foregroundServiceType="specialUse">
+    <service android:name=".Atento" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="specialUse">
       <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Mantener abierta la pantalla de pedidos para avisar con sonido"/>
     </service>
     <receiver android:name=".YaLoVi" android:exported="false"/>

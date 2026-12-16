@@ -75,5 +75,17 @@ public class Atento extends Service {
     super.onDestroy();
   }
 
+  /* Si cierran la app deslizándola, el aviso se vuelve a encender solo */
+  @Override public void onTaskRemoved(Intent ri) {
+    try {
+      Intent i = new Intent(getApplicationContext(), Atento.class);
+      PendingIntent pi = Build.VERSION.SDK_INT >= 26
+        ? PendingIntent.getForegroundService(this, 9, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)
+        : PendingIntent.getService(this, 9, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+      ((AlarmManager) getSystemService(ALARM_SERVICE)).set(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + 1500, pi);
+    } catch (Exception e) {}
+    super.onTaskRemoved(ri);
+  }
+
   @Override public IBinder onBind(Intent i) { return null; }
 }
