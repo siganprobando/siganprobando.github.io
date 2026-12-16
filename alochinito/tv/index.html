@@ -21,6 +21,7 @@ html,body{height:100%;background:#1a0505;color:#fff;font-family:Poppins,system-u
 .capa img{height:22vh}.capa input,.capa button{font:inherit;font-size:4vh;padding:1.5vh 3vw;border-radius:2vh;border:0;text-align:center}
 .capa button{background:#ffd23f;color:#1a0505;font-weight:800;cursor:pointer}
 #dvd{position:fixed;inset:0;background:#000;z-index:20;overflow:hidden}#dvd small{position:absolute;left:0;right:0;bottom:3vh;text-align:center;font-size:2.2vh;opacity:.35}#bola{position:absolute;left:0;top:0;width:22vh;height:auto;will-change:transform;filter:drop-shadow(0 0 2vh rgba(255,210,63,.35))}
+#vfondo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(4vh) brightness(.55);transform:scale(1.1)}#vchin{position:absolute;top:0;left:50%;height:100%;width:auto;transform:translateX(-50%);box-shadow:0 0 6vh rgba(0,0,0,.6)}#dvd small{z-index:2;text-shadow:0 2px 6px #000}
 @keyframes entra{from{transform:scale(.9);opacity:0}}
 #cuerpo{display:flex;height:calc(100% - 9vh)}#cuerpo #lista{flex:1;height:100%}
 #cocs{display:none;width:17vw;flex:none;background:rgba(0,0,0,.35);border-left:3px solid #ffd23f;padding:2vh 1vw;overflow:hidden;text-align:center}
@@ -30,7 +31,7 @@ html,body{height:100%;background:#1a0505;color:#fff;font-family:Poppins,system-u
 </style></head><body>
 <div id="top"><img src="../logo.png" alt=""><b>COCINA</b><span id="estado">Conectando…</span></div>
 <div id="cuerpo"><div id="lista"></div><aside id="cocs"></aside></div>
-<div id="dvd"><img id="bola" src="../logo.png" alt=""><small id="dvd-m">Pantalla apagada · se enciende desde la Cocina</small></div>
+<div id="dvd"><video id="vfondo" src="apagada.mp4" muted loop autoplay playsinline preload="auto"></video><video id="vchin" src="apagada.mp4" muted loop autoplay playsinline preload="auto"></video><small id="dvd-m">Pantalla apagada · se enciende desde la Cocina</small></div>
 <script src="../config.js?v9"></script><script src="../comun/tono.js?v4"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -53,22 +54,17 @@ function cargar(){
     $("lista").innerHTML=ps.length?ps.map(o=>`<div class="p${nuevos.includes(o.ID)?" nuevo":""}"><div class="num">N.º ${esc(o.Num)}</div>${platos(o.Pedido)}</div>`).join(""):`<div class="vacio">Sin pedidos por ahora</div>`;
   }).catch(()=>$("estado").textContent="⚠️ Sin conexión, reintentando…");
 }
-function encender(){ if(ENC) return; ENC=true; $("dvd").style.display="none"; vistos=null; }
-function apagar(){ ENC=false; vistos=null; $("lista").innerHTML=""; $("dvd").style.display="block"; if(window.LCTONO) LCTONO.parar(); }
-/* Logo rebotando por las paredes mientras la pantalla está apagada */
-(function(){ const b=$("bola"); let x=50,y=50,vx=2.2,vy=1.8,h=0;
-  function paso(){ if($("dvd").style.display!="none"){ const W=innerWidth-b.offsetWidth, H=innerHeight-b.offsetHeight;
-      x+=vx; y+=vy; let g=false; if(x<=0||x>=W){ vx=-vx; x=Math.max(0,Math.min(W,x)); g=true; } if(y<=0||y>=H){ vy=-vy; y=Math.max(0,Math.min(H,y)); g=true; }
-      if(g){ h=(h+67)%360; b.style.filter="hue-rotate("+h+"deg) drop-shadow(0 0 2vh rgba(255,210,63,.35))"; }
-      b.style.transform="translate("+x+"px,"+y+"px)"; }
-    requestAnimationFrame(paso); }
-  requestAnimationFrame(paso); })();
+function encender(){ if(ENC) return; ENC=true; $("dvd").style.display="none"; ["vfondo","vchin"].forEach(id=>{ try{$(id).pause()}catch(e){} }); vistos=null; }
+function apagar(){ const ya=$("dvd").style.display!="none"; ENC=false; vistos=null; $("lista").innerHTML=""; $("dvd").style.display="block"; if(!ya) vidOn(); if(window.LCTONO) LCTONO.parar(); }
+/* Pantalla apagada: video del chinito del delivery en bucle (David 2026-12-16) */
+function vidOn(){ ["vfondo","vchin"].forEach(id=>{ const v=$(id); if(!v) return; v.currentTime=0; const p=v.play(); if(p&&p.catch) p.catch(()=>{}); }); }
+$("vchin").addEventListener("ended",vidOn); setInterval(()=>{ if($("dvd").style.display!="none"){ const v=$("vchin"); if(v.paused) vidOn(); if(Math.abs($("vfondo").currentTime-v.currentTime)>.4) $("vfondo").currentTime=v.currentTime; } },3000);
 document.addEventListener("pointerdown",()=>{ try{ ctx=ctx||new AudioContext(); ctx.resume&&ctx.resume(); }catch(e){} try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}catch(e){} },{once:true});
 // Cocineras que están trabajando (las elige la Cocina): columna a la derecha con foto y nombre
 let COCS="";
 function cocineras(){ api({accion:"tvestado"}).then(r=>{ if(!r.ok) return; const L=r.cocineras||[], k=JSON.stringify(L); if(k==COCS) return; COCS=k;
   $("cocs").classList.toggle("on",!!L.length);
   const fila=c=>`<div class="cc">${c.foto?`<img src="${esc(c.foto)}" alt="">`:`<span>${esc((c.nombre||"?")[0].toUpperCase())}</span>`}<b>${esc(c.nombre)}</b></div>`, E=L.filter(c=>c.puesto=="encargado"), C=L.filter(c=>c.puesto!="encargado");
-  $("cocs").innerHTML=(E.length?`<h4>👨‍🍳 ENCARGADO</h4>`+E.map(fila).join(""):"")+(C.length?`<h4>👩‍🍳 COCINERAS</h4>`+C.map(fila).join(""):""); }).catch(()=>{}); }
+  $("cocs").innerHTML=(E.length?`<h4>👨‍🍳 ENCARGADO DE COCINA</h4>`+E.map(fila).join(""):"")+(C.length?`<h4>👩‍🍳 COCINERAS(OS)</h4>`+C.map(fila).join(""):""); }).catch(()=>{}); }
 cargar(); setInterval(cargar,6000); cocineras(); setInterval(cocineras,20000);
 </script></body></html>
