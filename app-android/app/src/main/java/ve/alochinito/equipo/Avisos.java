@@ -35,7 +35,9 @@ public class Avisos {
     return PendingIntent.getActivity(c, 1, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
   }
 
-  static void alerta(Context c, String texto) {
+  static long ultima = 0;
+  static synchronized void alerta(Context c, String texto) {
+    long t = System.currentTimeMillis(); if (t - ultima < 30000) return; ultima = t;   /* un solo sonido por pedido */
     canales(c);
     PendingIntent ya = PendingIntent.getBroadcast(c, 2, new Intent(c, YaLoVi.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     boolean fuera = !MainActivity.visible;   /* si la pantalla está a la vista, el tono lo toca la página */

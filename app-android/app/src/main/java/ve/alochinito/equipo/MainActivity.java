@@ -68,7 +68,7 @@ public class MainActivity extends Activity {
   }
 
   void elegirOtra() {
-    pref.edit().remove("ruta").apply();
+    pref.edit().remove("ruta").remove("s_url").remove("s_rol").remove("s_vistos").apply();
     stopService(new Intent(this, Atento.class));
     Avisos.parar(this);
     web.loadUrl(ELEGIR);
@@ -113,5 +113,9 @@ public class MainActivity extends Activity {
     @JavascriptInterface public void cambiar() { runOnUiThread(MainActivity.this::elegirOtra); }
     @JavascriptInterface public void alerta(String texto) { Avisos.alerta(MainActivity.this, texto); }
     @JavascriptInterface public void parar() { Avisos.parar(MainActivity.this); }
+    /* La página le pasa a la app cómo pedir la lista y qué pedidos ya vio */
+    @JavascriptInterface public void sondeo(String url, String rol, String vistos) {
+      pref.edit().putString("s_url", url).putString("s_rol", rol).putString("s_vistos", vistos).apply();
+    }
   }
 }

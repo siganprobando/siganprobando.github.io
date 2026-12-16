@@ -11,10 +11,44 @@ public class Atento extends Service {
   final Handler h = new Handler(Looper.getMainLooper());
   /* Con la pantalla apagada o la app atrás, el teléfono frena los relojes de la página: la app le pide revisar cada 6 s */
   final Runnable revisar = new Runnable() { public void run() {
-    if (!MainActivity.visible && MainActivity.yo != null)
-      MainActivity.yo.js("try{if(typeof cargar=='function'&&PIN&&document.getElementById('login').style.display!='flex')cargar()}catch(e){}");
-    h.postDelayed(this, 6000);
+    if (!MainActivity.visible) new Thread(Atento.this::sondear).start();
+    h.postDelayed(this, 7000);
   } };
+
+  /* La propia app revisa los pedidos (no depende de la página): así suena con el teléfono bloqueado */
+  void sondear() {
+    SharedPreferences p = getSharedPreferences("app", MODE_PRIVATE);
+    String url = p.getString("s_url", ""), rol = p.getString("s_rol", "");
+    if (url.isEmpty() || rol.isEmpty()) return;
+    try {
+      java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+      c.setConnectTimeout(15000); c.setReadTimeout(20000); c.setInstanceFollowRedirects(true);
+      java.io.InputStream in = c.getInputStream(); java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
+      byte[] buf = new byte[8192]; int n; while ((n = in.read(buf)) > 0) b.write(buf, 0, n); in.close();
+      org.json.JSONObject r = new org.json.JSONObject(b.toString("UTF-8"));
+      if (!r.optBoolean("ok")) return;
+      org.json.JSONArray ps = r.optJSONArray("pedidos"); if (ps == null) return;
+      java.util.Set<String> vistos = new java.util.HashSet<>(java.util.Arrays.asList(p.getString("s_vistos", "").split("\n")));
+      StringBuilder ahora = new StringBuilder(); boolean nuevo = false;
+      for (int i = 0; i < ps.length(); i++) {
+        org.json.JSONObject o = ps.getJSONObject(i);
+        if (!importante(rol, o)) continue;
+        String k = o.optString("ID") + o.optString("Estado");
+        ahora.append(k).append("\n");
+        if (!vistos.contains(k)) nuevo = true;
+      }
+      p.edit().putString("s_vistos", ahora.toString()).apply();
+      if (nuevo && !MainActivity.visible) Avisos.alerta(this, "Abre la app para verlo");
+    } catch (Exception e) {}
+  }
+
+  static boolean importante(String rol, org.json.JSONObject o) {
+    String tipo = o.optString("Tipo"), est = o.optString("Estado"), mesa = o.optString("Mesa");
+    if (rol.equals("caja")) return tipo.equals("pedido") && (est.equals("nuevo") || (est.equals("listo") && (mesa.equals("Kiosco") || mesa.isEmpty())));
+    if (rol.equals("cocina")) return est.equals("en cocina");
+    if (rol.equals("repartidor")) return est.equals("en camino");
+    return false;
+  }
 
   @Override public int onStartCommand(Intent i, int f, int id) {
     Avisos.canales(this);
@@ -26,7 +60,7 @@ public class Atento extends Service {
     else startForeground(1, n.build());
     if (cpu == null) { cpu = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "alo:atento"); cpu.acquire(); }
     if (wifi == null) { wifi = ((WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE)).createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "alo:wifi"); wifi.acquire(); }
-    h.removeCallbacks(revisar); h.postDelayed(revisar, 6000);
+    h.removeCallbacks(revisar); h.postDelayed(revisar, 7000);
     return START_STICKY;
   }
 

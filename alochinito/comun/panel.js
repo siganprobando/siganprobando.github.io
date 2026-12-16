@@ -478,6 +478,7 @@ function cargar(){
     const claves = ps.filter(importante).map(o=>o.ID+o.Estado);
     if(vistos && claves.some(k=>!vistos.has(k))){ if(!(window.LCTONO&&LCTONO.aviso())) sonar(); }
     vistos = new Set(claves);
+    if(window.AloApp&&AloApp.sondeo) try{ const q=ROL=="repartidor"?{accion:"motolista",s:PIN}:{accion:"lista",rol:ROL,pin:PIN}; AloApp.sondeo(API+"?"+new URLSearchParams(conSes(Object.assign({app:LC.APP||"lochinito"},q))),ROL,claves.join("\n")); }catch(e){}
     const escribiendo = document.activeElement && document.activeElement.tagName=="TEXTAREA";
     const motoHTML = efeHTML + (ROL=="caja" ? barraDespacho(ps) : "") + (ROL=="caja" ? resumenMotos(r.motorizados||[]) : "") + (ROL=="caja"&&ESPERAN ? `<p class="vacio" style="margin:6px 0">⏳ ${ESPERAN} pedido${ESPERAN>1?"s":""} de delivery esperando que el cliente envíe la referencia de pago. <button type="button" id="ver-esperan" style="margin-left:6px">${VER_ESPERAN?"Ocultar":"Ver"}</button></p>` : "");
     if(ROL=="mesero" && !misMesas().length){ $("lista").innerHTML=`<p class="vacio">${ASIGNA?"🪑 "+esc(MESERO)+", todavía no tienes mesas asignadas. Pídele al encargado que te asigne tus mesas.":"Cargando tus mesas…"}</p>`; return; }
