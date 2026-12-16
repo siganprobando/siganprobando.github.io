@@ -419,13 +419,13 @@ function barraDespacho(ps){
   const pend=MOTOS_PEND.length?`<div class="desp-pend">⏳ Esperando aprobación del Panel de control: <b>${MOTOS_PEND.map(m=>esc(m.nombre)).join(", ")}</b></div>`:"";
   const coc=ps.filter(o=>o.Tipo=="pedido"&&!o.Mesa&&o.Estado=="en cocina").map(o=>"N.º "+esc(o.Num));
   const disp=MOTOS.length?`<div class="desp-pend" style="color:inherit">Motorizados: <b>${MOTOS.map(m=>esc(m.nombre)).join(", ")}</b></div>`:"";
-  if(!listos.length) return `<div class="despacho"><b>🛵 Despacho</b> · ${coc.length?`🍳 ${coc.join(", ")} en cocina. Cuando cocina toque «Listo» aparece aquí para elegir el motorizado.`:"sin pedidos listos para entregar."} <button type="button" data-moto-add>➕ Motorizado</button>${disp}${pend}</div>`;
+  if(!listos.length) return `<div class="despacho"><b>🛵 Despacho</b> · ${coc.length?`🍳 ${coc.join(", ")} en cocina. Cuando cocina toque «Listo» aparece aquí para elegir el motorizado.`:"sin pedidos listos para entregar."} ${disp}${pend}</div>`;
   const ops=MOTOS.map(m=>`<option ${m.nombre==MOTO_SEL?"selected":""}>${esc(m.nombre)}</option>`).join("");
-  return `<div class="despacho"><b>🛵 Despacho · ${listos.length} listo${listos.length>1?"s":""}</b><div class="desp-f">
+  return `<div class="despacho desp-on"><b>🛵 Despacho · ${listos.length} listo${listos.length>1?"s":""}</b><div class="desp-f">
     <button type="button" data-marca-todo>${MARCADOS.size==listos.length?"Desmarcar":"Marcar todos"}</button>
     <select id="desp-moto"><option value="">Elegir motorizado…</option>${ops}</select>
     <button type="button" class="desp-ok" data-asignar ${MARCADOS.size?"":"disabled"}>Entregar ${MARCADOS.size||""} ${MARCADOS.size==1?"pedido":"pedidos"}</button>
-    <button type="button" data-moto-add>➕</button></div>${pend}</div>`;
+    </div>${MOTOS.length?"":`<div class="desp-pend">No hay motorizados. Agrégalos en Panel de control › Equipo.</div>`}${pend}</div>`;
 }
 function activarDespacho(){
   const L=$("lista");
