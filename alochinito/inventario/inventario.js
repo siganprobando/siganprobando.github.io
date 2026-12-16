@@ -818,29 +818,24 @@ function verRolEquipo(rol){
     <label class="eq-l">Correo</label><input id="eq-e" type="email" autocomplete="off">
     ${esM?`<label class="eq-l">Teléfono (opcional)</label><input id="eq-t" inputmode="tel"><label class="eq-l">Cédula (opcional)</label><input id="eq-c" inputmode="numeric"><label class="eq-l">Placa de la moto (opcional)</label><input id="eq-p">
       <label for="eq-f" class="eq-foto">📷 Foto del motorizado (opcional)</label><input id="eq-f" type="file" accept="image/*" capture="environment" style="display:none"><div id="eq-fv"></div>`:""}
-    ${rol=="cocina"?`<label for="eq-f" class="eq-foto">📷 Foto de la cocinera (sale en la TV de la cocina)</label><input id="eq-f" type="file" accept="image/*" capture="user" style="display:none"><div id="eq-fv"></div>`:""}
     <button id="eq-ok" class="eq-btn" style="background:${C.c}">Registrar</button></div>
    <div class="eq-lista"><h4>${C.t} · <span id="eq-cn">…</span></h4><div id="eq-l">Cargando…</div></div>`;
   document.body.appendChild(m);
   const q=x=>m.querySelector(x); q(".eq-x").onclick=()=>m.remove();
-  const conFoto=esM||rol=="cocina";
-  const leeFoto=(fl,fin)=>{ const im=new Image(); im.onload=()=>{ const k=Math.min(1,480/Math.max(im.width,im.height)), c=document.createElement("canvas"); c.width=im.width*k; c.height=im.height*k; c.getContext("2d").drawImage(im,0,0,c.width,c.height); fin(c.toDataURL("image/jpeg",.8)); }; im.src=URL.createObjectURL(fl); };
-  if(conFoto) q("#eq-f").onchange=e=>{ const fl=e.target.files[0]; if(!fl) return; const im=new Image(); im.onload=()=>{ const k=Math.min(1,480/Math.max(im.width,im.height)), c=document.createElement("canvas"); c.width=im.width*k; c.height=im.height*k; c.getContext("2d").drawImage(im,0,0,c.width,c.height); FOTO=c.toDataURL("image/jpeg",.8); q("#eq-fv").innerHTML=`<img src="${FOTO}" alt="" style="width:90px;height:90px;object-fit:cover;border-radius:50%;margin-top:10px">`; }; im.src=URL.createObjectURL(fl); };
+  if(esM) q("#eq-f").onchange=e=>{ const fl=e.target.files[0]; if(!fl) return; const im=new Image(); im.onload=()=>{ const k=Math.min(1,480/Math.max(im.width,im.height)), c=document.createElement("canvas"); c.width=im.width*k; c.height=im.height*k; c.getContext("2d").drawImage(im,0,0,c.width,c.height); FOTO=c.toDataURL("image/jpeg",.8); q("#eq-fv").innerHTML=`<img src="${FOTO}" alt="" style="width:90px;height:90px;object-fit:cover;border-radius:50%;margin-top:10px">`; }; im.src=URL.createObjectURL(fl); };
   const pinta=()=>(esM?api({accion:"motos"}).then(r=>r.ok?{ok:true,l:r.motos}:r):api({accion:"equipolista"}).then(r=>r.ok?{ok:true,l:r.equipo[rol]||[]}:r)).then(r=>{
     if(!r.ok){ q("#eq-l").textContent=r.error; return; }
     q("#eq-cn").textContent=r.l.length;
-    q("#eq-l").innerHTML=r.l.map(x=>`<div class="eq-p">${x.foto?`<img class="eq-av" src="${esc(x.foto)}" alt="">`:`<span class="eq-av" style="background:${C.c}">${esc((x.nombre||"?")[0].toUpperCase())}</span>`}<div class="d"><b>${esc(x.nombre)}</b><small>${esc(x.email)}${x.placa?" · "+esc(x.placa):""}</small><small>${x.activo?"✅ Con clave":"⏳ Falta crear su clave"}</small></div>${rol=="cocina"?`<button data-fo="${esc(x.email)}" style="color:#333">📷</button>`:""}<button data-q="${esc(x.email)}">Quitar</button></div>`).join("")||'<p class="gris" style="text-align:center">Nadie todavía</p>';
-    m.querySelectorAll("[data-fo]").forEach(b=>b.onclick=()=>{ const i=document.createElement("input"); i.type="file"; i.accept="image/*";
-      i.onchange=()=>{ const fl=i.files[0]; if(!fl) return; b.disabled=true; b.textContent="⏳"; leeFoto(fl,d=>apiPost({accion:"equipofoto",erol:rol,email:b.dataset.fo,foto:d}).then(x=>{ if(!x.ok) alert(x.error); else toast("✓ Foto guardada"); pinta(); }).catch(()=>{ alert("Sin conexión"); pinta(); })); }; i.click(); });
+    q("#eq-l").innerHTML=r.l.map(x=>`<div class="eq-p">${x.foto?`<img class="eq-av" src="${esc(x.foto)}" alt="">`:`<span class="eq-av" style="background:${C.c}">${esc((x.nombre||"?")[0].toUpperCase())}</span>`}<div class="d"><b>${esc(x.nombre)}</b><small>${esc(x.email)}${x.placa?" · "+esc(x.placa):""}</small><small>${x.activo?"✅ Con clave":"⏳ Falta crear su clave"}</small></div><button data-q="${esc(x.email)}">Quitar</button></div>`).join("")||'<p class="gris" style="text-align:center">Nadie todavía</p>';
     m.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{ if(!confirm("¿Quitar a esta persona? Ya no podrá entrar.")) return; b.disabled=true;
       api(esM?{accion:"motoquitar",email:b.dataset.q}:{accion:"equipoquitar",erol:rol,email:b.dataset.q}).then(x=>{ if(!x.ok) alert(x.error); pinta(); }).catch(()=>{ alert("Sin conexión"); b.disabled=false; }); });
   }).catch(()=>{ q("#eq-l").textContent="Sin conexión"; });
   q("#eq-ok").onclick=()=>{ const b=q("#eq-ok"), n=q("#eq-n").value.trim(), e=q("#eq-e").value.trim();
     if(n.length<2) return alert("Escribe el nombre"); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return alert("Escribe un correo válido");
     b.disabled=true; b.textContent="Registrando…";
-    const p=esM?apiPost({accion:"motoagregar",rol:"encargado",nombre:n,email:e,tel:q("#eq-t").value.trim(),cedula:q("#eq-c").value.trim(),placa:q("#eq-p").value.trim(),foto:FOTO}):(rol=="cocina"?apiPost({accion:"equipoagregar",erol:rol,nombre:n,email:e,foto:FOTO}):api({accion:"equipoagregar",erol:rol,nombre:n,email:e}));
+    const p=esM?apiPost({accion:"motoagregar",rol:"encargado",nombre:n,email:e,tel:q("#eq-t").value.trim(),cedula:q("#eq-c").value.trim(),placa:q("#eq-p").value.trim(),foto:FOTO}):api({accion:"equipoagregar",erol:rol,nombre:n,email:e});
     p.then(x=>{ b.disabled=false; b.textContent="Registrar"; if(!x.ok) return alert(x.error);
-      toast("✓ "+n+" registrado. Le llegó el correo para crear su clave."); m.querySelectorAll("input").forEach(i=>i.value=""); FOTO=""; if(conFoto) q("#eq-fv").innerHTML=""; pinta(); }).catch(()=>{ b.disabled=false; b.textContent="Registrar"; alert("Sin conexión"); }); };
+      toast("✓ "+n+" registrado. Le llegó el correo para crear su clave."); m.querySelectorAll("input").forEach(i=>i.value=""); FOTO=""; if(esM) q("#eq-fv").innerHTML=""; pinta(); }).catch(()=>{ b.disabled=false; b.textContent="Registrar"; alert("Sin conexión"); }); };
   pinta();
 }
 if($("nuevo")) $("nuevo").onclick=()=>editar(null);

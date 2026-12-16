@@ -570,15 +570,28 @@ function verCocineras(){ if(ROL!="cocina"||$("coc-btn")) return;
 #coc-v .c.on{border-color:#2ecc71;background:#1d3a2a}#coc-v .c.on:after{content:"✓";position:absolute;top:6px;right:8px;background:#2ecc71;color:#fff;border-radius:50%;width:24px;height:24px;line-height:24px}
 #coc-v .c img,#coc-v .c span.av{display:block;width:76px;height:76px;margin:0 auto 8px;border-radius:50%;object-fit:cover;background:#9c2b2b;font-size:30px;line-height:76px}
 #coc-v .ok{display:block;width:100%;margin-top:16px;padding:15px;border:0;border-radius:12px;background:#1e8449;color:#fff;font:inherit;font-weight:800;font-size:1.1rem}
-#coc-v .x{display:block;width:100%;margin-top:8px;padding:12px;border:0;background:none;color:#aaa;font:inherit}`; document.head.appendChild(st);
-  b.onclick=()=>{ if(!PIN&&!SES) return; const v=document.createElement("div"); v.id="coc-v"; v.innerHTML=`<div class="h"><h3>👩‍🍳 ¿Quiénes están cocinando?</h3><p>Toca a las que están trabajando ahora. Salen con su foto en la TV.</p><div class="g">Cargando…</div><button class="ok" disabled>Guardar</button><button class="x">Cerrar</button></div>`; document.body.appendChild(v);
+#coc-v .x{display:block;width:100%;margin-top:8px;padding:12px;border:0;background:none;color:#aaa;font:inherit}
+#coc-v .c{cursor:pointer}#coc-v .c i{position:absolute;top:4px;left:6px;font-style:normal;font-size:14px;opacity:.6;padding:4px}
+#coc-v .nv{margin-top:18px;padding-top:14px;border-top:1px solid rgba(255,255,255,.2);text-align:left}#coc-v .nv b{display:block;margin-bottom:8px}
+#coc-v .nv input{width:100%;box-sizing:border-box;padding:12px;border:0;border-radius:8px;font:inherit;font-size:16px}
+#coc-v .fb{display:block;margin-top:8px;padding:12px;border:1px dashed rgba(255,255,255,.5);border-radius:8px;text-align:center;cursor:pointer}
+#cn-fv img{display:block;width:80px;height:80px;border-radius:50%;object-fit:cover;margin:10px auto 0}
+#coc-v .ag{display:block;width:100%;margin-top:10px;padding:13px;border:0;border-radius:10px;background:#9c2b2b;color:#fff;font:inherit;font-weight:800}`; document.head.appendChild(st);
+  b.onclick=()=>{ if(!PIN&&!SES) return; const v=document.createElement("div"); v.id="coc-v"; let FOTO="";
+    v.innerHTML=`<div class="h"><h3>👩‍🍳 Cocineras en la TV</h3><p>Toca a las que están trabajando ahora y dale a Guardar. Salen con su foto en la TV.</p><div class="g">Cargando…</div><button class="ok" disabled>Guardar</button>
+      <div class="nv"><b>➕ Agregar cocinera</b><input id="cn-n" placeholder="Nombre de la cocinera" autocomplete="off"><label for="cn-f" class="fb">📷 Foto</label><input id="cn-f" type="file" accept="image/*" style="display:none"><div id="cn-fv"></div><button class="ag" type="button">Agregar</button></div>
+      <button class="x">Cerrar</button></div>`; document.body.appendChild(v);
     const q=x=>v.querySelector(x); q(".x").onclick=()=>v.remove(); v.onclick=e=>{ if(e.target===v) v.remove(); };
-    api({accion:"tvcocineras",pin:PIN}).then(r=>{ if(!r.ok){ q(".g").textContent=r.error=="SESION"?"Vuelve a entrar a Cocina.":r.error; return; }
-      const L=r.cocineras||[]; if(!L.length){ q(".g").innerHTML="<p style='grid-column:1/-1'>No hay cocineras registradas. Agrégalas en Panel de control › Equipo › Cocina.</p>"; return; }
-      q(".g").innerHTML=L.map(c=>`<button type="button" class="c${c.tv?" on":""}" data-e="${esc(c.email)}">${c.foto?`<img src="${esc(c.foto)}" alt="">`:`<span class="av">${esc((c.nombre||"?")[0].toUpperCase())}</span>`}${esc(c.nombre)}</button>`).join("");
-      v.querySelectorAll(".c").forEach(x=>x.onclick=()=>x.classList.toggle("on")); q(".ok").disabled=false;
-      q(".ok").onclick=()=>{ const sel=[...v.querySelectorAll(".c.on")].map(x=>x.dataset.e); q(".ok").disabled=true; q(".ok").textContent="Guardando…";
-        api({accion:"tvcocineras",pin:PIN,sel:JSON.stringify(sel)}).then(x=>{ if(!x.ok){ alert(x.error); q(".ok").disabled=false; q(".ok").textContent="Guardar"; return; } v.remove(); toast(sel.length?"👩‍🍳 "+sel.length+" en la TV":"👩‍🍳 Nadie en la TV"); }).catch(()=>{ alert("Sin conexión"); q(".ok").disabled=false; q(".ok").textContent="Guardar"; }); }; }).catch(()=>{ q(".g").textContent="Sin conexión"; }); };
+    const pinta=L=>{ q(".g").innerHTML=L.length?L.map(c=>`<div class="c${c.tv?" on":""}" data-i="${esc(c.id)}">${c.foto?`<img src="${esc(c.foto)}" alt="">`:`<span class="av">${esc((c.nombre||"?")[0].toUpperCase())}</span>`}${esc(c.nombre)}<i data-q="${esc(c.id)}" title="Quitar">✕</i></div>`).join(""):"<p style='grid-column:1/-1'>Todavía no hay cocineras. Agrégalas aquí abajo con su nombre y su foto.</p>";
+      v.querySelectorAll(".c").forEach(x=>x.onclick=e=>{ if(e.target.dataset.q) return; x.classList.toggle("on"); });
+      v.querySelectorAll("[data-q]").forEach(x=>x.onclick=()=>{ if(!confirm("¿Quitar a esta cocinera de la lista?")) return; api({accion:"tvcocquitar",pin:PIN,id:x.dataset.q}).then(r=>r.ok?pinta(r.cocineras):alert(r.error)).catch(()=>alert("Sin conexión")); });
+      q(".ok").disabled=!L.length; };
+    api({accion:"tvcocineras",pin:PIN}).then(r=>{ if(!r.ok){ q(".g").textContent=r.error=="SESION"?"Vuelve a entrar a Cocina.":r.error; return; } pinta(r.cocineras||[]); }).catch(()=>{ q(".g").textContent="Sin conexión"; });
+    q("#cn-f").onchange=e=>{ const fl=e.target.files[0]; if(!fl) return; const im=new Image(); im.onload=()=>{ const k=Math.min(1,480/Math.max(im.width,im.height)), c=document.createElement("canvas"); c.width=im.width*k; c.height=im.height*k; c.getContext("2d").drawImage(im,0,0,c.width,c.height); FOTO=c.toDataURL("image/jpeg",.8); q("#cn-fv").innerHTML=`<img src="${FOTO}" alt="">`; }; im.src=URL.createObjectURL(fl); };
+    q(".ag").onclick=()=>{ const n=q("#cn-n").value.trim(), b2=q(".ag"); if(n.length<2) return alert("Escribe el nombre de la cocinera"); b2.disabled=true; b2.textContent="Agregando…";
+      apiPost({accion:"tvcocagregar",pin:PIN,nombre:n,foto:FOTO}).then(r=>{ b2.disabled=false; b2.textContent="Agregar"; if(!r.ok) return alert(r.error); q("#cn-n").value=""; q("#cn-f").value=""; FOTO=""; q("#cn-fv").innerHTML=""; pinta(r.cocineras||[]); toast("✓ "+n+" agregada"); }).catch(()=>{ b2.disabled=false; b2.textContent="Agregar"; alert("Sin conexión"); }); };
+    q(".ok").onclick=()=>{ const sel=[...v.querySelectorAll(".c.on")].map(x=>x.dataset.i); q(".ok").disabled=true; q(".ok").textContent="Guardando…";
+      api({accion:"tvcocineras",pin:PIN,sel:JSON.stringify(sel)}).then(x=>{ if(!x.ok){ alert(x.error); q(".ok").disabled=false; q(".ok").textContent="Guardar"; return; } v.remove(); toast(sel.length?"👩‍🍳 "+sel.length+" en la TV":"👩‍🍳 Nadie en la TV"); }).catch(()=>{ alert("Sin conexión"); q(".ok").disabled=false; q(".ok").textContent="Guardar"; }); }; };
 }
 // Caja carga un pedido que llegó por llamada o por fuera: abre el menú en modo caja
 function verPedTel(){ if(ROL!="caja"||$("ptel-btn")) return;
