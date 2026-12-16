@@ -387,8 +387,6 @@ function textoReporte(r){
   if(!r.motorizados.length) L.push("Ninguno tomó pedidos.");
   r.motorizados.forEach(m=>{ L.push(`• ${m.nombre}: ${m.pedidos} pedido${m.pedidos==1?"":"s"} ($${Number(m.total).toFixed(2)})${m.enCamino?" · "+m.enCamino+" en camino":""}`); m.lista.forEach(x=>L.push(`   N.º ${x.num} · ${x.pedido||""} · ${x.entregado?"entregó "+x.entregado+(x.cliente?" a "+x.cliente:""):"tomó "+x.tomado+" · EN CAMINO"}`)); });
   if(r.sinMotorizado.length) L.push("", "⚠️ Sin motorizado: "+r.sinMotorizado.map(x=>"N.º "+x.num+" ("+x.estado+")").join(", "));
-  L.push("","🛒 *Falta comprar*"); if(!r.faltantes.length) L.push("Nada, todo está sobre el mínimo.");
-  r.faltantes.forEach(f=>L.push(`• ${f.insumo}: comprar ${f.falta} ${f.unidad} (hay ${f.cantidad}, mínimo ${f.minimo})`));
   return L.join("\n");
 }
 function verReporte(alCerrar){
@@ -404,7 +402,6 @@ function verReporte(alCerrar){
       ${r.sinMotorizado.length?`<div class="falta">⚠️ Sin motorizado todavía: ${r.sinMotorizado.map(x=>"N.º "+esc(x.num)+" ("+esc(x.estado)+")").join(", ")}</div>`:""}
       <h4>🛵 Pedidos por motorizado</h4>${motos?`<table><tr><th>Motorizado</th><th class="r">Pedidos</th><th class="r">En camino</th><th class="r">Total</th></tr>${motos}</table>`:"<p>Ningún motorizado tomó pedidos.</p>"}
       ${tks?`<h4>🧾 Tickets de clientes (mesas)</h4><small>Recibos que se le dieron a cada cliente al cobrar.</small><table><tr><th>Ticket</th><th class="r">Total</th><th class="r">PDF</th></tr>${tks}</table>`:""}
-      <h4>🛒 Falta comprar (inventario)</h4>${falt?`<table><tr><th>Insumo</th><th class="r">Hay</th><th class="r">Mínimo</th><th class="r">Comprar</th></tr>${falt}</table>`:"<p>Todo está sobre el mínimo.</p>"}
       <div class="rep-bts"><a target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(textoReporte(r))}">🟢 Enviar por WhatsApp</a>
       <button class="azul" data-imp>🖨️ Imprimir / guardar PDF</button><button class="gris" data-x>${alCerrar?"Listo":"Cerrar"}</button></div></div>`;
     v.querySelector("[data-x]").onclick=()=>{ v.remove(); if(alCerrar) alCerrar(); };
