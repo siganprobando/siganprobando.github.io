@@ -767,8 +767,8 @@ $("entrar").onclick=()=>{ const e=$("correo").value.trim(), c=$("clave").value; 
 $("clave").onkeydown=e=>{ if(e.key=="Enter") $("entrar").click(); };
 $("olvide").onclick=()=>{ const e=$("correo").value.trim(); if(!e){ lmsg("Escribe tu correo y toca otra vez"); return; }
   lmsg("Enviando…"); api1({accion:"duenoolvide",email:e},25000).then(r=>lmsg(r.ok?r.msg:r.error)).catch(()=>lmsg("Sin conexión")); };
-$("salir").onclick=()=>{ api1({accion:"duenosalir"},15000).catch(()=>{}); PIN=""; localStorage.removeItem("dueno_s"); login(); };
-$("recargar").onclick=()=>cargar();
+$("salir").onclick=()=>{ menuLat(false); api1({accion:"duenosalir"},15000).catch(()=>{}); PIN=""; localStorage.removeItem("dueno_s"); login(); };
+$("recargar").onclick=()=>{ menuLat(false); cargar(); };
 if($("nuevo")) $("nuevo").onclick=()=>editar(null);
 
 if($("q2")) $("q2").oninput=e=>{ Q2=e.target.value; pintarRec(); };
