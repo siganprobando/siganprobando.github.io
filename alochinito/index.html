@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="icono-192.png" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#7a0d0d">
+<link rel="icon" href="icono-192.png" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="app.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Aló Chinito"><meta name="theme-color" content="#7a0d0d">
 <meta property="og:title" content="Alo Chinito · Delivery"><meta property="og:image" content="logo.png?v2">
 <script src="config.js?v9"></script>
 <title>Alo Chinito · Delivery de comida china en Mérida</title>
@@ -878,6 +878,55 @@ $("enviar").onclick=()=>{
   }).catch(e=>{ $("enviar").disabled=false; $("enviar").textContent="✅ Enviar pedido"; aviso("⚠️ "+e.message); });
 };
 setTimeout(()=>{ try{ localStorage.removeItem("sg_pedido"); clearInterval(seguir); SG=null; }catch(e){} $("seguimiento").style.display="none"; pintarCarro(); },50);
+})();
+</script>
+<script src="comun/qrgen.js"></script>
+<script>
+// ===== APP DEL CLIENTE: instalar, actualizar y compartir (no se muestra en caja, kiosco ni mesas) =====
+(function(){
+const P=new URLSearchParams(location.search); if(P.get("caja")=="1"||P.get("kiosco")=="1"||P.get("mesa")) return;
+const BASE=location.origin+location.pathname.replace(/[^/]*$/,""), ENL=BASE;
+const st=document.createElement("style"); st.textContent=`#ap-bar{position:absolute;top:10px;right:10px;z-index:40;display:flex;gap:6px}
+#ap-bar button{border:0;border-radius:999px;padding:7px 10px;font:inherit;font-size:.8rem;font-weight:700;background:rgba(0,0,0,.45);color:#fff;backdrop-filter:blur(4px)}
+#ap-v{position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px}
+#ap-v .c{background:#fff;color:#222;border-radius:20px;max-width:380px;width:100%;padding:20px;text-align:center;max-height:92vh;overflow:auto}
+#ap-v h3{margin:0 0 4px;color:#7a0d0d}#ap-v p{margin:4px 0 12px;font-size:.9rem;color:#555}#ap-v canvas{width:220px;height:220px;border-radius:12px}
+#ap-v .b{display:block;width:100%;margin-top:8px;padding:13px;border:0;border-radius:12px;font:inherit;font-weight:800;font-size:1rem;color:#fff;background:#7a0d0d;text-decoration:none;box-sizing:border-box}
+#ap-v .wa{background:#1fa855}#ap-v .gr{background:#444}#ap-v .x{background:none;color:#777;font-weight:600}`;
+document.head.appendChild(st);
+const hero=document.querySelector("header.hero"); if(!hero) return; if(getComputedStyle(hero).position=="static") hero.style.position="relative";
+const bar=document.createElement("div"); bar.id="ap-bar"; bar.innerHTML=`<button id="ap-up" aria-label="Actualizar">🔄 Actualizar</button><button id="ap-in" style="display:none">📲 Instalar</button><button id="ap-sh">📤 Compartir</button>`; hero.appendChild(bar);
+const $$=i=>document.getElementById(i);
+$$("ap-up").onclick=async()=>{ $$("ap-up").textContent="⏳"; try{ if(window.caches){ for(const k of await caches.keys()) await caches.delete(k); } if(navigator.serviceWorker){ for(const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } }catch(e){}
+  const u=new URL(location.href); u.searchParams.set("v",Date.now()); location.replace(u.toString()); };
+const enApp=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+let PROMPT=null; addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); PROMPT=e; if(!enApp) $$("ap-in").style.display=""; });
+if(!enApp&&ios) $$("ap-in").style.display="";
+addEventListener("appinstalled",()=>{ $$("ap-in").style.display="none"; });
+const ven=h=>{ const v=document.createElement("div"); v.id="ap-v"; v.innerHTML=`<div class="c">${h}<button class="b x" data-c>Cerrar</button></div>`; v.onclick=e=>{ if(e.target===v||e.target.dataset.c!=null) v.remove(); }; document.body.appendChild(v); return v; };
+$$("ap-in").onclick=()=>{ if(PROMPT){ PROMPT.prompt(); PROMPT.userChoice.finally(()=>{ PROMPT=null; }); return; }
+  ven(`<img src="icono-192.png" alt="" style="width:72px;height:72px;border-radius:18px"><h3>Instala Aló Chinito</h3><p>${ios?"Toca el botón <b>Compartir</b> ⬆️ de Safari y luego <b>«Agregar a inicio»</b>.":"Abre el menú <b>⋮</b> del navegador y toca <b>«Instalar app»</b> o <b>«Agregar a pantalla principal»</b>."}</p>`); };
+function qrCanvas(){ const q=qrcode(0,"H"); q.addData(ENL); q.make(); const n=q.getModuleCount(), esc=10, m=4, W=(n+m*2)*esc;
+  const c=document.createElement("canvas"); c.width=W; c.height=W+150; const x=c.getContext("2d");
+  x.fillStyle="#fff"; x.fillRect(0,0,c.width,c.height); x.fillStyle="#111";
+  for(let r=0;r<n;r++) for(let k=0;k<n;k++) if(q.isDark(r,k)) x.fillRect((k+m)*esc,(r+m)*esc,esc,esc);
+  x.fillStyle="#7a0d0d"; x.font="bold 46px sans-serif"; x.textAlign="center"; x.fillText("Aló Chinito",W/2,W+60); x.fillStyle="#444"; x.font="30px sans-serif"; x.fillText("Escanea y pide desde tu teléfono",W/2,W+110);
+  return new Promise(ok=>{ const im=new Image(); im.onload=()=>{ const s=W*0.24, p=(W-s)/2; x.fillStyle="#fff"; x.beginPath(); x.arc(W/2,W/2,s/2+10,0,7); x.fill(); x.save(); x.beginPath(); x.arc(W/2,W/2,s/2,0,7); x.clip(); x.drawImage(im,p,p,s,s); x.restore(); ok(c); }; im.onerror=()=>ok(c); im.src="icono-512.png"; }); }
+const TXT="🥡 Pide en Aló Chinito desde tu teléfono. Descarga la app aquí: "+ENL;
+$$("ap-sh").onclick=async()=>{
+  const v=ven(`<h3>Comparte la app</h3><p>Que tus amigos escaneen el código o les mandas el enlace.</p><div id="ap-qr">Creando código…</div>
+   <a class="b wa" href="https://wa.me/?text=${encodeURIComponent(TXT)}" target="_blank" rel="noopener">WhatsApp</a>
+   <button class="b" id="ap-otr">Instagram, TikTok y otras</button><button class="b gr" id="ap-dq">⬇️ Descargar el código QR</button><button class="b gr" id="ap-cp">📋 Copiar enlace</button>`);
+  const c=await qrCanvas(); const q=v.querySelector("#ap-qr"); q.innerHTML=""; q.appendChild(c);
+  const blob=()=>new Promise(ok=>c.toBlob(ok,"image/png"));
+  v.querySelector("#ap-dq").onclick=()=>{ const a=document.createElement("a"); a.href=c.toDataURL("image/png"); a.download="alo-chinito-qr.png"; document.body.appendChild(a); a.click(); a.remove(); };
+  v.querySelector("#ap-cp").onclick=e=>{ (navigator.clipboard?navigator.clipboard.writeText(ENL):Promise.reject()).then(()=>e.target.textContent="✅ Enlace copiado").catch(()=>prompt("Copia el enlace:",ENL)); };
+  v.querySelector("#ap-otr").onclick=async()=>{ try{ const f=new File([await blob()],"alo-chinito-qr.png",{type:"image/png"});
+      if(navigator.canShare&&navigator.canShare({files:[f]})) await navigator.share({files:[f],title:"Aló Chinito",text:TXT});
+      else if(navigator.share) await navigator.share({title:"Aló Chinito",text:TXT,url:ENL});
+      else v.querySelector("#ap-dq").click(); }catch(e){} };
+};
 })();
 </script>
 <script src="guia.js?v16"></script>
