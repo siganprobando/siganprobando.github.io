@@ -11,13 +11,15 @@ const mon=(n,m)=>(m||"Bs")+" "+din(n);
 // Suma por moneda {Bs:..., $:...} → "Bs 1.234,56 · $ 10,00"
 const porMoneda=o=>Object.keys(o).filter(k=>o[k]).map(k=>mon(o[k],k)).join(" · ")||mon(0,"Bs");
 // GET con tiempo límite (25 s) y un reintento automático: si el servidor tarda, no se queda pegado en «Guardando…».
+// Entra con correo y clave de dueño: la sesión viaja como ds. Si vence, el servidor responde SESION.
+const sesMal=r=>{ if(r&&r.error=="SESION") r.error="PIN"; return r; };
 const api1=(q,ms)=>{ const ac=window.AbortController?new AbortController():null, t=ac?setTimeout(()=>ac.abort(),ms):0;
-  return fetch(API+"?"+new URLSearchParams(Object.assign({app:LC.APP||"lochinito",rol:"encargado",pin:PIN,mesero:NOMBRE},q)),{signal:ac?ac.signal:undefined}).then(r=>r.json()).finally(()=>clearTimeout(t)); };
+  return fetch(API+"?"+new URLSearchParams(Object.assign({app:LC.APP||"lochinito",rol:"encargado",ds:PIN,mesero:NOMBRE},q)),{signal:ac?ac.signal:undefined}).then(r=>r.json()).then(sesMal).finally(()=>clearTimeout(t)); };
 const api=q=>/^(compra|mover|preparar)$/.test(q.accion)?api1(q,60000):api1(q,25000).catch(()=>api1(q,40000)); // sin reintento en lo que suma stock
 // POST (fotos y compras). Texto plano para que el navegador no pida permiso CORS previo.
 const apiPost=(d,ms)=>{ const ac=window.AbortController?new AbortController():null, t=ac?setTimeout(()=>ac.abort(),ms||120000):0;
-  return fetch(API+"?app="+encodeURIComponent(LC.APP||"lochinito"),{method:"POST",body:JSON.stringify(Object.assign({pin:PIN,mesero:NOMBRE},d)),signal:ac?ac.signal:undefined})
-    .then(r=>r.json()).finally(()=>clearTimeout(t)); };
+  return fetch(API+"?app="+encodeURIComponent(LC.APP||"lochinito"),{method:"POST",body:JSON.stringify(Object.assign({ds:PIN,mesero:NOMBRE},d)),signal:ac?ac.signal:undefined})
+    .then(r=>r.json()).then(sesMal).finally(()=>clearTimeout(t)); };
 function toast(t){let d=$("toast");if(!d){d=document.createElement("div");d.id="toast";document.body.appendChild(d);}d.textContent=t;d.className="on";clearTimeout(d._t);d._t=setTimeout(()=>d.className="",3500);}
 const estado=i=>i.cantidad<=0?"agotado":i.cantidad<i.minimo?"bajo":"ok";
 const ETQ={ok:"✓ En stock",bajo:"⚠ Bajo mínimo",agotado:"✕ Agotado"};
@@ -287,7 +289,7 @@ function escanear(file){
     m.querySelector("#esc-p").textContent="Leyendo los productos (unos segundos)…";
     return apiPost({accion:"ocr",img:img,mime:"image/jpeg"},120000);
   }).then(r=>{
-    if(!r.ok){ if(r.error=="PIN"){ m.remove(); PIN="";localStorage.removeItem("pin_encargado");login("PIN incorrecto"); return; } fallo("⚠️ "+r.error); return; }
+    if(!r.ok){ if(r.error=="PIN"){ m.remove(); PIN="";localStorage.removeItem("dueno_s");login("Tu sesión venció. Entra otra vez."); return; } fallo("⚠️ "+r.error); return; }
     m.remove(); revisar(r.ticket||{lineas:[]},r.texto||"");
   }).catch(e=>fallo(e&&e.name=="AbortError"?"Tardó demasiado. Revisa la señal e intenta de nuevo.":"🔴 "+(e&&e.message&&!/fetch/i.test(e.message)?e.message:"Sin conexión. Intenta de nuevo.")));
 }
@@ -371,7 +373,7 @@ function revisar(t,texto){
 function numVE(t){ let s=String(t==null?"":t).replace(/[^\d.,-]/g,""); if(!s) return NaN;
   if(s.indexOf(",")>=0) s=s.replace(/\./g,"").replace(",","."); else if(/^-?\d{1,3}(\.\d{3})+$/.test(s)) s=s.replace(/\./g,""); return parseFloat(s); }
 
-let PIN=localStorage.getItem("pin_encargado")||"", NOMBRE=localStorage.getItem("encargado_nombre")||"";
+let PIN=localStorage.getItem("dueno_s")||"", NOMBRE=localStorage.getItem("dueno_nombre")||"";
 let TUR=null, PL=null, CMP=null, GAN=null, GDIAS=7;
 let D={insumos:[],recetas:{},productos:[],movimientos:[],alias:{},platos:[],produccion:[]}, TAB="men", ALMV="stock", Q2="";
 const hoyVE=()=>new Date().toLocaleDateString("en-CA",{timeZone:"America/Caracas"});
@@ -382,7 +384,7 @@ const bs=n=>"Bs "+din(n);
 function cargar(){
   $("estado").textContent="Actualizando…";
   return api({accion:"inventario",todo:1,n:300}).then(r=>{
-    if(!r.ok){ if(r.error=="PIN"){ PIN="";localStorage.removeItem("pin_encargado");login("PIN incorrecto"); } else $("estado").textContent="⚠️ "+r.error; return; }
+    if(!r.ok){ if(r.error=="PIN"){ PIN="";localStorage.removeItem("dueno_s");login("Tu sesión venció. Entra otra vez."); } else $("estado").textContent="⚠️ "+r.error; return; }
     D=r; $("estado").textContent="👤 "+NOMBRE+" · 🟢 actualizado "+new Date().toLocaleTimeString("es-VE",{hour:"2-digit",minute:"2-digit"}); pintar();
     return Promise.all([cargarPlatos(),cargarCompras(),cargarGanancias(),cargarTurnos(),cargarMotosPend()]);
   }).catch(()=>{$("estado").textContent="🔴 Sin conexión";});
@@ -638,7 +640,7 @@ function pintarGan(){
 
 /* ---------- Semanas: cierre automático cada domingo a medianoche ---------- */
 let QUI=null;
-const cargarQuincenas=()=>api({accion:"cierres"}).then(r=>{ if(r.ok){ QUI=r; if(TAB=="gan"&&GDIAS=="q") pintarGan(); } else if(r.error=="PIN"){ PIN="";localStorage.removeItem("pin_encargado");login("PIN incorrecto"); } }).catch(()=>{});
+const cargarQuincenas=()=>api({accion:"cierres"}).then(r=>{ if(r.ok){ QUI=r; if(TAB=="gan"&&GDIAS=="q") pintarGan(); } else if(r.error=="PIN"){ PIN="";localStorage.removeItem("dueno_s");login("Tu sesión venció. Entra otra vez."); } }).catch(()=>{});
 function pintarQuin(){
   if(!QUI){ kpis([]); $("l-gan").innerHTML=`<div class="vacio vidrio">Cargando semanas…</div>`; return; }
   const a=QUI.actual||{}, C=QUI.cierres||[];
@@ -654,7 +656,7 @@ const AREAS=[["cocina","👨‍🍳 Cocina","Entregas y recepciones de turno: lo
 let COR=null, CORL=false;
 const okMail=c=>/^[^\s@,;]+@[^\s@,;]+\.[a-z]{2,}$/i.test(c);
 function pintarCor(){ kpis([]);
-  if(!COR){ $("l-cor").innerHTML=`<div class="vacio vidrio">Cargando correos…</div>`; if(!CORL){ CORL=true; api({accion:"correos"}).then(r=>{ CORL=false; if(r.ok){ COR=r.correos||{}; if(TAB=="cor") pintarCor(); } else if(r.error=="PIN"){ PIN="";localStorage.removeItem("pin_encargado");login("PIN incorrecto"); } else $("l-cor").innerHTML=`<div class="vacio vidrio">⚠️ ${esc(r.error)}</div>`; }).catch(()=>{ CORL=false; $("l-cor").innerHTML=`<div class="vacio vidrio">Sin conexión</div>`; }); } return; }
+  if(!COR){ $("l-cor").innerHTML=`<div class="vacio vidrio">Cargando correos…</div>`; if(!CORL){ CORL=true; api({accion:"correos"}).then(r=>{ CORL=false; if(r.ok){ COR=r.correos||{}; if(TAB=="cor") pintarCor(); } else if(r.error=="PIN"){ PIN="";localStorage.removeItem("dueno_s");login("Tu sesión venció. Entra otra vez."); } else $("l-cor").innerHTML=`<div class="vacio vidrio">⚠️ ${esc(r.error)}</div>`; }).catch(()=>{ CORL=false; $("l-cor").innerHTML=`<div class="vacio vidrio">Sin conexión</div>`; }); } return; }
   $("l-cor").innerHTML=`<div class="nota-v vidrio">Cada <b>domingo a las 12 de la noche</b> se envía un PDF por área con lo de la semana (lunes a domingo). Cada área puede ir a <b>varios correos</b>. Si un área no tiene correos, el PDF igual queda guardado.</div>`+
     AREAS.map(([k,t,d])=>`<div class="vidrio" style="padding:14px;border-radius:16px;margin-top:10px"><label style="font-weight:800">${t}</label><div class="gris" style="font-size:.82rem;margin:2px 0 8px">${d}</div>
       <div id="cr-l-${k}">${(COR[k]||[]).map((c,i)=>`<div style="display:flex;gap:8px;align-items:center;margin:4px 0"><span style="flex:1;word-break:break-all">✉️ ${esc(c)}</span><button class="b3d rojo" data-q="${k}" data-i="${i}" style="padding:6px 12px">✕</button></div>`).join("")||`<div class="gris" style="font-size:.85rem">Sin correos todavía.</div>`}</div>
@@ -674,22 +676,22 @@ function pintarCor(){ kpis([]);
     const b=$("cr-ok"); b.disabled=true; b.textContent="Guardando…";
     api({accion:"correos",guardar:"1",cocina:(COR.cocina||[]).join(","),inventario:(COR.inventario||[]).join(","),ventas:(COR.ventas||[]).join(",")}).then(r=>{
       b.disabled=false; b.textContent="💾 Guardar correos";
-      if(!r.ok){ if(r.error=="PIN"){ PIN="";localStorage.removeItem("pin_encargado");login("PIN incorrecto"); return; } msg("⚠️ "+esc(r.error)); return; }
+      if(!r.ok){ if(r.error=="PIN"){ PIN="";localStorage.removeItem("dueno_s");login("Tu sesión venció. Entra otra vez."); return; } msg("⚠️ "+esc(r.error)); return; }
       COR=r.correos; pintarCor(); msg("✅ Correos guardados."); toast("✅ Correos guardados"); })
     .catch(()=>{ b.disabled=false; b.textContent="💾 Guardar correos"; msg("Sin conexión"); }); };
   $("cr-prueba").onclick=()=>{ const n=AREAS.reduce((a,[k])=>a+(COR[k]||[]).length,0); if(!n){ msg("⚠️ Primero agrega y guarda al menos un correo."); return; }
     const b=$("cr-prueba"); b.disabled=true; b.textContent="Armando PDF y enviando… (hasta 1 min)";
     api1({accion:"reporteprueba"},120000).then(r=>{ b.disabled=false; b.textContent="📨 Enviar prueba ahora";
-      if(!r.ok){ if(r.error=="PIN"){ PIN="";localStorage.removeItem("pin_encargado");login("PIN incorrecto"); return; } msg("⚠️ "+esc(r.error)); return; }
+      if(!r.ok){ if(r.error=="PIN"){ PIN="";localStorage.removeItem("dueno_s");login("Tu sesión venció. Entra otra vez."); return; } msg("⚠️ "+esc(r.error)); return; }
       msg((r.reportes||[]).map(x=>x.enviado?`✅ ${esc(x.nombre)}: enviado a ${esc(x.a.join(", "))}`:x.error?`⚠️ ${esc(x.nombre)}: ${esc(x.error)}`:`• ${esc(x.nombre)}: sin correos (PDF guardado)`).join("<br>")); toast("📨 Prueba enviada"); })
     .catch(()=>{ b.disabled=false; b.textContent="📨 Enviar prueba ahora"; msg("Sin respuesta a tiempo: revisa el correo en unos minutos antes de reintentar."); }); };
 }
 
 /* ---------- 5) Turnos ---------- */
 /* ---------- Pagos: solo con PIN de DUEÑO (aparte del PIN de encargado). El PIN de dueño vive solo en memoria de esta pestaña. ---------- */
-let PAGL=false, PIND="", PGEST=null;
+let PAGL=false, PIND="dueno", PGEST=null; // con correo y clave de dueño ya no se pide PIN aparte
 const pgGate=h=>{ $("pg-zona").style.display="none"; $("pg-gate").style.display=""; $("pg-gate").innerHTML=h; };
-const pgEncargadoMal=r=>{ if(r&&r.error=="PIN"){ PIN="";localStorage.removeItem("pin_encargado");login("PIN incorrecto"); return true; } return false; };
+const pgEncargadoMal=r=>{ if(r&&r.error=="PIN"){ PIN="";localStorage.removeItem("dueno_s");login("Tu sesión venció. Entra otra vez."); return true; } return false; };
 function pgErr(r){ if(r.error=="SIN_PIN_DUENO"){ PIND=""; PGEST=null; pintarPag(); return; }
   if(r.error=="BLOQUEADO"){ PIND=""; pgPedir(`⛔ Bloqueado por intentos fallidos. Intenta en ${r.minutos} min.`); return; }
   if(r.error=="PIN_DUENO"){ PIND=""; pgPedir(`⚠️ PIN de dueño incorrecto. Te quedan ${r.quedan} intento${r.quedan==1?"":"s"}.`); return; }
@@ -754,11 +756,18 @@ function pintarTur(){
 }
 
 /* ---------- arranque ---------- */
-function login(msg){ $("login").style.display="flex"; $("login-msg").textContent=msg||""; $("nombre").value=NOMBRE; }
-$("entrar").onclick=()=>{ const p=$("pin").value.trim(), n=$("nombre").value.trim(); if(!n){$("login-msg").textContent="Escribe tu nombre";return;} if(!p) return;
-  PIN=p; NOMBRE=n; localStorage.setItem("pin_encargado",p); localStorage.setItem("encargado_nombre",n); $("login").style.display="none"; cargar(); };
-$("pin").onkeydown=e=>{ if(e.key=="Enter") $("entrar").click(); };
-$("salir").onclick=()=>{ PIN=""; localStorage.removeItem("pin_encargado"); login(); };
+function login(msg){ $("login").style.display="flex"; $("login-msg").textContent=msg||""; $("correo").value=localStorage.getItem("dueno_email")||""; }
+const lmsg=t=>{ $("login-msg").textContent=t; };
+$("entrar").onclick=()=>{ const e=$("correo").value.trim(), c=$("clave").value; if(!e||!c){ lmsg("Escribe tu correo y tu clave"); return; }
+  $("entrar").disabled=true; lmsg("Entrando…");
+  api1({accion:"duenoentrar",email:e,clave:c},25000).then(r=>{ $("entrar").disabled=false;
+    if(!r.ok){ lmsg(r.error=="PIN"?"Correo o clave incorrectos":r.error); return; }
+    PIN=r.s; NOMBRE=r.nombre||"Dueño"; localStorage.setItem("dueno_s",PIN); localStorage.setItem("dueno_nombre",NOMBRE); localStorage.setItem("dueno_email",r.email||e);
+    $("clave").value=""; lmsg(""); $("login").style.display="none"; cargar(); }).catch(()=>{ $("entrar").disabled=false; lmsg("Sin conexión"); }); };
+$("clave").onkeydown=e=>{ if(e.key=="Enter") $("entrar").click(); };
+$("olvide").onclick=()=>{ const e=$("correo").value.trim(); if(!e){ lmsg("Escribe tu correo y toca otra vez"); return; }
+  lmsg("Enviando…"); api1({accion:"duenoolvide",email:e},25000).then(r=>lmsg(r.ok?r.msg:r.error)).catch(()=>lmsg("Sin conexión")); };
+$("salir").onclick=()=>{ api1({accion:"duenosalir"},15000).catch(()=>{}); PIN=""; localStorage.removeItem("dueno_s"); login(); };
 $("recargar").onclick=()=>cargar();
 if($("nuevo")) $("nuevo").onclick=()=>editar(null);
 
@@ -768,7 +777,7 @@ $("foto").onchange=e=>{ const f=e.target.files&&e.target.files[0]; e.target.valu
 document.querySelectorAll("#tabs>button").forEach(b=>b.onclick=()=>{ TAB=b.dataset.t; if(TAB=="alm"){ ALMV="stock"; } else menuLat(false); pintar(); window.scrollTo(0,0); });
 $("menu-btn").onclick=()=>menuLat(!$("tabs").classList.contains("abierto")); $("velo-m").onclick=()=>menuLat(false);
 if(!/^https:\/\/script\.google\.com\//.test(API)) $("estado").textContent="⚠️ Falta la URL del sistema en config.js.";
-else if(!PIN||!NOMBRE) login(); else cargar();
+else if(!PIN) login(); else cargar();
 setInterval(()=>{ if(PIN&&!document.querySelector(".modal")&&document.visibilityState=="visible") cargar(); },90000);
 window.__AC={D:()=>D,pintar,platos,costoPlato,desglose,ganancia,filaVenta,costoUnit,lineaCompra,set:(k,v)=>{ if(k=="TAB") TAB=v; if(k=="ALMV") ALMV=v; if(k=="GAN") GAN=v; }};
 /* ---------- Menú: el dueño agrega, edita, oculta y borra productos ---------- */
@@ -811,7 +820,7 @@ function editarProd(p){
   q("#mf-ver").onclick=()=>q("#mf-file").click();
   q("#mf-file").onchange=e=>{ const f=e.target.files[0]; if(!f) return; q("#mf-msg").textContent="Preparando foto…";
     achicar(f).then(u=>{ foto=u; q("#mf-ver").innerHTML=`<img src="${u}" alt="">`; q("#mf-msg").textContent=""; }).catch(()=>q("#mf-msg").textContent="⚠️ No pude leer esa foto"); };
-  const fin=r=>{ if(!r.ok){ if(r.error=="PIN"){ m.remove(); PIN="";localStorage.removeItem("pin_encargado");login("PIN incorrecto"); return false; } q("#mf-msg").textContent="⚠️ "+r.error; return false; } return true; };
+  const fin=r=>{ if(!r.ok){ if(r.error=="PIN"){ m.remove(); PIN="";localStorage.removeItem("dueno_s");login("Tu sesión venció. Entra otra vez."); return false; } q("#mf-msg").textContent="⚠️ "+r.error; return false; } return true; };
   q("#mf-ok").onclick=()=>{ const nombre=q("#mf-n").value.trim(), pv=q("#mf-p").value.trim(), precio=pv.includes(",")?pv.replace(/\./g,"").replace(",","."):pv;
     if(!nombre) return q("#mf-msg").textContent="⚠️ Escribe el nombre";
     if(!(parseFloat(precio)>=0)) return q("#mf-msg").textContent="⚠️ Escribe el precio";
