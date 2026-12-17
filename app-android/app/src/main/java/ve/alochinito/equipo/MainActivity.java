@@ -30,7 +30,7 @@ public class MainActivity extends Activity {
     s.setDatabaseEnabled(true);
     s.setMediaPlaybackRequiresUserGesture(false);
     s.setAllowFileAccess(false);
-    s.setCacheMode(WebSettings.LOAD_DEFAULT);
+    s.setCacheMode(WebSettings.LOAD_NO_CACHE);
     s.setUserAgentString(s.getUserAgentString() + " AloChinitoApp");
     CookieManager.getInstance().setAcceptCookie(true);
     web.addJavascriptInterface(new Puente(), "AloApp");
@@ -66,7 +66,7 @@ public class MainActivity extends Activity {
     else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     Intent i = new Intent(this, Atento.class).putExtra("ruta", ruta);
     if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
-    web.loadUrl(BASE + ruta);
+    web.loadUrl(BASE + ruta + (ruta.contains("?") ? "&" : "?") + "t=" + System.currentTimeMillis());
   }
 
   void elegirOtra() {

@@ -768,7 +768,7 @@ $("clave").onkeydown=e=>{ if(e.key=="Enter") $("entrar").click(); };
 $("olvide").onclick=()=>{ const e=$("correo").value.trim(); if(!e){ lmsg("Escribe tu correo y toca otra vez"); return; }
   lmsg("Enviando…"); api1({accion:"duenoolvide",email:e},25000).then(r=>lmsg(r.ok?r.msg:r.error)).catch(()=>lmsg("Sin conexión")); };
 $("salir").onclick=()=>{ menuLat(false); api1({accion:"duenosalir"},15000).catch(()=>{}); PIN=""; localStorage.removeItem("dueno_s"); login(); };
-$("recargar").onclick=()=>{ menuLat(false); cargar(); };
+$("recargar").onclick=()=>{ menuLat(false); location.replace(location.pathname+"?t="+Date.now()); };
 // Equipo: el dueño da de alta a quién entra a Caja y a Cocina con su correo (David 2026-12-16)
 $("equipo").onclick=()=>{ menuLat(false); verEquipo(); };
 const EQ={caja:{t:"🧾 Caja",c:"#2e7d4f",f:"#eaf5ee",i:["💵","🪙","🧾","💲","💰","🔢"]},cocina:{t:"👨‍🍳 Cocina",c:"#9c2b2b",f:"#f8ecec",i:["🥄","🍅","🥕","🍳","🥦","🍋"]},moto:{t:"🛵 Motorizados",c:"#1f5f99",f:"#e9f1f9",i:["🛵","🚦","📍","🛣️","🗺️","🧭"]}};
