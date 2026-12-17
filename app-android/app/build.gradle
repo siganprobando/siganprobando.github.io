@@ -17,7 +17,7 @@ android {
     cocina     { dimension "pantalla"; applicationId "ve.alochinito.cocina";     resValue "string", "app_name", "Cocina";     buildConfigField "String", "RUTA", '"cocina/"' }
     tv         { dimension "pantalla"; applicationId "ve.alochinito.cocinatv";   resValue "string", "app_name", "Cocina TV";  buildConfigField "String", "RUTA", '"tv/"' }
     motorizado { dimension "pantalla"; applicationId "ve.alochinito.motorizado"; resValue "string", "app_name", "Motorizado"; buildConfigField "String", "RUTA", '"motorizado/"' }
-    panel      { dimension "pantalla"; applicationId "ve.alochinito.panel";      resValue "string", "app_name", "Panel de control";      buildConfigField "String", "RUTA", '"inventario/"' }
+    panel      { dimension "pantalla"; applicationId "ve.alochinito.panel";      resValue "string", "app_name", "Panel de control";      buildConfigField "String", "RUTA", '"panel/"' }
     menu       { dimension "pantalla"; applicationId "ve.alochinito.menu";       resValue "string", "app_name", "Aló Chinito"; buildConfigField "String", "RUTA", '""' }
   }
   signingConfigs {
