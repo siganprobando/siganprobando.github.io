@@ -78,6 +78,7 @@ public class Avisos {
   static void contador(Context c, int n, String rol) {
     if (n == ultimaCuenta) return; ultimaCuenta = n;
     NotificationManager nm = c.getSystemService(NotificationManager.class);
+    insignia(c, Math.max(n, 0));
     if (n <= 0) { nm.cancel(33); return; }
     canales(c);
     String que = "repartidor".equals(rol) ? (n == 1 ? "pedido por entregar" : "pedidos por entregar") : "cocina".equals(rol) ? (n == 1 ? "pedido por preparar" : "pedidos por preparar") : (n == 1 ? "pedido pendiente" : "pedidos pendientes");
@@ -86,6 +87,22 @@ public class Avisos {
      .setNumber(n).setOnlyAlertOnce(true).setShowWhen(false).setContentIntent(abrir(c));
     if (Build.VERSION.SDK_INT >= 26) b.setBadgeIconType(Notification.BADGE_ICON_SMALL);
     nm.notify(33, b.build());
+  }
+
+  /* Número en el ícono para lanzadores que no lo toman de la notificación (Samsung, LG, Huawei/Honor, Sony, HTC, Tecno/Infinix antiguos) */
+  static void insignia(Context c, int n) {
+    String pkg = c.getPackageName(), act = pkg + ".MainActivity";
+    try { Intent i = new Intent("android.intent.action.BADGE_COUNT_UPDATE");
+      i.putExtra("badge_count", n); i.putExtra("badge_count_package_name", pkg); i.putExtra("badge_count_class_name", MainActivity.class.getName());
+      c.sendBroadcast(i); } catch (Exception e) {}
+    try { Bundle b = new Bundle(); b.putString("package", pkg); b.putString("class", MainActivity.class.getName()); b.putInt("badgenumber", n);
+      c.getContentResolver().call(android.net.Uri.parse("content://com.huawei.android.launcher.settings/badge/"), "change_badge", null, b); } catch (Exception e) {}
+    try { Intent i = new Intent("com.sonyericsson.home.action.UPDATE_BADGE");
+      i.putExtra("com.sonyericsson.home.intent.extra.badge.PACKAGE_NAME", pkg); i.putExtra("com.sonyericsson.home.intent.extra.badge.ACTIVITY_NAME", MainActivity.class.getName());
+      i.putExtra("com.sonyericsson.home.intent.extra.badge.MESSAGE", String.valueOf(n)); i.putExtra("com.sonyericsson.home.intent.extra.badge.SHOW_MESSAGE", n > 0);
+      c.sendBroadcast(i); } catch (Exception e) {}
+    try { Intent i = new Intent("com.htc.launcher.action.UPDATE_SHORTCUT"); i.putExtra("packagename", pkg); i.putExtra("count", n); c.sendBroadcast(i); } catch (Exception e) {}
+    try { Intent i = new Intent("com.transsion.launcher.action.UPDATE_BADGE"); i.putExtra("packageName", pkg); i.putExtra("className", MainActivity.class.getName()); i.putExtra("badgeCount", n); c.sendBroadcast(i); } catch (Exception e) {}
   }
 
   static void parar(Context c) {
