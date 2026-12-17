@@ -728,7 +728,7 @@ $("gps-btn").onclick=()=>{
     $("gps-ok").innerHTML="✅ Ubicación marcada (precisión ±"+Math.round(p.coords.accuracy)+" m)";
     $("gps-btn").textContent="📍 Volver a marcar";
     pintarCarro();
-  },e=>{ GPS=""; $("gps-ok").textContent= e.code==1 ? "⚠️ Permite la ubicación en tu navegador y toca de nuevo" : "⚠️ No se pudo leer el GPS. Activa la ubicación y toca de nuevo"; },
+  },e=>{ GPS=""; $("gps-ok").textContent= e.code==1 ? "⚠️ Toca «Permitir» cuando te pregunte por la ubicación. Si no aparece: Ajustes › Apps › Aló Chinito › Permisos › Ubicación" : "⚠️ Enciende la Ubicación (GPS) del teléfono desde la barra de arriba y toca de nuevo"; },
   {enableHighAccuracy:true,timeout:20000,maximumAge:0});
 };
 // ===== Botón Atrás (en pantalla y el del teléfono) =====

@@ -31,6 +31,7 @@ public class MainActivity extends Activity {
     s.setMediaPlaybackRequiresUserGesture(false);
     s.setAllowFileAccess(false);
     s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+    s.setGeolocationEnabled(true);
     s.setUserAgentString(s.getUserAgentString() + " AloChinitoApp");
     CookieManager.getInstance().setAcceptCookie(true);
     web.addJavascriptInterface(new Puente(), "AloApp");
@@ -43,6 +44,11 @@ public class MainActivity extends Activity {
       }
     });
     web.setWebChromeClient(new WebChromeClient() {
+      @Override public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
+        if (Build.VERSION.SDK_INT < 23 || checkSelfPermission("android.permission.ACCESS_FINE_LOCATION") == 0 || checkSelfPermission("android.permission.ACCESS_COARSE_LOCATION") == 0) { cb.invoke(origin, true, false); return; }
+        geoOrigen = origin; geoCb = cb;
+        requestPermissions(new String[]{"android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION"}, 9);
+      }
       @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
         if (archivoCb != null) archivoCb.onReceiveValue(null);
         archivoCb = cb;
@@ -87,6 +93,16 @@ public class MainActivity extends Activity {
       }
     }
   }
+
+  @Override public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+    super.onRequestPermissionsResult(req, perms, res);
+    if (req == 9 && geoCb != null) {
+      boolean ok = false; for (int r : res) if (r == 0) ok = true;
+      geoCb.invoke(geoOrigen, ok, false); geoCb = null;
+    }
+  }
+
+  GeolocationPermissions.Callback geoCb; String geoOrigen;
 
   void js(final String code) { runOnUiThread(() -> web.evaluateJavascript(code, null)); }
 
