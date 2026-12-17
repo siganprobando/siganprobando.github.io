@@ -5,7 +5,7 @@ import android.content.*;
 import android.os.*;
 
 public class Avisos {
-  static final String PEDIDOS = "pedidos2", SONIDO = "pedidos3", ATENTO = "atento", MOTO = "moto_alochinito";
+  static final String PEDIDOS = "pedidos2", SONIDO = "pedidos3", ATENTO = "atento", MOTO = "moto_alochinito", CUENTA = "pendientes";
   static final int ID_ALERTA = 22;
 
   static void canales(Context c) {
@@ -36,6 +36,10 @@ public class Avisos {
     NotificationChannel b = new NotificationChannel(ATENTO, "Atento a pedidos", NotificationManager.IMPORTANCE_LOW);
     b.setShowBadge(false);
     nm.createNotificationChannel(b);
+    /* Número de pendientes en el ícono de la app (sin sonido; el sonido lo da la alerta) */
+    NotificationChannel q = new NotificationChannel(CUENTA, "Pedidos pendientes", NotificationManager.IMPORTANCE_LOW);
+    q.setShowBadge(true); q.setSound(null, null); q.enableVibration(false);
+    nm.createNotificationChannel(q);
   }
 
   static PendingIntent abrir(Context c) {
@@ -68,6 +72,20 @@ public class Avisos {
     PowerManager pm = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
     PowerManager.WakeLock w = pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP, "alo:aviso");
     w.acquire(10000);
+  }
+
+  static int ultimaCuenta = -1;
+  static void contador(Context c, int n, String rol) {
+    if (n == ultimaCuenta) return; ultimaCuenta = n;
+    NotificationManager nm = c.getSystemService(NotificationManager.class);
+    if (n <= 0) { nm.cancel(33); return; }
+    canales(c);
+    String que = "repartidor".equals(rol) ? (n == 1 ? "pedido por entregar" : "pedidos por entregar") : "cocina".equals(rol) ? (n == 1 ? "pedido por preparar" : "pedidos por preparar") : (n == 1 ? "pedido pendiente" : "pedidos pendientes");
+    Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CUENTA) : new Notification.Builder(c);
+    b.setSmallIcon(android.R.drawable.ic_popup_reminder).setContentTitle(n + " " + que).setContentText("Toca para abrir")
+     .setNumber(n).setOnlyAlertOnce(true).setShowWhen(false).setContentIntent(abrir(c));
+    if (Build.VERSION.SDK_INT >= 26) b.setBadgeIconType(Notification.BADGE_ICON_SMALL);
+    nm.notify(33, b.build());
   }
 
   static void parar(Context c) {

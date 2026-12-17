@@ -11,8 +11,8 @@ public class Atento extends Service {
   final Handler h = new Handler(Looper.getMainLooper());
   /* Con la pantalla apagada o la app atrás, el teléfono frena los relojes de la página: la app le pide revisar cada 6 s */
   final Runnable revisar = new Runnable() { public void run() {
+    new Thread(Atento.this::sondear).start();   /* también con la app a la vista: así el número del ícono siempre está al día */
     if (!MainActivity.visible) {
-      new Thread(Atento.this::sondear).start();
       if (MainActivity.yo != null)   /* además despierta la página para que también revise */
         MainActivity.yo.js("try{if(typeof cargar=='function'&&PIN&&document.getElementById('login').style.display!='flex')cargar()}catch(e){}");
     }
@@ -33,15 +33,17 @@ public class Atento extends Service {
       if (!r.optBoolean("ok")) return;
       org.json.JSONArray ps = r.optJSONArray("pedidos"); if (ps == null) return;
       java.util.Set<String> vistos = new java.util.HashSet<>(java.util.Arrays.asList(p.getString("s_vistos", "").split("\n")));
-      StringBuilder ahora = new StringBuilder(); boolean nuevo = false;
+      StringBuilder ahora = new StringBuilder(); boolean nuevo = false; int cuenta = 0;
       for (int i = 0; i < ps.length(); i++) {
         org.json.JSONObject o = ps.getJSONObject(i);
         if (!importante(rol, o)) continue;
+        cuenta++;
         String k = o.optString("ID") + o.optString("Estado");
         ahora.append(k).append("\n");
         if (!vistos.contains(k)) nuevo = true;
       }
       p.edit().putString("s_vistos", ahora.toString()).apply();
+      Avisos.contador(this, cuenta, rol);
       if (nuevo && !MainActivity.visible) Avisos.alerta(this, "Abre la app para verlo", rol);
     } catch (Exception e) {}
   }
