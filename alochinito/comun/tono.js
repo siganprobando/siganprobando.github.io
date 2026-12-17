@@ -21,10 +21,9 @@
     if (!blob) { AUD = null; return; }
     URLT = URL.createObjectURL(blob); AUD = new Audio(URLT); AUD.preload = "auto"; AUD.volume = VOL;
   }
-  /* Motorizado: tono fijo «¡Aló Chinito! Nuevo pedido», sin elegir (David 2026-12-16) */
-  var FIJO = window.ROL === "repartidor";
-  if (FIJO) { AUD = new Audio("../comun/alochinito.mp3"); AUD.preload = "auto"; AUD.volume = 1; VOL = 1; }
-  else leer().then(function(b){ if (b) preparar(b); else if (NOMBRE) { NOMBRE = ""; localStorage.removeItem(ROLK + "_n"); } pintarBtn(); });
+  /* Motorizado: ya no trae la voz fija; elige su tono como las demás pantallas (David 2026-12-17) */
+  var FIJO = false;
+  leer().then(function(b){ if (b) preparar(b); else if (NOMBRE) { NOMBRE = ""; localStorage.removeItem(ROLK + "_n"); } pintarBtn(); });
 
   /* El navegador solo deja sonar audio después de un toque: lo "despertamos" en el primer toque. */
   var listo = false;
