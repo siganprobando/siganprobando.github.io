@@ -353,6 +353,17 @@ footer{font-size:.72rem;padding:14px 10px 110px;opacity:.75}
 #carro-bar .cb-n{position:absolute;top:-4px;right:-4px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:#d01c1f;color:#fff;font-size:.85rem;line-height:24px;font-weight:800;border:2px solid #fff;box-sizing:border-box}
 #carro-bar .cb-t{position:absolute;bottom:-12px;left:50%;transform:translateX(-50%);background:#1a1200;color:#ffd23f;font-size:.78rem;font-weight:800;padding:2px 8px;border-radius:10px;white-space:nowrap}
 .hero{position:sticky!important;top:0;z-index:50;height:clamp(170px,25vh,230px)!important}
+.sobre{margin:26px 0 0;border:0;border-radius:18px;background:rgba(40,3,4,.55);font-size:.85rem;box-shadow:0 0 0 2px #e9b949,0 8px 22px rgba(0,0,0,.45)}
+.sobre summary{display:flex!important;align-items:center;gap:12px;text-align:left!important;padding:14px 16px!important;border-radius:18px;background:linear-gradient(135deg,#ffd23f,#e9a21f 55%,#c9781a);color:#3a0507!important;box-shadow:inset 0 2px 0 rgba(255,255,255,.5),inset 0 -3px 0 rgba(0,0,0,.18);animation:soBrilla 2.6s ease-in-out infinite}
+.sobre[open] summary{border-radius:18px 18px 0 0;animation:none}
+.sobre .so-ic{font-size:1.9rem;line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}
+.sobre .so-tx{flex:1;display:flex;flex-direction:column}.sobre .so-tx b{font-size:1.12rem;font-weight:800}.sobre .so-tx small{font-size:.78rem;font-weight:600;opacity:.85}
+.sobre .so-fl{font-size:1.2rem;transition:transform .25s}.sobre[open] .so-fl{transform:rotate(180deg)}
+@keyframes soBrilla{0%,100%{box-shadow:inset 0 2px 0 rgba(255,255,255,.5),inset 0 -3px 0 rgba(0,0,0,.18),0 0 0 rgba(255,210,63,0)}50%{box-shadow:inset 0 2px 0 rgba(255,255,255,.5),inset 0 -3px 0 rgba(0,0,0,.18),0 0 22px rgba(255,210,63,.65)}}
+.sobre .info{padding-top:12px}
+.so-wa{display:flex;align-items:center;gap:12px;margin:4px 12px 14px;padding:13px 16px;border-radius:16px;background:linear-gradient(180deg,#2fe073,#1aa950);color:#fff!important;text-decoration:none;box-shadow:0 5px 0 #0f7a38,0 8px 18px rgba(0,0,0,.4)}
+.so-wa:active{transform:translateY(3px);box-shadow:0 2px 0 #0f7a38}
+.so-wa span{display:flex;flex-direction:column}.so-wa b{font-size:1.05rem;font-weight:800}.so-wa small{font-size:.78rem;opacity:.95}
 </style>
 </head>
 <body class="menu">
@@ -370,7 +381,7 @@ footer{font-size:.72rem;padding:14px 10px 110px;opacity:.75}
   <div id="estado">Cargando productos…</div>
   <div class="grid" id="grid"></div>
 
-  <details class="sobre"><summary>ℹ️ Sobre nosotros · Horario y contacto</summary>
+  <details class="sobre"><summary><span class="so-ic">🥡</span><span class="so-tx"><b>Sobre nosotros</b><small>Horario, contacto y atención al cliente</small></span><span class="so-fl">▾</span></summary>
   <ol class="steps" id="pasos">
     <li>Toca “Agregar” en lo que quieras.</li>
     <li>Abre tu pedido abajo, escribe tus datos y toca “Enviar pedido”.</li>
@@ -378,6 +389,7 @@ footer{font-size:.72rem;padding:14px 10px 110px;opacity:.75}
   </ol>
 
   <div class="info"><span id="horario">🕗 Todos los días · 11:00 am – 9:00 pm</span><br>📍 Mérida, Venezuela · delivery y en el local<br>📸 Instagram: <a href="https://instagram.com/Alochinitomerida" target="_blank" rel="noopener">@Alochinitomerida</a></div>
+  <a id="sobre-wa" class="so-wa" href="#" target="_blank" rel="noopener" style="display:none"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path fill="#fff" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.6c-2 0-4-.6-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.6 10.6 0 1 1 16 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2l-1 1.2c-.2.2-.4.2-.7.1a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5 1-1.7.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.2 5.1 4.5 1.9.8 2.6.9 3.6.7.6-.1 1.9-.8 2.1-1.5.3-.7.3-1.3.2-1.5l-.6-.3z"/></svg><span><b>Atención al cliente</b><small>Escríbenos por WhatsApp</small></span></a>
   </details>
 </main>
 
@@ -812,7 +824,7 @@ API = (window.LC&&/^https:\/\/script\.google\.com\//.test(window.LC.API)) ? wind
    if(c.Zona&&!MESA&&!KIOSCO) $("tag").textContent=c.Zona;
    if(c.Horario) $("horario").textContent="🕗 "+c.Horario;
    // Datos de cobro: ya no se muestran en la página (se piden por WhatsApp).
-   if(c.WhatsApp){ const w=String(c.WhatsApp).replace(/\D/g,""); if(w){ window._waNeg=w; if($("hero-wa")) $("hero-wa").href="https://wa.me/"+w; pintarPagos(); } }
+   if(c.WhatsApp){ const w=String(c.WhatsApp).replace(/\D/g,""); if(w){ window._waNeg=w; if($("hero-wa")) $("hero-wa").href="https://wa.me/"+w; if($("sobre-wa")){ $("sobre-wa").href="https://wa.me/"+w+"?text="+encodeURIComponent("Hola Aló Chinito 👋 necesito ayuda"); $("sobre-wa").style.display="flex"; } pintarPagos(); } }
    pintarTasa(); topLinks();
    productos=r.productos.filter(p=>!/^prueba$/i.test(p.cat||"")).map(p=>({nombre:p.nombre,desc:p.desc||"",precio:p.precio||"",cat:p.cat||"",foto:p.foto||"",ok:p.ok&&!p.agotado,agot:!!p.agotado}));
    pintarCarro();
@@ -949,6 +961,6 @@ $$("ap-sh").onclick=async()=>{
 };
 })();
 </script>
-<script src="guia.js?v21"></script>
+<script src="guia.js?v22"></script>
 </body>
 </html>

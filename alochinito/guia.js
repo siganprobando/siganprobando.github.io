@@ -41,6 +41,10 @@ st.textContent=`
 #chin .ch-tip:after{content:"";position:absolute;top:100%;left:14px;border:7px solid transparent;border-top-color:#ffd23f}
 #chin.der .ch-tip{left:auto;right:0;text-align:right}#chin.der .ch-tip:after{left:auto;right:14px}
 #chin.usado .ch-tip{display:none}
+#chin .ch-soy{display:none;position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:4px;white-space:nowrap;background:#ffd23f;color:#3a0507;font:800 .68rem/1 Poppins,system-ui,sans-serif;padding:4px 7px;border-radius:10px;box-shadow:0 3px 8px rgba(0,0,0,.45);pointer-events:none}
+#chin.usado .ch-soy{display:block}
+#holo3 .soy3{position:absolute;top:-6px;left:8px;z-index:2;white-space:nowrap;background:#ffd23f;color:#3a0507;font:800 .95rem/1 Poppins,system-ui,sans-serif;padding:7px 11px;border-radius:14px;box-shadow:0 4px 12px rgba(0,0,0,.5)}
+#holo3.der .soy3{left:auto;right:8px}
 @keyframes chTip{0%,100%{opacity:1;transform:translateY(0) scale(1)}50%{opacity:.55;transform:translateY(-4px) scale(1.05)}}
 @media (prefers-reduced-motion:reduce){#chin *,#holo3 *{animation:none!important}}
 `;
@@ -52,12 +56,12 @@ document.body.classList.add("sin-letra");
 [0,1].forEach(i=>{ const im=new Image(); im.src="chinito3d-"+i+".webp"+V; });
 
 const C=document.createElement("button"); C.id="chin"; C.type="button"; C.setAttribute("aria-label","Chinito: toca para que te explique");
-C.innerHTML=`<span class="ch-tip">👇 ¡Tócame!<br>Te guío</span><img src="chinito3d-mini.webp${V}" alt="">`;
+C.innerHTML=`<span class="ch-tip">👋 Soy tu guía<br>¡Tócame!</span><span class="ch-soy">Soy tu guía</span><img src="chinito3d-mini.webp${V}" alt="">`;
 C.classList.add("llama");
 setInterval(()=>{ const r=C.getBoundingClientRect(); C.classList.toggle("der", r.left+r.width/2>innerWidth/2); },700);
 C.addEventListener("click",()=>C.classList.add("usado"));
 const H=document.createElement("div"); H.id="holo3";
-H.innerHTML=`<div class="piso"></div><div class="fig"><img class="a" src="chinito3d-0.webp${V}" alt=""><img class="b" src="chinito3d-1.webp${V}" alt=""></div>`;
+H.innerHTML=`<div class="soy3">👋 Soy tu guía</div><div class="piso"></div><div class="fig"><img class="a" src="chinito3d-0.webp${V}" alt=""><img class="b" src="chinito3d-1.webp${V}" alt=""></div>`;
 
 // ---- Audio con boca al ritmo de la voz ----
 const A=new Audio(); A.preload="auto"; let AC=null, AN=null, BUF=null, raf=0, activo=false;
