@@ -13,11 +13,11 @@ android {
   flavorDimensions "pantalla"
   /* Una app por pantalla (David 2026-12-16): cada una abre fija la suya */
   productFlavors {
-    caja       { dimension "pantalla"; applicationId "ve.alochinito.caja";       resValue "string", "app_name", "Aló Chinito Caja";       buildConfigField "String", "RUTA", '"caja/"' }
-    cocina     { dimension "pantalla"; applicationId "ve.alochinito.cocina";     resValue "string", "app_name", "Aló Chinito Cocina";     buildConfigField "String", "RUTA", '"cocina/"' }
-    tv         { dimension "pantalla"; applicationId "ve.alochinito.cocinatv";   resValue "string", "app_name", "Aló Chinito Cocina TV";  buildConfigField "String", "RUTA", '"tv/"' }
-    motorizado { dimension "pantalla"; applicationId "ve.alochinito.motorizado"; resValue "string", "app_name", "Aló Chinito Motorizado"; buildConfigField "String", "RUTA", '"motorizado/"' }
-    panel      { dimension "pantalla"; applicationId "ve.alochinito.panel";      resValue "string", "app_name", "Aló Chinito Panel";      buildConfigField "String", "RUTA", '"inventario/"' }
+    caja       { dimension "pantalla"; applicationId "ve.alochinito.caja";       resValue "string", "app_name", "Caja";       buildConfigField "String", "RUTA", '"caja/"' }
+    cocina     { dimension "pantalla"; applicationId "ve.alochinito.cocina";     resValue "string", "app_name", "Cocina";     buildConfigField "String", "RUTA", '"cocina/"' }
+    tv         { dimension "pantalla"; applicationId "ve.alochinito.cocinatv";   resValue "string", "app_name", "Cocina TV";  buildConfigField "String", "RUTA", '"tv/"' }
+    motorizado { dimension "pantalla"; applicationId "ve.alochinito.motorizado"; resValue "string", "app_name", "Motorizado"; buildConfigField "String", "RUTA", '"motorizado/"' }
+    panel      { dimension "pantalla"; applicationId "ve.alochinito.panel";      resValue "string", "app_name", "Panel de control";      buildConfigField "String", "RUTA", '"inventario/"' }
   }
   signingConfigs {
     rel { storeFile file("../firma.p12"); storePassword "alochinito"; keyAlias "alochinito"; keyPassword "alochinito"; storeType "pkcs12" }
