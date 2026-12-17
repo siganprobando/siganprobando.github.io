@@ -90,7 +90,9 @@ let PEND="", TPAUSA=0;
 function pausar(){ try{A.pause()}catch(e){} H.classList.remove("habla","boca"); clearTimeout(TPAUSA); TPAUSA=setTimeout(cerrar,15000); }
 function seguir(){ clearTimeout(TPAUSA); if(!H.classList.contains("on")){ H.classList.remove("cierra"); H.classList.add("on"); }
   H.classList.add("habla"); try{AC&&AC.resume()}catch(e){} const p=A.play(); if(p&&p.catch) p.catch(()=>{}); cancelAnimationFrame(raf); boca(); }
-H.addEventListener("click",()=>{ if(A.paused) seguir(); else pausar(); });
+// Tocar al chinito mientras habla: se calla y se guarda (David 2026-12-17)
+function guardar(){ clearTimeout(TPAUSA); try{A.pause(); A.currentTime=0;}catch(e){} cerrar(); }
+H.addEventListener("click",e=>{ e.stopPropagation(); guardar(); });
 
 // Pasos ya escuchados (una vez por paso; luego solo al tocar al chinito)
 let OIDOS={}; try{ OIDOS=JSON.parse(localStorage.getItem("guia_oidos")||"{}")||{}; }catch(e){}
