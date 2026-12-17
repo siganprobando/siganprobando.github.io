@@ -5,7 +5,7 @@ import android.content.*;
 import android.os.*;
 
 public class Avisos {
-  static final String PEDIDOS = "pedidos2", SONIDO = "pedidos3", ATENTO = "atento", MOTO = "moto_alochinito", CUENTA = "pendientes";
+  static final String PEDIDOS = "pedidos2", SONIDO = "pedidos3", ATENTO = "atento", MOTO = "moto_alochinito", CUENTA = "pendientes2";
   static final int ID_ALERTA = 22;
 
   static void canales(Context c) {
@@ -37,7 +37,7 @@ public class Avisos {
     b.setShowBadge(false);
     nm.createNotificationChannel(b);
     /* Número de pendientes en el ícono de la app (sin sonido; el sonido lo da la alerta) */
-    NotificationChannel q = new NotificationChannel(CUENTA, "Pedidos pendientes", NotificationManager.IMPORTANCE_LOW);
+    NotificationChannel q = new NotificationChannel(CUENTA, "Pedidos pendientes", NotificationManager.IMPORTANCE_DEFAULT);
     q.setShowBadge(true); q.setSound(null, null); q.enableVibration(false);
     nm.createNotificationChannel(q);
   }
