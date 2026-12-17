@@ -762,7 +762,7 @@ function enCarro(n){ return carro[n]||0; }
 
 const esExtra=p=>/adicional|extra/i.test(p.cat||"");
 function pintar(){
-  const g=document.getElementById("grid"), V=productos.filter(p=>!esExtra(p));
+  const g=document.getElementById("grid"), V=productos;
   g.innerHTML=V.filter(p=>filtro=="Todos"||p.cat==filtro).map(p=>`
     <div class="card ${p.ok?"":"agotado"}" data-ver="${esc(p.nombre)}">
       ${/^https?:|^data:image|\.(jpe?g|png|webp)(\?|$)/i.test(p.foto)?`<img src="${esc(p.foto)}" alt="${esc(p.nombre)}" loading="lazy">`:`<div class="emo" aria-hidden="true">${esc(p.foto||"🍚")}</div>`}
@@ -779,7 +779,7 @@ function pintar(){
 // Ficha del producto: foto grande, cantidad y extras en un desplegable
 function abrirFicha(k){
   const p=productos.find(x=>x.nombre==k); if(!p) return;
-  const EX=productos.filter(x=>x.ok&&esExtra(x)); let cant=1; const sel={};
+  const EX=productos.filter(x=>x.ok&&esExtra(x)&&x.nombre!==p.nombre); let cant=1; const sel={};
   const foto=/^https?:|^data:image|\.(jpe?g|png|webp)(\?|$)/i.test(p.foto)?`<img src="${esc(p.foto)}" alt="${esc(p.nombre)}">`:`<div class="fi-emo">${esc(p.foto||"🍚")}</div>`;
   const f=document.createElement("div"); f.id="ficha";
   f.innerHTML=`<div class="fi-hoja"><button class="atras fi-at" aria-label="Atrás">‹ Atrás</button><button class="fi-x" aria-label="Cerrar">×</button><div class="fi-foto">${foto}</div>
