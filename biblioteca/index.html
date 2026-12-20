@@ -11,12 +11,12 @@ select,input{padding:8px;border-radius:8px;border:1px solid #333;background:#1c1
 <header><h1>🍜 Sigan probando · Biblioteca viral</h1></header>
 <div class="bar"><select id="orden"><option value="score">Más engagement</option><option value="likes">Más likes</option><option value="com">Más comentarios</option><option value="fecha">Más recientes</option></select>
 <select id="fuente"><option value="">Todas las fuentes</option></select>
-<select id="tipo"><option value="">Todo</option><option value="VIDEO">Reels/videos</option><option value="CAROUSEL_ALBUM">Carruseles</option><option value="IMAGE">Fotos</option></select>
+<select id="tipo"><option value="">Todo</option><option value="M">Solo 1 millón+ likes</option><option value="M5">Solo 500 mil+ likes</option><option value="VIDEO">Reels/videos</option><option value="CAROUSEL_ALBUM">Carruseles</option><option value="IMAGE">Fotos</option></select>
 <input id="q" placeholder="Buscar…"></div><div id="estado">Cargando…</div><div id="lista"></div>
 <script>
 let D=[];const $=i=>document.getElementById(i);const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function pintar(){const o=$('orden').value,f=$('fuente').value,t=$('tipo').value,q=$('q').value.toLowerCase();
- const r=D.filter(v=>(!f||v.fuente==f)&&(!t||v.tipo==t)&&(!q||String(v.caption).toLowerCase().includes(q)))
+ const r=D.filter(v=>(!f||v.fuente==f)&&(!t||(t=='M'?v.likes>=1e6:t=='M5'?v.likes>=5e5:v.tipo==t))&&(!q||String(v.caption).toLowerCase().includes(q)))
   .sort((a,b)=>o=='fecha'?String(b.fecha).localeCompare(a.fecha):(b[o]||0)-(a[o]||0)).slice(0,200);
  $('estado').textContent=r.length+' publicaciones';
  $('lista').innerHTML=r.map(v=>`<a class="card" href="${esc(v.url)}"><div class="top"><span>${esc(v.fuente)}</span><span>${v.fecha?new Date(v.fecha).toLocaleDateString('es-VE'):''}</span></div>
