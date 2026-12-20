@@ -21,6 +21,6 @@ function pintar(){const o=$('orden').value,f=$('fuente').value,t=$('tipo').value
  $('estado').textContent=r.length+' publicaciones';
  $('lista').innerHTML=r.map(v=>`<a class="card" href="${esc(v.url)}"><div class="top"><span>${esc(v.fuente)}</span><span>${v.fecha?new Date(v.fecha).toLocaleDateString('es-VE'):''}</span></div>
  <div><span class="n">❤️ ${(+v.likes||0).toLocaleString('es-VE')}</span> &nbsp; 💬 ${(+v.com||0).toLocaleString('es-VE')} <span class="tag">${esc(v.tipo)}</span></div><div class="cap">${esc(v.caption)}</div></a>`).join('');}
-fetch('videos.json?'+Date.now()).then(r=>r.json()).then(j=>{const d=j.videos;D=d;document.querySelector('header').insertAdjacentHTML('beforeend','<div style="font-size:13px">Actualizado: '+new Date(j.actualizado).toLocaleString('es-VE')+'</div>');[...new Set(d.map(v=>v.fuente))].sort().forEach(f=>$('fuente').insertAdjacentHTML('beforeend',`<option>${esc(f)}</option>`));pintar();});
+fetch('videos.json?'+Date.now()).then(r=>r.json()).then(j=>{const d=j.videos;D=d;document.querySelector('header').insertAdjacentHTML('beforeend','<div style="font-size:13px">Actualizado: '+String(j.actualizado).replace(' (UTC-04:00)',' hora de Venezuela')+'</div>');[...new Set(d.map(v=>v.fuente))].sort().forEach(f=>$('fuente').insertAdjacentHTML('beforeend',`<option>${esc(f)}</option>`));pintar();});
 ['orden','fuente','tipo'].forEach(i=>$(i).onchange=pintar);$('q').oninput=pintar;
 </script></body></html>
