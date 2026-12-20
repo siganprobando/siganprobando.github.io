@@ -1,0 +1,26 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sigan probando · Biblioteca viral</title><meta name="robots" content="noindex"><base target="_blank"><style>
+body{font-family:system-ui,sans-serif;margin:0;background:#111;color:#eee}
+header{padding:14px 16px;background:#e8572a;color:#fff}h1{margin:0;font-size:20px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px;position:sticky;top:0;background:#111}
+select,input{padding:8px;border-radius:8px;border:1px solid #333;background:#1c1c1c;color:#eee;font-size:15px}input{flex:1;min-width:140px}
+.card{display:block;margin:10px 16px;padding:12px;border-radius:12px;background:#1c1c1c;color:inherit;text-decoration:none}
+.top{display:flex;justify-content:space-between;font-size:13px;color:#aaa}.n{font-size:18px;font-weight:700;color:#ffb347}
+.cap{margin-top:6px;font-size:14px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.tag{padding:2px 8px;border-radius:999px;background:#2a2a2a;font-size:12px}#estado{padding:8px 16px;color:#aaa;font-size:13px}
+</style></head><body>
+<header><h1>🍜 Sigan probando · Biblioteca viral</h1></header>
+<div class="bar"><select id="orden"><option value="score">Más engagement</option><option value="likes">Más likes</option><option value="com">Más comentarios</option><option value="fecha">Más recientes</option></select>
+<select id="fuente"><option value="">Todas las fuentes</option></select>
+<select id="tipo"><option value="">Todo</option><option value="VIDEO">Reels/videos</option><option value="CAROUSEL_ALBUM">Carruseles</option><option value="IMAGE">Fotos</option></select>
+<input id="q" placeholder="Buscar…"></div><div id="estado">Cargando…</div><div id="lista"></div>
+<script>
+let D=[];const $=i=>document.getElementById(i);const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function pintar(){const o=$('orden').value,f=$('fuente').value,t=$('tipo').value,q=$('q').value.toLowerCase();
+ const r=D.filter(v=>(!f||v.fuente==f)&&(!t||v.tipo==t)&&(!q||String(v.caption).toLowerCase().includes(q)))
+  .sort((a,b)=>o=='fecha'?String(b.fecha).localeCompare(a.fecha):(b[o]||0)-(a[o]||0)).slice(0,200);
+ $('estado').textContent=r.length+' publicaciones';
+ $('lista').innerHTML=r.map(v=>`<a class="card" href="${esc(v.url)}"><div class="top"><span>${esc(v.fuente)}</span><span>${v.fecha?new Date(v.fecha).toLocaleDateString('es-VE'):''}</span></div>
+ <div><span class="n">❤️ ${(+v.likes||0).toLocaleString('es-VE')}</span> &nbsp; 💬 ${(+v.com||0).toLocaleString('es-VE')} <span class="tag">${esc(v.tipo)}</span></div><div class="cap">${esc(v.caption)}</div></a>`).join('');}
+fetch('videos.json?'+Date.now()).then(r=>r.json()).then(j=>{const d=j.videos;D=d;document.querySelector('header').insertAdjacentHTML('beforeend','<div style="font-size:13px">Actualizado: '+new Date(j.actualizado).toLocaleString('es-VE')+'</div>');[...new Set(d.map(v=>v.fuente))].sort().forEach(f=>$('fuente').insertAdjacentHTML('beforeend',`<option>${esc(f)}</option>`));pintar();});
+['orden','fuente','tipo'].forEach(i=>$(i).onchange=pintar);$('q').oninput=pintar;
+</script></body></html>
