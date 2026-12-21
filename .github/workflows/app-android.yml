@@ -15,16 +15,14 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v3
         with: { gradle-version: '8.7' }
-      - name: Firma fija (se crea una sola vez)
+      - name: Firma (cifrada; la clave vive en GitHub Secrets)
+        env: { FIRMA_CLAVE: '${{ secrets.FIRMA_CLAVE }}' }
         run: |
-          if [ ! -f app-android/firma.p12 ]; then
-            keytool -genkeypair -keystore app-android/firma.p12 -storetype pkcs12 -storepass alochinito -keypass alochinito -alias alochinito -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Alo Chinito"
-            git config user.name "Sigan Probando"; git config user.email "dinig.oficial@gmail.com"
-            git add app-android/firma.p12; git commit -m "Firma de la app Android"; git push
-          fi
+          test -n "$FIRMA_CLAVE" || { echo "Falta el secreto FIRMA_CLAVE"; exit 1; }
+          openssl enc -d -aes-256-cbc -pbkdf2 -in app-android/firma.p12.enc -out app-android/firma.p12 -pass env:FIRMA_CLAVE
       - name: Construir APK
         working-directory: app-android
-        env: { VCODE: '${{ github.run_number }}' }
+        env: { VCODE: '${{ github.run_number }}', FIRMA_CLAVE: '${{ secrets.FIRMA_CLAVE }}' }
         run: gradle --no-daemon assembleRelease
       - name: Publicar
         uses: softprops/action-gh-release@v2

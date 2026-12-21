@@ -21,7 +21,7 @@ android {
     menu       { dimension "pantalla"; applicationId "ve.alochinito.menu";       resValue "string", "app_name", "Aló Chinito"; buildConfigField "String", "RUTA", '""' }
   }
   signingConfigs {
-    rel { storeFile file("../firma.p12"); storePassword "alochinito"; keyAlias "alochinito"; keyPassword "alochinito"; storeType "pkcs12" }
+    rel { storeFile file("../firma.p12"); storePassword System.getenv("FIRMA_CLAVE"); keyAlias "alochinito"; keyPassword System.getenv("FIRMA_CLAVE"); storeType "pkcs12" }
   }
   buildTypes { release { minifyEnabled false; signingConfig signingConfigs.rel } }
   compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
