@@ -685,3 +685,8 @@ else {
   } else setInterval(()=>{ if(PIN && $("login").style.display!="flex") cargar(); }, 5000);
 }
 })();
+/* Botón Actualizar (2026-12-21): pide la lista al instante */
+(function(){ const b=document.createElement("button"); b.id="btn-actualizar"; b.type="button"; b.textContent="🔄 Actualizar";
+  b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:50;padding:12px 22px;border:0;border-radius:30px;background:#f5c542;color:#3a0a0a;font:700 17px Poppins,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.4)";
+  b.onclick=()=>{ b.textContent="⏳ Actualizando…"; try{ ocupado=false; cargar(); }catch(e){} setTimeout(()=>{ b.textContent="🔄 Actualizar"; },1500); };
+  document.body.appendChild(b); })();
