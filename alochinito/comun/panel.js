@@ -195,7 +195,7 @@ function confirmarCierre(b){
 }
 // ===== PUNTO DE VENTA (caja): ticket por mesa con líneas, subtotal, descuentos, IVA, cobro y envío por correo o WhatsApp =====
 let PRODUCTOS={}, IVA=16, IVA_INCLUIDO=true;
-const PAGOS=["Pago móvil","Punto de venta","Transferencia","Zelle"];
+const PAGOS=["Pago móvil","Binance","Efectivo"];
 const m2=n=>"$"+(Math.round(n*100)/100).toFixed(2);
 const nNum=s=>parseFloat(String(s).replace(",","."))||0;
 function cargarProductos(lista){

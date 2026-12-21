@@ -375,7 +375,7 @@ body.app-inventario nav.tabs .tabs-cab{display:none}
     <div class="vidrio" style="padding:14px;border-radius:16px;margin-top:10px">
       <div hidden><label style="font-weight:700">📲 WhatsApp para dudas de pago</label><input id="pg-wa" inputmode="tel" style="width:100%;margin:6px 0 4px" placeholder="Ej: 0412-2722188"><small class="gris" style="display:block;margin-bottom:12px">Aquí te escriben los clientes si tienen preguntas sobre el pago.</small></div>
       <label style="font-weight:700">🏦 Pago Móvil</label><textarea id="pg-pm" rows="3" style="width:100%;margin:6px 0 12px" placeholder="Banco: …&#10;Teléfono: …&#10;Cédula/RIF: …"></textarea>
-      <label style="font-weight:700">💵 Zelle</label><textarea id="pg-ze" rows="2" style="width:100%;margin:6px 0 12px" placeholder="Correo: …&#10;Titular: …"></textarea>
+      <div hidden><label style="font-weight:700">💵 Zelle</label><textarea id="pg-ze" rows="2" style="width:100%;margin:6px 0 12px" placeholder="Correo: …&#10;Titular: …"></textarea></div>
       <label style="font-weight:700">🟡 Binance</label><textarea id="pg-bi" rows="2" style="width:100%;margin:6px 0 12px" placeholder="Binance Pay ID o correo: …&#10;Moneda: USDT"></textarea>
       <button class="b3d verde" id="pg-ok" style="width:100%">💾 Guardar datos de pago</button><div id="pg-msg" style="margin-top:8px"></div>
       <button class="b3d vino" id="pg-salir" style="display:none">🔒 Cerrar Pagos</button>
@@ -387,5 +387,5 @@ body.app-inventario nav.tabs .tabs-cab{display:none}
 <input type="file" id="foto" accept="image/*" capture="environment" style="display:none">
 <div class="capa" id="login" style="display:none"><div class="caja"><img class="logo-login" src="../logo.png" alt=""><h2>⚙️ Panel de control</h2><p style="margin-bottom:10px">Solo el dueño.</p><div id="login-msg"></div>
 <input id="correo" type="email" inputmode="email" autocomplete="username" placeholder="Tu correo"><input id="clave" type="password" autocomplete="current-password" placeholder="Tu clave" style="margin-top:8px"><button id="entrar" style="margin-top:6px">🔓 Entrar</button><button id="olvide" type="button" style="margin-top:8px;background:transparent;border:1px solid rgba(255,255,255,.35);box-shadow:none">Crear u olvidé mi clave</button></div></div>
-<script src="../config.js?v11"></script><script src="inventario.js?n31"></script>
+<script src="../config.js?v12"></script><script src="inventario.js?n31"></script>
 </body></html>

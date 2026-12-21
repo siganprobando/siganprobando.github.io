@@ -7,7 +7,6 @@ window.LC = { API: "https://script.google.com/macros/s/AKfycbyxIzzHfhv54Op7CEXw8
 window.LC.WA = "584122722188";
 window.LC.PAGOS = [
   { id:"pagomovil", nombre:"Pago Móvil", ref:true, bs:true },
-  { id:"zelle", nombre:"Zelle", ref:true },
   { id:"binance", nombre:"Binance", ref:true },
   { id:"efectivo", nombre:"Efectivo", vuelto:true, efectivo:true }
 ];
