@@ -7,5 +7,13 @@ const tks='';
     const motos=r.motorizados.map(m=>`<div class="rp-moto"><div class="rp-mh"><span class="rp-av">🛵</span><b>${esc(m.nombre)}</b><span class="rp-mt">$${Number(m.total).toFixed(2)}</span></div>
       <div class="rp-ms">${m.pedidos} pedido${m.pedidos==1?"":"s"}${m.enCamino?` · <span class="falta">${m.enCamino} en camino</span>`:""}</div>
       ${m.lista.map(x=>`<div class="rp-ped"><span class="rp-n">N.º ${esc(x.num)}</span><span class="rp-d">${esc(x.pedido||"")}<small>${x.entregado?"✅ entregó "+esc(x.entregado)+(x.cliente?" · "+esc(x.cliente):""):"🔴 en camino · tomó "+esc(x.tomado||"")}</small></span></div>`).join("")}</div>`).join("");
+    v.innerHTML=`<div class="rep rp"><div class="rp-top"><div class="rp-tt">📊 Cierre del día</div><div class="rp-sub">${esc(r.negocio)} · ${esc(r.fecha)} · ${esc(r.hora)}</div></div>
+      <div class="rp-kpis"><div class="rp-k"><b>${r.pedidos}</b><span>Pedidos</span></div><div class="rp-k rp-kv"><b>$${Number(r.ventas).toFixed(2)}</b><span>Ventas</span></div><div class="rp-k"><b>${r.entregados}</b><span>Entregados</span></div></div>
+      ${r.rechazados?`<div class="rp-av2 falta">✕ ${r.rechazados} rechazado${r.rechazados==1?"":"s"}</div>`:""}
+      ${r.sinMotorizado.length?`<div class="rp-av2 falta">⚠️ Sin motorizado todavía: ${r.sinMotorizado.map(x=>"N.º "+esc(x.num)+" ("+esc(x.estado)+")").join(", ")}</div>`:""}
+      <h4>🛵 Motorizados</h4>${motos||"<p class='rp-vacio'>Ningún motorizado tomó pedidos.</p>"}
+      ${tks?`<h4>🧾 Tickets de clientes (mesas)</h4><small>Recibos que se le dieron a cada cliente al cobrar.</small><table><tr><th>Ticket</th><th class="r">Total</th><th class="r">PDF</th></tr>${tks}</table>`:""}
+      <div class="rep-bts"><a target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(textoReporte(r))}">🟢 Enviar por WhatsApp</a>
+      <button class="azul" data-imp>🖨️ Imprimir / guardar PDF</button><button class="gris" data-x>Cerrar</button></div></div>`;
 
 </script></body></html>
