@@ -389,6 +389,12 @@ function textoReporte(r){
   if(r.sinMotorizado.length) L.push("", "⚠️ Sin motorizado: "+r.sinMotorizado.map(x=>"N.º "+x.num+" ("+x.estado+")").join(", "));
   return L.join("\n");
 }
+// Corte de caja: al enviar el cierre (WhatsApp o PDF) la caja queda limpia; los pedidos terminados antes del corte se ocultan y "Hoy" arranca en cero (2026-12-21).
+const CORTE_K="lc_corte_caja";
+function corteCaja(){ try{ const c=JSON.parse(localStorage.getItem(CORTE_K)||"null"); return c&&c.dia==new Date().toDateString()?c:null; }catch(e){ return null; } }
+const terminado=o=>/^(entregado|rechazado|cancelado|anulado)$/i.test(String(o.Estado||"").trim());
+function antesCorte(o,c){ return c&&terminado(o)&&Number(o.ID)>0&&Number(o.ID)<c.t; }
+function marcarCorte(){ if(ROL!="caja") return; const v=$("ventas"), m=String(v&&v.dataset.hoy||"0|0").split("|"); try{ localStorage.setItem(CORTE_K,JSON.stringify({t:Date.now(),dia:new Date().toDateString(),p:+m[0]||0,v:+m[1]||0})); }catch(e){} HOY_T=0; setTimeout(()=>{ try{ if(PIN) cargar(); }catch(e){} },300); }
 function verReporte(alCerrar){
   const v=document.createElement("div"); v.className="alerta-cierre pos"; document.body.appendChild(v);
   v.innerHTML=`<div class="rep"><p>Cargando reporte…</p></div>`;
@@ -408,7 +414,8 @@ function verReporte(alCerrar){
       <div class="rep-bts"><a target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(textoReporte(r))}">🟢 Enviar por WhatsApp</a>
       <button class="azul" data-imp>🖨️ Imprimir / guardar PDF</button><button class="gris" data-x>${alCerrar?"Listo":"Cerrar"}</button></div></div>`;
     v.querySelector("[data-x]").onclick=()=>{ v.remove(); if(alCerrar) alCerrar(); };
-    v.querySelector("[data-imp]").onclick=()=>window.print();
+    v.querySelector("[data-imp]").onclick=()=>{ window.print(); marcarCorte(); };
+    const wa=v.querySelector(".rep-bts a"); if(wa) wa.addEventListener("click",()=>marcarCorte());
   }).catch(()=>{ v.remove(); alert("Sin conexión"); });
 }
 // ===== Dirección escrita a partir del GPS del cliente (OpenStreetMap), guardada en este teléfono (David 2026-12-16) =====
@@ -496,7 +503,7 @@ function cargar(){
     $("estado").textContent="🟢 Conectado · "+new Date().toLocaleTimeString("es-VE",{hour:"2-digit",minute:"2-digit"});
     MESAS = (r.mesas || []).filter(m=>esMia(m.mesa));
     if(ROL=="mesero") pintarMisMesas();
-    if(ROL=="caja") leerHoyMotos();
+    if(ROL=="caja"){ leerHoyMotos(); const C=corteCaja(); if(C){ r.pedidos=(r.pedidos||[]).filter(o=>!antesCorte(o,C)); HOY_MOTOS=(HOY_MOTOS||[]).filter(o=>!antesCorte(o,C)); } }
     const BASE = ROL=="caja" ? HOY_MOTOS : r.pedidos;
     const EFE = efectivoMotos(BASE); GAN = gananciasMotos(BASE);
     const ps = filtrar(r.pedidos.map(o=>Object.assign(o,{Telefono:o["Teléfono"]})));
@@ -515,7 +522,7 @@ function cargar(){
     if(ROL=="caja") activarDespacho();
     if(ROL!="repartidor") activarMesas();
     activarCierre();
-    if(ROL=="caja") $("ventas").textContent = "Hoy: "+r.pedidosHoy+" pedidos · $"+Number(r.ventasHoy).toFixed(2);
+    if(ROL=="caja"){ const C=corteCaja(), P=Number(r.pedidosHoy)||0, V=Number(r.ventasHoy)||0; $("ventas").dataset.hoy=P+"|"+V; const pp=C?Math.max(0,P-C.p):P, vv=C?Math.max(0,V-C.v):V; $("ventas").textContent=(C?"Desde el último cierre: ":"Hoy: ")+pp+" pedidos · $"+vv.toFixed(2); }
   }).catch(()=>{$("estado").textContent="🔴 Sin conexión, reintentando…"}).finally(()=>{ocupado=false});
 }
 function cambiar(b){
