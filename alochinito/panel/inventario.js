@@ -845,9 +845,9 @@ if($("q2")) $("q2").oninput=e=>{ Q2=e.target.value; pintarRec(); };
 $("foto").onchange=e=>{ const f=e.target.files&&e.target.files[0]; e.target.value=""; if(f) escanear(f); };
 document.querySelectorAll("#tabs>button").forEach(b=>b.onclick=()=>{ TAB=b.dataset.t; if(TAB=="alm"){ ALMV="stock"; } else menuLat(false); pintar(); window.scrollTo(0,0); });
 $("menu-btn").onclick=()=>menuLat(!$("tabs").classList.contains("abierto")); $("velo-m").onclick=()=>menuLat(false);
-if(!/^https:\/\/script\.google\.com\//.test(API)) $("estado").textContent="⚠️ Falta la URL del sistema en config.js.";
+if(!/^https:\/\/(script\.google\.com|[a-z0-9]+\.supabase\.co)\//.test(API)) $("estado").textContent="⚠️ Falta la URL del sistema en config.js.";
 else if(!PIN) login(); else cargar();
-setInterval(()=>{ if(PIN&&!document.querySelector(".modal")&&document.visibilityState=="visible") cargar(); },90000);
+setInterval(()=>{ if(PIN&&!document.querySelector(".modal")&&document.visibilityState=="visible") cargar(); },(window.LC&&LC.RPC)?300000:90000);
 window.__AC={D:()=>D,pintar,platos,costoPlato,desglose,ganancia,filaVenta,costoUnit,lineaCompra,set:(k,v)=>{ if(k=="TAB") TAB=v; if(k=="ALMV") ALMV=v; if(k=="GAN") GAN=v; }};
 /* ---------- Menú: el dueño agrega, edita, oculta y borra productos ---------- */
 let MNC="Todos";
