@@ -13,6 +13,6 @@ window.LC.PAGOS = [
 ];
 
 // Pago al motorizado: $ por km (por calle, aprox.) desde el local hasta el cliente. LOCAL = "lat,lng" del local (pendiente).
-window.LC.KM_MOTO = 0.25;
+window.LC.KM_MOTO = 0.30;   // $0,30 por km, mínimo $0,30 (2026-12-20)
 window.LC.TOPE_MOTO = 3;   // máximo por viaje (David 2026-12-15)
 window.LC.LOCAL = "8.597484,-71.148029"; // punto de referencia: Viaducto Campo Elías (David 2026-12-15)
