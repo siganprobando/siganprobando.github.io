@@ -33,12 +33,12 @@ html,body{height:100%;background:#1a0505;color:#fff;font-family:Poppins,system-u
 <div id="top"><img src="../logo.png" alt=""><b>COCINA</b><span id="estado">Conectando…</span></div>
 <div id="cuerpo"><div id="lista"></div><aside id="cocs"></aside></div>
 <div id="dvd"><video id="vfondo" src="apagada.mp4" muted loop autoplay playsinline preload="auto"></video><video id="vchin" src="apagada.mp4" muted loop autoplay playsinline preload="auto"></video><small id="dvd-m">Pantalla apagada · se enciende desde la Cocina</small></div>
-<script src="../config.js?v12"></script><script src="../comun/tono.js?v6"></script>
+<script src="../config.js?v13"></script><script src="../comun/rt.js?v1"></script><script src="../comun/tono.js?v6"></script>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let vistos=null, ctx=null;
-const api=q=>fetch(LC.API+"?"+new URLSearchParams(Object.assign({app:LC.APP||"lochinito"},q))).then(r=>r.json());
+const api=q=>(window.LCAPI&&LCAPI.activo()) ? LCAPI(Object.assign({app:LC.APP||"lochinito"},q)) : fetch(LC.API+"?"+new URLSearchParams(Object.assign({app:LC.APP||"lochinito"},q))).then(r=>r.json());
 function sonar(){if(window.LCTONO&&(LCTONO.play()||LCTONO.pitidos()))return;try{ctx=ctx||new AudioContext();[0,.25,.5].forEach(t=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=880;o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(.4,ctx.currentTime+t);g.gain.exponentialRampToValueAtTime(.01,ctx.currentTime+t+.2);o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+.22);});}catch(e){}}
 // N.º de pedido (orden de llegada) + nombre del plato: sin precios, cliente, referencias ni notas
 // Platos con su cantidad (×N) y abajo, en un recuadro AZUL, los EXTRAS (categoría Adicionales) con su cantidad (David 2026-12-16)
@@ -76,7 +76,9 @@ function cocineras(){ api({accion:"tvestado"}).then(r=>{ if(!r.ok) return; const
   $("cocs").classList.toggle("on",!!L.length);
   const fila=c=>`<div class="cc">${c.foto?`<img src="${esc(c.foto)}" alt="">`:`<span>${esc((c.nombre||"?")[0].toUpperCase())}</span>`}<b>${esc(c.nombre)}</b></div>`, E=L.filter(c=>c.puesto=="encargado"), C=L.filter(c=>c.puesto!="encargado");
   $("cocs").innerHTML=(E.length?`<h4>👨‍🍳 ENCARGADO DE COCINA</h4>`+E.map(fila).join(""):"")+(C.length?`<h4>👩‍🍳 COCINERAS(OS)</h4>`+C.map(fila).join(""):""); }).catch(()=>{}); }
-cargar(); setInterval(cargar,6000); cocineras(); setInterval(cocineras,20000);
+cargar(); cocineras();
+if(window.LCAPI&&LCAPI.activo()){ LCAPI.alCambiar(["tvlista"],cargar); LCAPI.alCambiar(["tvestado"],cocineras); setInterval(()=>{ if(!LCRT.vivo("lc-equipo")) cargar(); },8000); setInterval(cargar,60000); setInterval(cocineras,120000); }
+else { setInterval(cargar,6000); setInterval(cocineras,20000); }
 </script><script>
 // Control remoto: ▲▼ (o Canal +/−) bajan y suben la lista de pedidos; ◀▶ / OK siguen para la campanita (David 2026-12-16)
 document.addEventListener("keydown",e=>{

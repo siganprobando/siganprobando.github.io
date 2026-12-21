@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="icono-192.png" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png?v7"><link rel="manifest" href="app.webmanifest?v7"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Aló Chinito"><meta name="theme-color" content="#7a0d0d">
 <meta property="og:title" content="Alo Chinito · Delivery"><meta property="og:image" content="logo.png?v2">
-<script src="config.js?v12"></script>
+<script src="config.js?v13"></script><script src="comun/rt.js?v1"></script>
 <title>Alo Chinito · Delivery de comida china en Mérida</title>
 <style>
 :root{--cafe:#5a3825;--crema:#fff8ef;--dorado:#d99a3d;--verde:#25d366}
@@ -644,8 +644,14 @@ function pintarSeguimiento(estado){
    <div class="sg-mapa">`+PS.map((p,j)=>`<div class="sg-n ${j<i||fin?"hecho":j==i?"ahora":""}"><span>${j<i||fin?"✓":p[1]}</span><small>${p[2]}</small></div>`).join('<i class="sg-l"></i>')+`</div>`+
    `<div class="sg-info">${SG.items.map(esc).join("<br>")}${SG.env?desglose(Number(SG.total)-Number(SG.env),SG.env,SG.total,SG.km):`<br><b>$${SG.total}</b>`}${bsDe(SG.total)?` <small>≈ ${bsDe(SG.total)}</small>`:""}</div>`;
 }
+// Seguimiento: aviso al instante por pedido (Supabase Realtime) y respaldo cada 30 s; sin Realtime, cada 6 s como antes.
+const SEG_RT={};
+function seguirPedido(id){
+  if(window.LCAPI&&LCAPI.activo()&&window.LCRT){ if(!SEG_RT[id]){ SEG_RT[id]=1; LCRT.escuchar("lc-p-"+id,()=>verEstado(id)); } return setInterval(()=>verEstado(id),30000); }
+  return setInterval(()=>verEstado(id),6000);
+}
 function verEstado(id){
-  fetch(API+"?app=lochinito&accion=ver&id="+id).then(r=>r.json()).then(r=>{
+  ((window.LCAPI&&LCAPI.activo())?LCAPI({app:"lochinito",accion:"ver",id:id}):fetch(API+"?app=lochinito&accion=ver&id="+id).then(r=>r.json())).then(r=>{
     if(!r.ok) return;
     if(r.estado=="cobrada") r.estado="entregado";
     if(SG){SG.ult=Date.now(); SG.estado=r.estado; if(r.num) SG.num=r.num; try{localStorage.setItem("sg_pedido",JSON.stringify(SG))}catch(e){}}
@@ -676,14 +682,14 @@ $("enviar").onclick=()=>{
     if(_pref) SG.refOk="Ref "+_pref;
     try{localStorage.setItem("sg_pedido",JSON.stringify(SG))}catch(e){}
     if(MESA){const a=leerAcum();a.pedidos.push({id:String(r.id),items:SG.items,total:Number(q.total),hora:new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})});guardarAcum(a);}
-    pintarSeguimiento("nuevo"); pintarPagoPedido(); clearInterval(seguir); verEstado(r.id); seguir=setInterval(()=>verEstado(r.id),6000);
+    pintarSeguimiento("nuevo"); pintarPagoPedido(); clearInterval(seguir); verEstado(r.id); seguir=seguirPedido(r.id);
     if(!MESA&&window.LC&&LC.WA){ const url="https://wa.me/"+LC.WA+"?text="+encodeURIComponent(textoWA(q,r.num)); window._waUrl=url;
       $("pago-ref").value=""; $("pago-vuelto").value=""; PAGO=null; PIDIO={}; pintarPagos(); }
     setTimeout(()=>$("seguimiento").scrollIntoView({behavior:"smooth",block:"center"}),300);
   }).catch(e=>{ $("enviar").disabled=false; $("enviar").textContent="✅ Enviar pedido"; aviso("⚠️ "+e.message); });
 };
 setTimeout(function(){try{const g=JSON.parse(localStorage.getItem("sg_pedido")||"null");
-  if(!KIOSCO&&g&&g.mesa==MESA&&Date.now()-g.t<6*3600e3&&g.estado!="entregado"&&g.estado!="rechazado"){SG=g;$("seguimiento").style.display="block";pintarSeguimiento(g.estado);pintarPagoPedido();pintarCarro();verEstado(g.id);seguir=setInterval(()=>verEstado(g.id),6000);}}catch(e){}},0);
+  if(!KIOSCO&&g&&g.mesa==MESA&&Date.now()-g.t<6*3600e3&&g.estado!="entregado"&&g.estado!="rechazado"){SG=g;$("seguimiento").style.display="block";pintarSeguimiento(g.estado);pintarPagoPedido();pintarCarro();verEstado(g.id);seguir=seguirPedido(g.id);}}catch(e){}},0);
 // ===== KIOSCO: al enviar, ventana grande con el número de orden y la pantalla queda lista para el siguiente cliente =====
 function enviarKiosco(q,ks){
   $("enviar").disabled=true; $("enviar").textContent="Enviando…";
@@ -815,8 +821,8 @@ function abrirFicha(k){
 }
 
 let MENU=null;
-API = (window.LC&&/^https:\/\/script\.google\.com\//.test(window.LC.API)) ? window.LC.API : "";
-(API?fetch(API+"?app=lochinito&accion=menu&t="+Date.now()).then(r=>r.json()):Promise.reject()).then(r=>{
+API = (window.LC&&/^https:\/\/(script\.google\.com|[a-z0-9]+\.supabase\.co)\//.test(window.LC.API)) ? window.LC.API : "";
+(API?((window.LCAPI&&LCAPI.activo())?LCAPI({app:"lochinito",accion:"menu",t:Date.now()}):fetch(API+"?app=lochinito&accion=menu&t="+Date.now()).then(r=>r.json())):Promise.reject()).then(r=>{
    if(!r.ok) throw new Error(r.error);
    MENU=r; const c=r.config||{};
    if(c.Tasa){ const v=parseFloat(String(c.Tasa).replace(",",".")); if(v>0) TASA_FIJA=v; }

@@ -23,7 +23,19 @@ function sonar(){ if(window.LCTONO&&LCTONO.play()){ if(navigator.vibrate) naviga
 }
 const conSes = o => (EQ&&SES) ? Object.assign(o,{es:SES,erol:ROL}) : o;
 const apiPost = d => fetch(API+"?app="+encodeURIComponent(LC.APP||"lochinito"),{method:"POST",body:JSON.stringify(conSes(Object.assign({app:LC.APP||"lochinito"},d)))}).then(r=>r.json());
-const api = q => fetch(API+"?"+new URLSearchParams(conSes(Object.assign({app:LC.APP||"lochinito"},q)))).then(r=>r.json());
+const api = q => (window.LCAPI&&LCAPI.activo()) ? LCAPI(conSes(Object.assign({app:LC.APP||"lochinito"},q))) : fetch(API+"?"+new URLSearchParams(conSes(Object.assign({app:LC.APP||"lochinito"},q)))).then(r=>r.json());
+// Avisos al instante (Supabase Realtime): la lista se pide solo cuando cambia; respaldo cada 60 s (10 s si no hay aviso).
+const RT = !!(window.LCAPI && LCAPI.activo());
+let ULT_CARGA = 0, TOQUE = 0, AVISO = false, MIHASH = "";
+["pointerdown","keydown"].forEach(ev=>document.addEventListener(ev,()=>{ TOQUE=Date.now(); },true));
+function puedeCargar(){
+  if(!RT) return true;
+  const ahora=Date.now(), vivo=LCRT.vivo("lc-equipo");
+  if(AVISO || ahora-TOQUE<4000) return true;
+  if(document.hidden && !window.AloApp) return ahora-ULT_CARGA>300000;
+  return ahora-ULT_CARGA>(vivo?55000:9000);
+}
+function misClaves(){ return ROL=="repartidor" ? [MIHASH?"moto:"+MIHASH:"moto:*"] : ROL=="caja" ? ["lista:caja","motohoy","motos"] : ["lista:"+ROL]; }
 
 function mins(h){ if(!h) return ""; const [a,b]=h.split(":").map(Number); const d=new Date(); let m=d.getHours()*60+d.getMinutes()-(a*60+b); if(m<0)m+=1440; return m<1?"ahora":"hace "+m+" min"; }
 
@@ -496,9 +508,10 @@ function formMoto(){
     .catch(()=>{ ok.disabled=false; ok.textContent="Pedir aprobación"; err("Sin conexión"); }); };
 }
 function cargar(){
-  if(ocupado) return; ocupado=true;
+  if(ocupado) return; if(!puedeCargar()) return; AVISO=false; ULT_CARGA=Date.now(); ocupado=true;
   api(ROL=="repartidor"?{accion:"motolista",s:PIN}:{accion:"lista",rol:ROL,pin:PIN}).then(r=>{
     if(!r.ok){ if(r.error=="SESION"){ localStorage.removeItem("pin_"+ROL); localStorage.removeItem("es_"+ROL); SES=""; PIN=""; pedirPin("Entra con tu correo y tu clave"); } else if(r.error=="PIN"){ localStorage.removeItem("pin_"+ROL); PIN=""; pedirPin("PIN incorrecto"); } else $("estado").textContent="⚠️ "+r.error; return; }
+    if(RT && ROL=="repartidor" && r.email && !MIHASH) LCAPI.corto(r.email).then(h=>{ MIHASH=h; });
     if(ROL=="repartidor" && r.nombre){ MESERO=r.nombre; localStorage.setItem(CLAVE_NOMBRE,MESERO); $("rol").textContent="Motorizado · "+MESERO; }
     $("estado").textContent="🟢 Conectado · "+new Date().toLocaleTimeString("es-VE",{hour:"2-digit",minute:"2-digit"});
     MESAS = (r.mesas || []).filter(m=>esMia(m.mesa));
@@ -511,7 +524,7 @@ function cargar(){
     const claves = ps.filter(importante).map(o=>o.ID+o.Estado);
     if(vistos && claves.some(k=>!vistos.has(k))){ if(!(window.LCTONO&&LCTONO.aviso())) sonar(); }
     vistos = new Set(claves);
-    if(window.AloApp&&AloApp.sondeo) try{ const q=ROL=="repartidor"?{accion:"motolista",s:PIN}:{accion:"lista",rol:ROL,pin:PIN}; AloApp.sondeo(API+"?"+new URLSearchParams(conSes(Object.assign({app:LC.APP||"lochinito"},q))),ROL,claves.join("\n")); }catch(e){}
+    if(window.AloApp&&AloApp.sondeo) try{ const q=ROL=="repartidor"?{accion:"motolista",s:PIN}:{accion:"lista",rol:ROL,pin:PIN}; const u=RT ? (LCRT.vivo("lc-equipo") ? "" : LCAPI.urlLigera(conSes(Object.assign({app:LC.APP||"lochinito"},q)))) : API+"?"+new URLSearchParams(conSes(Object.assign({app:LC.APP||"lochinito"},q))); AloApp.sondeo(u,ROL,claves.join("\n")); }catch(e){}
     const escribiendo = document.activeElement && document.activeElement.tagName=="TEXTAREA";
     const motoHTML = efeHTML + (ROL=="caja" ? barraDespacho(ps) : "") + (ROL=="caja" ? resumenMotos(r.motorizados||[]) : "") + (ROL=="caja"&&ESPERAN ? `<p class="vacio" style="margin:6px 0">⏳ ${ESPERAN} pedido${ESPERAN>1?"s":""} de delivery esperando que el cliente envíe la referencia de pago. <button type="button" id="ver-esperan" style="margin-left:6px">${VER_ESPERAN?"Ocultar":"Ver"}</button></p>` : "");
     if(ROL=="mesero" && !misMesas().length){ $("lista").innerHTML=`<p class="vacio">${ASIGNA?"🪑 "+esc(MESERO)+", todavía no tienes mesas asignadas. Pídele al encargado que te asigne tus mesas.":"Cargando tus mesas…"}</p>`; return; }
@@ -658,7 +671,7 @@ document.title = NOMBRES[ROL]+" · Alo Chinito";
 $("rol").textContent = NOMBRES[ROL] + (CON_NOMBRE&&MESERO?" · "+MESERO:"");
 if(EQ&&PIN) setTimeout(verTv,500);
 API = LC.API || "";
-if(!/^https:\/\/script\.google\.com\//.test(API)){ $("estado").textContent="⚠️ Falta la URL del sistema en config.js."; }
+if(!/^https:\/\/(script\.google\.com|[a-z0-9]+\.supabase\.co)\//.test(API)){ $("estado").textContent="⚠️ Falta la URL del sistema en config.js."; }
 else {
   api({accion:"menu"}).then(r=>{
     const c=(r&&r.config)||{};
@@ -666,6 +679,9 @@ else {
     if(ROL=="caja") cargarProductos(r.productos);
     if(ROL=="mesero"){ leerAsigna(c["Mesas de meseros"]); if(PIN) cargar(); }
   }).catch(()=>{ if(ROL=="mesero") ASIGNA={}; });
-  setInterval(()=>{ if(PIN && $("login").style.display!="flex") cargar(); }, 5000);
+  if(RT){
+    LCAPI.alCambiar(misClaves, ()=>{ AVISO=true; if(PIN && $("login").style.display!="flex") cargar(); else AVISO=false; });
+    setInterval(()=>{ if(PIN && $("login").style.display!="flex") cargar(); }, 3000);
+  } else setInterval(()=>{ if(PIN && $("login").style.display!="flex") cargar(); }, 5000);
 }
 })();
