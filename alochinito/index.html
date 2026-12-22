@@ -607,7 +607,7 @@ function pintarDatosPago(){ const d=$("pago-datos"), r=$("pago-ref"); if(!PAGO){
   const dat=x===undefined?"⏳":(x?`<div class="pd-txt">${esc(x).replace(/\s*[·\n]\s*/g,"<br>")}</div><button type="button" class="btn sec" id="pd-copia">📋 Copiar datos</button>`:"<small>Los datos aparecen al enviar el pedido.</small>");
   d.innerHTML=`<div class="sg-info"><b style="font-size:1.2em">💵 ${montoTxt()}</b><div style="margin-top:6px">${dat}</div></div>`;
   const c=$("pd-copia"); if(c) c.onclick=()=>{ const t=x+"\nMonto: "+montoTxt(); (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>aviso("📋 Datos copiados")).catch(()=>aviso("Mantén presionado para copiar")); };
-  r.placeholder="🔢 Escribe aquí la referencia de tu pago"; r.style.display=x?"block":"none"; }
+  r.placeholder="🔢 Referencia del pago (obligatoria)"; r.style.display="block"; }
 function verDatosPago(){ if(!PAGO||PAGO.efectivo||DPAGO[PAGO.id]!==undefined||!API) return; const id=PAGO.id;
   fetch(API+"?app=lochinito&accion=pagover&m="+encodeURIComponent(id)).then(r=>r.json()).then(r=>{ DPAGO[id]=(r&&r.ok&&r.datos)?String(r.datos):""; }).catch(()=>{ DPAGO[id]=""; }).then(()=>{ if(PAGO&&PAGO.id==id) pintarDatosPago(); }); }
 function clavePago(n){const t=String(n||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z]/g,"");return t||"PAGO";}
@@ -750,14 +750,18 @@ $("enviar").onclick=()=>{
     const ref=$("cli-ref").value.trim().replace(/·/g,"-");
     if(!PAGO){ aviso("Elige cómo vas a pagar"); return; }
     const pref=$("pago-ref").value.trim(), vu=$("pago-vuelto").value.trim();
-    if(DPAGO[PAGO.id]&&pref.replace(/\D/g,"").length<4){ aviso("Escribe la referencia de tu pago"); $("pago-ref").focus(); return; }
+    // Referencia OBLIGATORIA en todo pago que no sea efectivo (2026-12-22: clientes enviaban sin referencia)
+    if(!PAGO.efectivo){
+      if(DPAGO[PAGO.id]===undefined){ aviso("⏳ Cargando los datos de pago, espera un momento"); verDatosPago(); return; }
+      if(pref.replace(/[^0-9A-Za-z]/g,"").length<4){ aviso("⚠️ Escribe la referencia de tu pago para enviar el pedido"); $("pago-ref").style.display="block"; $("pago-ref").focus(); try{$("pago-ref").scrollIntoView({behavior:"smooth",block:"center"});}catch(e){} return; }
+    }
     q._pago=PAGO.nombre+(pref?" · Ref "+pref:"")+(vu?" · paga con "+vu:""); q._dir=GPS+(ref?" ("+ref+")":""); q._ref=ref; q._nota=nota;
     q._env=ENV?ENV.monto.toFixed(2):""; q._km=ENV?ENV.km:0; q.nota=((ENV?"Delivery: $"+ENV.monto.toFixed(2)+" ("+ENV.km.toFixed(1)+" km) · ":"")+"Pago: "+q._pago+" · Dirección: "+q._dir+(nota?" · "+nota:"")).slice(0,290);
   }
   $("enviar").disabled=true; $("enviar").textContent="Enviando…";
   enviarSistema(q).then(r=>{
     carro={}; $("nota").value=""; $("seguimiento").style.display="block"; pintarCarro(); $("enviar").textContent="✅ Enviar pedido"; aviso("✅ Pedido enviado");
-    const _pref=(!MESA&&PAGO&&DPAGO[PAGO.id])?$("pago-ref").value.trim():"";
+    const _pref=(!MESA&&PAGO&&!PAGO.efectivo)?$("pago-ref").value.trim():"";
     SG={pago:(!MESA&&PAGO)?{id:PAGO.id,nombre:PAGO.nombre,bs:!!PAGO.bs,efectivo:!!PAGO.efectivo}:null,vuelto:(PAGO&&PAGO.efectivo)?$("pago-vuelto").value.trim():"",env:q._env?Number(q._env):0,km:q._km||0,id:r.id,items:ks.map(k=>q.pedido.split("\n")[ks.indexOf(k)]),total:q.total.replace(/\.00$/,""),t:Date.now(),estado:"nuevo",mesa:MESA};
     if(_pref) SG.refOk="Ref "+_pref;
     try{localStorage.setItem("sg_pedido",JSON.stringify(SG))}catch(e){}
