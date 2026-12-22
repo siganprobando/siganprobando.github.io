@@ -365,6 +365,15 @@ footer{font-size:.72rem;padding:14px 10px 110px;opacity:.75}
 .so-wa:active{transform:translateY(3px);box-shadow:0 2px 0 #0f7a38}
 .so-wa span{display:flex;flex-direction:column}.so-wa b{font-size:1.05rem;font-weight:800}.so-wa small{font-size:.78rem;opacity:.95}
 </style>
+<style>
+/* Negocio cerrado (2026-12-21): aviso grande; se ve el menú pero no se puede pedir */
+#neg-cerrado{margin:14px 0 6px;padding:18px 16px;border-radius:18px;background:#7a0d0d;color:#fff;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.25);border:2px solid #ffd23f}
+#neg-cerrado .nc-t{font-size:1.6rem;font-weight:800;line-height:1.2}
+#neg-cerrado .nc-m{font-size:1.15rem;font-weight:700;color:#ffd23f;margin-top:6px}
+#neg-cerrado .nc-s{font-size:.95rem;margin-top:6px;opacity:.9}
+body.neg-cerrado #carro-bar{filter:grayscale(1);opacity:.75}
+body.neg-cerrado .card .btn,body.neg-cerrado #fi-ok,body.neg-cerrado #enviar{background:#777!important;color:#fff!important}
+</style>
 </head>
 <body class="menu">
 <div id="tasa-bar" style="display:none"><span class="tb-dot"></span><span id="tasa-txt"></span></div>
@@ -376,6 +385,7 @@ footer{font-size:.72rem;padding:14px 10px 110px;opacity:.75}
 </div></header>
 
 <main>
+  <div id="neg-cerrado" role="status" style="display:none"><div class="nc-t">🔒 Negocio cerrado</div><div class="nc-m" id="nc-m"></div><div class="nc-s">Puedes ver el menú, pero ahora no recibimos pedidos.</div></div>
   <h2>Menú</h2>
   <div class="chips" id="chips"></div>
   <div id="estado">Cargando productos…</div>
@@ -440,7 +450,7 @@ const $ = id => document.getElementById(id);
 function aviso(t){const a=$("aviso");a.textContent=t;a.style.display="block";clearTimeout(a._t);a._t=setTimeout(()=>a.style.display="none",3500)}
 function enviarSistema(q){
   if(!API) return Promise.reject(new Error("El sistema de pedidos aún no está activo."));
-  return fetch(API+"?app=lochinito&"+new URLSearchParams(Object.assign({accion:"pedir"},q))).then(r=>r.json()).then(r=>{if(!r.ok)throw new Error(r.error);return r});
+  return fetch(API+"?app=lochinito&"+new URLSearchParams(Object.assign({accion:"pedir"},q))).then(r=>r.json()).then(r=>{if(!r.ok){ if(r.cerrado&&r.negocio&&typeof ponerNegocio=="function") ponerNegocio(r.negocio); throw new Error(r.error);} return r});
 }
 function topLinks(){}
 $("wa-top").onclick=()=>{
@@ -786,7 +796,7 @@ function pintar(){
       ${/^https?:|^data:image|\.(jpe?g|png|webp)(\?|$)/i.test(p.foto)?`<img src="${esc(p.foto)}" alt="${esc(p.nombre)}" loading="lazy">`:`<div class="emo" aria-hidden="true">${esc(p.foto||"🍚")}</div>`}
       ${p.ok?(p.disp>0?`<span class="badge disp-b">🍱 ${p.disp} disponible${p.disp>1?"s":""}</span>`:`<span class="badge disp-b">✓ Disponible</span>`):`<span class="badge agot-b">✕ Agotado</span>`}<div class="b"><h3>${esc(p.nombre)}</h3><p>${esc(p.desc)}</p>
       <div class="price">$${esc(p.precio)}</div>${bsDe(n(p.precio))?`<div class="bs">≈ ${bsDe(n(p.precio))}</div>`:""}
-      <button class="btn">${p.ok?"➕ Agregar":"Agotado"}</button></div>
+      <button class="btn">${p.ok?(negCerrado()?"👀 Ver":"➕ Agregar"):"Agotado"}</button></div>
     </div>`).join("");
   const cats=["Todos",...new Set(V.map(p=>p.cat).filter(Boolean))];
   if(!cats.includes(filtro)) filtro="Todos";
@@ -810,7 +820,7 @@ function abrirFicha(k){
   const cerrar=()=>capaCierra(f._cierra);
   const tot=()=>{ let t=cant*n(p.precio), ne=0; EX.forEach((x,i)=>{const c=sel[i]||0; t+=c*n(x.precio); ne+=c;});
     f.querySelector("#fi-n").textContent=cant; const en=f.querySelector("#fi-exn"); if(en) en.textContent=ne?"("+ne+")":"";
-    f.querySelector("#fi-ok").textContent="🛒 Añadir al carrito · $"+t.toFixed(2).replace(/\.00$/,""); };
+    f.querySelector("#fi-ok").textContent=negCerrado()?"🔒 Cerrado · "+((NEG&&NEG.abreFrase)||""):"🛒 Añadir al carrito · $"+t.toFixed(2).replace(/\.00$/,""); };
   f.onclick=e=>{ if(e.target==f) cerrar(); }; f.querySelector(".fi-x").onclick=cerrar; f.querySelector(".fi-at").onclick=cerrar;
   f.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{cant=Math.max(1,cant+ +b.dataset.c);tot();});
   f.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{const i=b.dataset.e;sel[i]=Math.max(0,(sel[i]||0)+ +b.dataset.d);f.querySelector("#fi-e"+i).textContent=sel[i];tot();});
@@ -820,15 +830,38 @@ function abrirFicha(k){
   tot();
 }
 
+// ===== NEGOCIO ABIERTO / CERRADO (2026-12-21) =====
+// El servidor dice si está abierto (horario del dueño, hora de Venezuela). Cerrado: se ve el menú, pero no se agrega ni se envía.
+let NEG=null, NEG_T=0, NEG_U=0;
+function negCerrado(){ return !!(NEG&&NEG.abierto===false); }
+function ponerNegocio(n){
+  if(!n||typeof n.abierto!="boolean") return;
+  const antes=negCerrado(); NEG=n; NEG_U=Date.now();
+  const b=$("neg-cerrado"); if(b){ b.style.display=negCerrado()?"block":"none"; $("nc-m").textContent=(n.abreFrase||"")+(n.horarioTxt?" · Horario: "+n.horarioTxt:""); }
+  document.body.classList.toggle("neg-cerrado",negCerrado());
+  if(n.horarioTxt&&$("horario")) $("horario").textContent="🕗 Horario: "+n.horarioTxt;
+  if(antes!==negCerrado()&&productos.length) pintar();
+  clearTimeout(NEG_T); // vuelve a preguntar justo cuando cambia (p. ej. 9:00 am), con el reloj del servidor
+  if(n.cambia&&n.ahora){ const ms=Math.min(Math.max(n.cambia-n.ahora+4000,5000),6*3600e3); NEG_T=setTimeout(revisarNegocio,ms); }
+}
+function revisarNegocio(){ if(!API) return; NEG_U=Date.now();
+  fetch(API+"?app=lochinito&accion=negocio&t="+Date.now()).then(r=>r.json()).then(r=>{ if(r&&r.ok) ponerNegocio(r.negocio); }).catch(()=>{}); }
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&NEG&&Date.now()-NEG_U>60000) revisarNegocio(); });
+function avisoCerrado(){ aviso("🔒 Negocio cerrado. "+((NEG&&NEG.abreFrase)||"")); }
+// Bloquea agregar y enviar mientras está cerrado (antes que cualquier otro botón)
+document.addEventListener("click",e=>{ if(!negCerrado()) return; const b=e.target.closest("#fi-ok,#enviar,[data-add]"); if(!b) return;
+  e.preventDefault(); e.stopImmediatePropagation(); avisoCerrado(); },true);
+
 let MENU=null;
 API = (window.LC&&/^https:\/\/(script\.google\.com|[a-z0-9]+\.supabase\.co)\//.test(window.LC.API)) ? window.LC.API : "";
 (API?((window.LCAPI&&LCAPI.activo())?LCAPI({app:"lochinito",accion:"menu",t:Date.now()}):fetch(API+"?app=lochinito&accion=menu&t="+Date.now()).then(r=>r.json())):Promise.reject()).then(r=>{
    if(!r.ok) throw new Error(r.error);
-   MENU=r; const c=r.config||{};
+   MENU=r; const c=r.config||{}; ponerNegocio(r.negocio);
    if(c.Tasa){ const v=parseFloat(String(c.Tasa).replace(",",".")); if(v>0) TASA_FIJA=v; }
    if(c.Lema&&!MESA&&!KIOSCO) $("lema").textContent=c.Lema;
    if(c.Zona&&!MESA&&!KIOSCO) $("tag").textContent=c.Zona;
    if(c.Horario) $("horario").textContent="🕗 "+c.Horario;
+   if(NEG&&NEG.horarioTxt) $("horario").textContent="🕗 Horario: "+NEG.horarioTxt;
    // Datos de cobro: ya no se muestran en la página (se piden por WhatsApp).
    if(c.WhatsApp){ const w=String(c.WhatsApp).replace(/\D/g,""); if(w){ window._waNeg=w; if($("hero-wa")) $("hero-wa").href="https://wa.me/"+w; if($("sobre-wa")){ $("sobre-wa").href="https://wa.me/"+w+"?text="+encodeURIComponent("Hola Aló Chinito 👋 necesito ayuda"); $("sobre-wa").style.display="flex"; } pintarPagos(); } }
    pintarTasa(); topLinks();
