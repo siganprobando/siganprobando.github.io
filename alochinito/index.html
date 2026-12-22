@@ -398,7 +398,7 @@ body.neg-cerrado .card .btn,body.neg-cerrado #fi-ok,body.neg-cerrado #enviar{bac
     <li>Un motorizado toma tu pedido con su nombre. Síguelo aquí mismo hasta que llegue.</li>
   </ol>
 
-  <div class="info"><span id="horario">🕗 Todos los días · 11:00 am – 9:00 pm</span><br>📍 Mérida, Venezuela · solo delivery<br>📸 Instagram: <a href="https://instagram.com/Alochinitomerida" target="_blank" rel="noopener">@Alochinitomerida</a></div>
+  <div class="info"><span id="horario">🕗 Todos los días · 11:00 am – 9:00 pm</span><br>📍 Mérida, Venezuela · delivery o 🏪 retiro en el local<br>📸 Instagram: <a href="https://instagram.com/Alochinitomerida" target="_blank" rel="noopener">@Alochinitomerida</a></div>
   <a id="sobre-wa" class="so-wa" href="#" target="_blank" rel="noopener" style="display:none"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path fill="#fff" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.6c-2 0-4-.6-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.6 10.6 0 1 1 16 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2l-1 1.2c-.2.2-.4.2-.7.1a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5 1-1.7.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.2 5.1 4.5 1.9.8 2.6.9 3.6.7.6-.1 1.9-.8 2.1-1.5.3-.7.3-1.3.2-1.5l-.6-.3z"/></svg><span><b>Atención al cliente</b><small>Escríbenos por WhatsApp</small></span></a>
   </details>
 </main>
@@ -447,6 +447,7 @@ cargarTasa(); setInterval(cargarTasa,10*60*1000);
 const MESA = (new URLSearchParams(location.search).get("mesa")||"").replace(/[^\w -]/g,"").slice(0,12);
 const KIOSCO = new URLSearchParams(location.search).get("kiosco")=="1" && !MESA;   // autoservicio: paga en caja con su número y retira en el mostrador
 const $ = id => document.getElementById(id);
+let RETIRO=false, RPAGO="";   // 🏪 Retiro en el local (autopedido): sin GPS ni delivery, paga en el local al retirar
 function aviso(t){const a=$("aviso");a.textContent=t;a.style.display="block";clearTimeout(a._t);a._t=setTimeout(()=>a.style.display="none",3500)}
 // Tasa del día guardada en la Nota del pedido (" · Tasa: 947.4028"): así caja, cierre y motorizado lo siguen viendo en Bs
 // con la tasa del día en que se hizo. Va antes de "Dirección:" (lo largo que se recorta) o al principio; nunca pasa de 290.
@@ -641,6 +642,59 @@ function pintarPagoPedido(){
     }).catch(()=>{ b.disabled=false; b.textContent="📨 Enviar referencia"; aviso("⚠️ Sin conexión, intenta de nuevo"); });
   };
 }
+// ===== 🏪 RETIRO EN EL LOCAL (autopedido): el cliente pide sin GPS ni delivery, recibe su código y paga en el local al retirar.
+// Entra al sistema como el kiosco (Mesa "Kiosco"), así Caja, Cocina y TV ya lo muestran; la Nota lleva "🏪 Retiro en el local · Clave: 123 · Pago: … al retirar".
+const ES_CAJA=new URLSearchParams(location.search).get("caja")=="1";
+if(!MESA&&!KIOSCO&&!ES_CAJA){
+  const st=document.createElement("style"); st.textContent=`#modo-ent{display:flex;gap:8px;margin:4px 0 12px}
+#modo-ent button{flex:1;padding:14px 8px;border-radius:14px;border:2px solid var(--verde,#2a8);background:#fff;color:#222;font:inherit;font-size:1.05rem;font-weight:800;line-height:1.2}
+#modo-ent button.on{background:var(--verde,#2a8);color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+#ret-box{margin:6px 0 8px;padding:12px;border-radius:14px;background:rgba(255,255,255,.08);border:2px solid rgba(255,210,63,.6)}
+#ret-box .rt-i{font-size:.95rem;line-height:1.4;margin-bottom:10px}
+#ret-pago{display:flex;gap:8px}#ret-pago button{flex:1;padding:14px 8px;border-radius:14px;border:2px solid #ddd;background:#fff;color:#222;font:inherit;font-size:1.05rem;font-weight:800}
+#ret-pago button.on{border-color:var(--verde,#2a8);background:var(--verde,#2a8);color:#fff}
+.ret-cod{text-align:center;background:#fff;color:#2b1a0e;border-radius:18px;padding:14px 10px;margin:4px 0 10px;border:4px solid var(--verde,#2a8)}
+.ret-cod .rc-t{font-size:1.05rem;font-weight:800}.ret-cod .rc-n{font-size:4.6rem;font-weight:900;line-height:1}.ret-cod .rc-c{font-size:1.5rem;font-weight:900;letter-spacing:.08em;margin-top:4px}
+.ret-cod small{display:block;margin-top:6px;font-size:.9rem;color:#5a4634}
+.ret-listo{text-align:center;background:#1e9e4f;color:#fff;border-radius:18px;padding:16px 12px;margin:4px 0 10px;font-size:1.35rem;font-weight:900;line-height:1.25;animation:sgPunto 1.2s ease-in-out infinite}
+.ret-listo small{display:block;font-size:1rem;font-weight:700;margin-top:6px}`; document.head.appendChild(st);
+  $("datos").insertAdjacentHTML("afterbegin",`<div id="modo-ent" role="group" aria-label="Cómo recibes tu pedido"><button type="button" data-m="0" class="on">🛵 Delivery</button><button type="button" data-m="1">🏪 Retiro en el local</button></div>`);
+  $("pago-box").insertAdjacentHTML("afterend",`<div id="ret-box" style="display:none"><div class="rt-i">🏪 <b>Pasas tú a buscarlo.</b> Sin delivery. Al enviar te damos tu <b>código de retiro</b> y te avisamos aquí cuando esté listo.</div>
+   <b class="pago-t">💳 ¿Cómo pagas en el local?</b><div id="ret-pago"><button type="button" data-p="Efectivo">💵 Efectivo</button><button type="button" data-p="Pago Móvil">📱 Pago Móvil</button></div>
+   <div style="margin-top:8px;font-size:.9rem">Pagas <b>al retirar</b>. No tienes que pagar ahora.</div></div>`);
+  const ponModo=r=>{ RETIRO=r; $("modo-ent").querySelectorAll("button").forEach(b=>b.classList.toggle("on",(b.dataset.m=="1")==r));
+    $("gps-btn").style.display=r?"none":""; $("gps-ok").style.display=r?"none":""; $("pago-box").style.display=r?"none":""; $("ret-box").style.display=r?"block":"none";
+    try{localStorage.setItem("lc_modo_ent",r?"retiro":"delivery")}catch(e){} pintarCarro(); };
+  $("modo-ent").querySelectorAll("button").forEach(b=>b.onclick=()=>ponModo(b.dataset.m=="1"));
+  $("ret-pago").querySelectorAll("button").forEach(b=>b.onclick=()=>{ RPAGO=b.dataset.p; $("ret-pago").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b)); });
+  try{ if(localStorage.getItem("lc_modo_ent")=="retiro") setTimeout(()=>ponModo(true),0); }catch(e){}
+}
+function enviarRetiro(q,ks){
+  q.cliente=$("cli-nombre").value.trim(); q.tel=$("cli-tel").value.trim();
+  if(!q.cliente||!q.tel){ aviso("Escribe tu nombre y teléfono"); return; }
+  if(!RPAGO){ aviso("Elige cómo pagas en el local: Efectivo o Pago Móvil"); return; }
+  const clave=String(100+Math.floor(Math.random()*900)), nota=q.nota;
+  q.mesa="Kiosco"; q.nota=("🏪 Retiro en el local · Clave: "+clave+" · Pago: "+RPAGO+" al retirar"+(nota?" · "+nota:"")).slice(0,290);
+  $("enviar").disabled=true; $("enviar").textContent="Enviando…";
+  enviarSistema(q).then(r=>{
+    carro={}; $("nota").value=""; $("seguimiento").style.display="block"; pintarCarro(); $("enviar").textContent="✅ Enviar pedido"; aviso("✅ Pedido enviado");
+    SG={retiro:1,clave,rpago:RPAGO,pago:null,env:0,km:0,id:r.id,num:r.num,items:q.pedido.split("\n"),total:q.total.replace(/\.00$/,""),t:Date.now(),estado:"nuevo",mesa:MESA};
+    try{localStorage.setItem("sg_pedido",JSON.stringify(SG))}catch(e){}
+    timbre(); pintarSeguimiento("nuevo"); pintarPagoPedido(); clearInterval(seguir); verEstado(r.id); seguir=seguirPedido(r.id);
+    setTimeout(()=>$("seguimiento").scrollIntoView({behavior:"smooth",block:"center"}),300);
+  }).catch(e=>{ $("enviar").disabled=false; $("enviar").textContent="✅ Enviar pedido"; aviso("⚠️ "+e.message); });
+}
+function pintarRetiro(estado){
+  const box=$("seguimiento");
+  const PS=[["nuevo","📥","Caja"],["en cocina","👨‍🍳","Cocina"],["listo","✅","Listo"],["entregado","🏪","Retirado"]];
+  const i=Math.max(0,PS.findIndex(p=>p[0]==estado)), fin=estado=="entregado";
+  const cod=`<div class="ret-cod"><div class="rc-t">🏪 Tu código de retiro</div><div class="rc-n">N.º ${esc(String(SG.num||"…"))}</div><div class="rc-c">Clave ${esc(SG.clave||"")}</div><small>Muéstralo en caja. Pagas al retirar (${esc(SG.rpago||"")}).</small></div>`;
+  const top= fin?`<div class="ret-listo" style="animation:none">🎉 Pedido retirado. ¡Buen provecho!</div>`
+    : estado=="listo"?`<div class="ret-listo">✅ Tu pedido está listo<small>Pasa a retirarlo con tu código</small></div>`+cod
+    : cod+`<div style="text-align:center;font-weight:700;margin-bottom:6px">${estado=="en cocina"?"👨‍🍳 Lo estamos preparando…":"📥 Caja está revisando tu pedido…"} Te avisamos aquí cuando esté listo.</div>`;
+  box.innerHTML=top+`<div class="sg-mapa">`+PS.map((p,j)=>`<div class="sg-n ${j<i||fin?"hecho":j==i?"ahora":""}"><span>${j<i||fin?"✓":p[1]}</span><small>${p[2]}</small></div>`).join('<i class="sg-l"></i>')+`</div>`+
+   `<div class="sg-info">${SG.items.map(esc).join("<br>")}<br><b>Total: $${esc(SG.total)}</b>${bsDe(SG.total)?` <small>≈ ${bsDe(SG.total)}</small>`:""}<br><small>💳 ${esc(SG.rpago||"")} · pagas al retirar</small></div>`;
+}
 const PASOS=[
  ["nuevo","📥","Caja"],
  ["en cocina","👨‍🍳","Cocina"],
@@ -652,7 +706,8 @@ function hace(t){const m=Math.floor((Date.now()-t)/60000);return m<1?"hace menos
 function pintarSeguimiento(estado){
   if(!SG) return;
   const box=$("seguimiento");
-  if(estado=="rechazado"){ box.innerHTML="<b>❌ Tu pedido no pudo ser aceptado.</b><div class='sg-info'>"+(MESA?"🙋 Llama al mesero.":"📲 Escríbele al negocio.")+"</div>"; return; }
+  if(estado=="rechazado"){ box.innerHTML="<b>❌ Tu pedido no pudo ser aceptado.</b><div class='sg-info'>"+(MESA?"🙋 Llama al mesero.":SG.retiro?"🏪 Puedes hacer un pedido nuevo aquí mismo.":"📲 Escríbele al negocio.")+"</div>"; return; }
+  if(SG.retiro) return pintarRetiro(estado);
   const PS=(!MESA&&SG.pago)?[["pago","💳","Paga"],...PASOS]:PASOS;
   if(PS!==PASOS&&!SG.refOk&&estado=="nuevo") estado="pago";
   const i=Math.max(0,PS.findIndex(p=>p[0]==estado)), fin=estado=="entregado";
@@ -672,6 +727,7 @@ function verEstado(id){
     if(r.estado=="cobrada") r.estado="entregado";
     if(SG){SG.ult=Date.now(); SG.estado=r.estado; if(r.num) SG.num=r.num; try{localStorage.setItem("sg_pedido",JSON.stringify(SG))}catch(e){}}
     pintarSeguimiento(r.estado);
+    if(SG&&SG.retiro&&r.estado=="listo"&&!SG.avisado){ SG.avisado=1; try{localStorage.setItem("sg_pedido",JSON.stringify(SG))}catch(e){} timbre(); setTimeout(timbre,1200); setTimeout(timbre,2400); aviso("✅ ¡Tu pedido está listo! Pasa a retirarlo con tu código"); try{ $("carro").classList.add("open"); $("seguimiento").scrollIntoView({behavior:"smooth",block:"center"}); }catch(e){} }
     if(r.estado=="rechazado"||r.estado=="entregado"){ clearInterval(seguir); const pp=$("pago-pedido"); if(pp) pp.style.display="none"; }
   }).catch(()=>{});
 }
@@ -679,6 +735,7 @@ $("enviar").onclick=()=>{
   const {ks,tot}=ultimo; if(!ks.length) return;
   const nota=$("nota").value.trim(), q={tipo:"pedido",mesa:MESA,pedido:ks.map(k=>carro[k]+" x "+k).join("\n"),total:tot.toFixed(2),nota};
   if(KIOSCO){ q.mesa="Kiosco"; return enviarKiosco(q,ks); }
+  if(!MESA&&RETIRO) return enviarRetiro(q,ks);
   if(!MESA){
     q.cliente=$("cli-nombre").value.trim(); q.tel=$("cli-tel").value.trim();
     if(!q.cliente||!q.tel){ aviso("Escribe tu nombre y teléfono"); return; }
@@ -749,7 +806,7 @@ if(KIOSCO){                                   // si nadie toca la pantalla en 2 
 }
 let GPS="", ENV=null;
 // Delivery: $ por km por calle (≈ línea recta ×1,3) desde el punto de referencia del local (LC.LOCAL), mínimo y tope
-function envioCalc(){ if(MESA||KIOSCO||!GPS||!window.LC||!LC.LOCAL) return null;
+function envioCalc(){ if(MESA||KIOSCO||RETIRO||!GPS||!window.LC||!LC.LOCAL) return null;
   const a=LC.LOCAL.split(",").map(Number), b=GPS.split(",").map(Number); if(a.length<2||isNaN(a[0])) return null;
   const R=6371,r=x=>x*Math.PI/180,dLa=r(b[0]-a[0]),dLo=r(b[1]-a[1]);
   const h=Math.sin(dLa/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dLo/2)**2, km=2*R*Math.asin(Math.sqrt(h))*1.3;
