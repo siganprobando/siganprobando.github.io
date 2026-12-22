@@ -86,7 +86,7 @@ function distancia(dir,env,o){
   // Punto de partida: el comercio (LC.LOCAL). Ya no se usa el GPS del motorizado (David 2026-12-15)
   const L=coords(window.LC&&LC.LOCAL), ORI=L||YO;
   if(!ORI) return `<div class="dist">📏 ${gpsMsg||"Buscando tu GPS…"}</div>`;
-  const d=km(ORI,c), calle=d*1.3, min=Math.max(3,Math.round(calle/25*60));
+  const d=km(ORI,c), kmN=String(env||"").match(/\(([\d.]+)\s*km/), calle=(L&&kmN)?+kmN[1]:d*1.3, min=Math.max(3,Math.round(calle/25*60));
   const tarifa=(window.LC&&LC.KM_MOTO)||0.25, tope=(window.LC&&LC.TOPE_MOTO)||3; let pago=Math.min(tope,Math.max(tarifa,Math.round(calle*tarifa*100)/100)); const ev=String(env||"").match(/\$\s*([\d.]+)/); if(ev) pago=+ev[1];
   return `<div class="dist">📏 <b>${calle.toFixed(1)} km</b> ${L?"del local al cliente":"de ti al cliente"} por calle (aprox.) · ~${min} min en moto</div><div class="nota" style="font-size:1.15rem">💵 Tu servicio: <b>$${pago.toFixed(2)}</b>${BSPo(pago,o)} <small>(${calle.toFixed(1)} km × $${tarifa.toFixed(2)}${pago>=tope?" · tope $"+tope.toFixed(2):""})</small></div>`;
 }

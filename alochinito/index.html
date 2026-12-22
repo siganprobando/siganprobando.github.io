@@ -812,12 +812,19 @@ if(KIOSCO){                                   // si nadie toca la pantalla en 2 
   history.pushState(null,"",location.href); addEventListener("popstate",()=>history.pushState(null,"",location.href));
   setTimeout(mostrarIni,0);
 }
-let GPS="", ENV=null;
-// Delivery: $ por km por calle (≈ línea recta ×1,3) desde el punto de referencia del local (LC.LOCAL), mínimo y tope
+let GPS="", ENV=null, RUTA={gps:"",km:0,pide:""};
+function rutaCalle(a,b,g){ if(RUTA.pide===g) return; RUTA.pide=g;
+  const ctl=new AbortController(); setTimeout(()=>ctl.abort(),6000);
+  fetch("https://router.project-osrm.org/route/v1/driving/"+a[1]+","+a[0]+";"+b[1]+","+b[0]+"?overview=false",{signal:ctl.signal})
+   .then(r=>r.json()).then(j=>{ const d=j&&j.routes&&j.routes[0]&&j.routes[0].distance; if(d>0&&GPS===g){ RUTA={gps:g,km:d/1000,pide:g}; if(typeof pintarCarro=="function") pintarCarro(); } })
+   .catch(()=>{}); }
+// Delivery: $ por km por calle (ruta real OSRM; respaldo línea recta ×1,3) desde el punto de referencia del local (LC.LOCAL), mínimo y tope
 function envioCalc(){ if(MESA||KIOSCO||RETIRO||!GPS||!window.LC||!LC.LOCAL) return null;
   const a=LC.LOCAL.split(",").map(Number), b=GPS.split(",").map(Number); if(a.length<2||isNaN(a[0])) return null;
   const R=6371,r=x=>x*Math.PI/180,dLa=r(b[0]-a[0]),dLo=r(b[1]-a[1]);
-  const h=Math.sin(dLa/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dLo/2)**2, km=2*R*Math.asin(Math.sqrt(h))*1.3;
+  const h=Math.sin(dLa/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dLo/2)**2;
+  // Km por calle real (ruta OSRM, 2026-12-22); mientras llega o si falla: línea recta ×1,3
+  let km=2*R*Math.asin(Math.sqrt(h))*1.3; if(RUTA.gps===GPS&&RUTA.km>0) km=RUTA.km; else rutaCalle(a,b,GPS);
   const t=LC.KM_MOTO||0.25, tope=LC.TOPE_MOTO||3; return {km, monto:Math.min(tope,Math.max(t,Math.round(km*t*100)/100))}; }
 $("gps-btn").onclick=()=>{
   if(!navigator.geolocation){ aviso("Tu teléfono no permite ubicación"); return; }
