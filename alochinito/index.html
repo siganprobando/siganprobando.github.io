@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="icono-192.png" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png?v7"><link rel="manifest" href="app.webmanifest?v7"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Aló Chinito"><meta name="theme-color" content="#7a0d0d">
 <meta property="og:title" content="Alo Chinito · Delivery"><meta property="og:image" content="logo.png?v2">
-<script src="config.js?v14"></script><script src="comun/rt.js?v1"></script>
+<script src="config.js?v14"></script><script src="comun/version.js?v1"></script><script src="comun/rt.js?v1"></script>
 <title>Alo Chinito · Delivery de comida china en Mérida</title>
 <style>
 :root{--cafe:#5a3825;--crema:#fff8ef;--dorado:#d99a3d;--verde:#25d366}
@@ -558,7 +558,7 @@ if(MESA){
 }
 topLinks();
 // ===== CARRITO =====
-let carro={};
+let carro={}; window.LC_OCUPADO=()=>Object.keys(carro).length>0; // con productos en el carrito no se recarga sola
 const n = v => parseFloat(String(v).replace(",","."))||0;
 const m$=x=>"$"+Number(x||0).toFixed(2).replace(/\.00$/,"");
 function desglose(sub,env,tot,km){ return env?`<div class="desg"><div><span>🍽️ Productos</span><b>${m$(sub)}</b></div><div><span>🛵 Delivery${km?" ("+Number(km).toFixed(1)+" km)":""}</span><b>${m$(env)}</b></div><div class="dt"><span>Total</span><b>${m$(tot)}</b></div></div>`:"Total: "+m$(tot); }
