@@ -432,16 +432,16 @@ body.neg-cerrado .card .btn,body.neg-cerrado #fi-ok,body.neg-cerrado #enviar{bac
 <script>
 // ===== CONFIGURACIÓN: solo cambia estas dos líneas para otro negocio =====
 let API = ""; // se toma de config.js (window.LC.API)
-// ===== Bolívares con la tasa del día (BCV vía DolarApi; o "Tasa" fija en la pestaña Config) =====
+// ===== Bolívares con la tasa oficial BCV del día (DolarApi, se revisa cada 10 min). Respaldo: "Tasa" de la pestaña Config. Misma fuente que comun/bs.js (caja, motorizado, cierre). =====
 let TASA=0,TASA_FIJA=0,TASA_FECHA="";
-try{const c=JSON.parse(localStorage.getItem("cat_tasa_bcv")||"null");if(c&&c.v){TASA=c.v;TASA_FECHA=c.f||""}}catch(e){}
-const bsDe=usd=>{const t=TASA_FIJA||TASA;return t?"Bs "+(Number(usd)*t).toLocaleString("es-VE",{minimumFractionDigits:2,maximumFractionDigits:2}):""};
-const tasaTxt=()=>{const t=TASA_FIJA||TASA;return t?(TASA_FIJA?"Tasa del negocio":"Tasa BCV")+": Bs "+t.toLocaleString("es-VE",{minimumFractionDigits:2,maximumFractionDigits:2})+" por $":""};
-function pintarTasa(){const t=TASA_FIJA||TASA,b=document.getElementById("tasa-bar");if(!b||!t)return;
-  let f="";if(!TASA_FIJA&&TASA_FECHA){const d=new Date(TASA_FECHA);if(!isNaN(d))f=d.toLocaleDateString("es-VE",{day:"numeric",month:"short"});}
-  document.getElementById("tasa-txt").innerHTML=(TASA_FIJA?"💵 Tasa del negocio: ":"💵 Tasa BCV hoy: ")+"Bs "+t.toLocaleString("es-VE",{minimumFractionDigits:2,maximumFractionDigits:2})+(f?` <small>· ${f}</small>`:"")+` <small>· actualizada ${new Date().toLocaleTimeString("es-VE",{hour:"2-digit",minute:"2-digit"})}</small>`;
+try{const c=JSON.parse(localStorage.getItem("cat_tasa_bcv")||"null");if(c&&c.v&&(!c.g||Date.now()-c.g<4*864e5)){TASA=c.v;TASA_FECHA=c.f||""}}catch(e){}
+const bsDe=usd=>{const t=TASA||TASA_FIJA;return t?"Bs "+(Number(usd)*t).toLocaleString("es-VE",{minimumFractionDigits:2,maximumFractionDigits:2}):""};
+const tasaTxt=()=>{const t=TASA||TASA_FIJA;return t?(TASA?"Tasa BCV":"Tasa del negocio")+": Bs "+t.toLocaleString("es-VE",{minimumFractionDigits:2,maximumFractionDigits:2})+" por $":""};
+function pintarTasa(){const t=TASA||TASA_FIJA,b=document.getElementById("tasa-bar");if(!b||!t)return;
+  let f="";if(TASA&&TASA_FECHA){const d=new Date(TASA_FECHA);if(!isNaN(d))f=d.toLocaleDateString("es-VE",{day:"numeric",month:"short"});}
+  document.getElementById("tasa-txt").innerHTML=(TASA?"💵 Tasa BCV hoy: ":"💵 Tasa del negocio: ")+"Bs "+t.toLocaleString("es-VE",{minimumFractionDigits:2,maximumFractionDigits:2})+(f?` <small>· ${f}</small>`:"")+` <small>· actualizada ${new Date().toLocaleTimeString("es-VE",{hour:"2-digit",minute:"2-digit"})}</small>`;
   b.style.display="flex";}
-function cargarTasa(){return fetch("https://ve.dolarapi.com/v1/dolares/oficial?t="+Date.now()).then(r=>r.json()).then(d=>{if(d&&d.promedio){TASA=Number(d.promedio);TASA_FECHA=d.fechaActualizacion||"";try{localStorage.setItem("cat_tasa_bcv",JSON.stringify({v:TASA,f:TASA_FECHA}))}catch(e){}if(productos.length)pintar();pintarCarro();}}).catch(()=>{}).then(pintarTasa);}
+function cargarTasa(){return fetch("https://ve.dolarapi.com/v1/dolares/oficial?t="+Date.now()).then(r=>r.json()).then(d=>{if(d&&d.promedio){TASA=Number(d.promedio);TASA_FECHA=d.fechaActualizacion||"";try{localStorage.setItem("cat_tasa_bcv",JSON.stringify({v:TASA,f:TASA_FECHA,g:Date.now()}))}catch(e){}if(productos.length)pintar();pintarCarro();}}).catch(()=>{}).then(pintarTasa);}
 cargarTasa(); setInterval(cargarTasa,10*60*1000);
 // =========================================================================
 const MESA = (new URLSearchParams(location.search).get("mesa")||"").replace(/[^\w -]/g,"").slice(0,12);
