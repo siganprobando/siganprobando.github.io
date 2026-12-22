@@ -448,8 +448,14 @@ const MESA = (new URLSearchParams(location.search).get("mesa")||"").replace(/[^\
 const KIOSCO = new URLSearchParams(location.search).get("kiosco")=="1" && !MESA;   // autoservicio: paga en caja con su número y retira en el mostrador
 const $ = id => document.getElementById(id);
 function aviso(t){const a=$("aviso");a.textContent=t;a.style.display="block";clearTimeout(a._t);a._t=setTimeout(()=>a.style.display="none",3500)}
+// Tasa del día guardada en la Nota del pedido (" · Tasa: 947.4028"): así caja, cierre y motorizado lo siguen viendo en Bs
+// con la tasa del día en que se hizo. Va antes de "Dirección:" (lo largo que se recorta) o al principio; nunca pasa de 290.
+function conTasa(n){ n=String(n||""); const t=TASA||TASA_FIJA; if(!t||/(^|·\s*)Tasa:/.test(n)) return n.slice(0,290);
+  const seg="Tasa: "+String(Math.round(t*10000)/10000), i=n.indexOf(" · Dirección: ");
+  return (i>=0 ? n.slice(0,i)+" · "+seg+n.slice(i) : (n?seg+" · "+n:seg)).slice(0,290); }
 function enviarSistema(q){
   if(!API) return Promise.reject(new Error("El sistema de pedidos aún no está activo."));
+  if(q&&q.tipo=="pedido") q=Object.assign({},q,{nota:conTasa(q.nota)});
   return fetch(API+"?app=lochinito&"+new URLSearchParams(Object.assign({accion:"pedir"},q))).then(r=>r.json()).then(r=>{if(!r.ok){ if(r.cerrado&&r.negocio&&typeof ponerNegocio=="function") ponerNegocio(r.negocio); throw new Error(r.error);} return r});
 }
 function topLinks(){}

@@ -10,6 +10,9 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 // Bolívares a la tasa BCV del día (comun/bs.js). Sin tasa: "" y queda solo el $.
 const BSP = u => window.LCBS ? LCBS.pill(u) : "", BST = u => window.LCBS ? LCBS.txt(u) : "";
+// Pedidos ya hechos: Bs con la tasa del día del pedido (la de su Nota "Tasa: …", o la BCV de su fecha). comun/bs.js v2.
+const BSPo = (u,o) => window.LCBS ? LCBS.pillDe(u,o) : "", BSTo = (u,o) => window.LCBS ? LCBS.txtDe(u,o) : "";
+const BSPb = b => window.LCBS ? LCBS.pillBs(b) : "", BSTb = b => window.LCBS ? LCBS.txtBs(b) : "";
 const EQ = ROL=="caja"||ROL=="cocina";      // caja y cocina entran con correo y clave (David 2026-12-16)
 let SES = EQ ? (localStorage.getItem("es_"+ROL)||"") : "";
 let API = "", PIN = EQ ? (SES?"s":"") : (localStorage.getItem("pin_"+ROL) || ""), MESERO = localStorage.getItem(CLAVE_NOMBRE) || "";
@@ -59,11 +62,11 @@ function linea(o){
 }
 
 // El menú guarda el delivery como "Dirección: … · nota". Se separa para que la dirección solo la vean caja y repartidor.
-function partir(n){ n=String(n||""); let dir="", pago="", env="", resto=[];
+function partir(n){ n=String(n||""); let dir="", pago="", env="", tasa="", resto=[];
   n.split(/\s·\s/).forEach(x=>{ const t=x.trim(); let m;
-    if((m=t.match(/^Delivery:\s*([\s\S]*)$/i))) env=m[1]; else if((m=t.match(/^Dirección:\s*([\s\S]*)$/i))) dir=m[1]; else if((m=t.match(/^Pago:\s*([\s\S]*)$/i))) pago=m[1]; else if(/^(Ref\b|paga con\b)/i.test(t)) pago+=(pago?" · ":"")+t; else if(t) resto.push(t); });
+    if((m=t.match(/^Tasa:\s*([\d.,]+)$/i))) tasa=m[1]; else if((m=t.match(/^Delivery:\s*([\s\S]*)$/i))) env=m[1]; else if((m=t.match(/^Dirección:\s*([\s\S]*)$/i))) dir=m[1]; else if((m=t.match(/^Pago:\s*([\s\S]*)$/i))) pago=m[1]; else if(/^(Ref\b|paga con\b)/i.test(t)) pago+=(pago?" · ":"")+t; else if(t) resto.push(t); });
   // La forma y referencia de pago solo la ve caja. Cocina, motorizado y mesero no la ven.
-  return {dir, env, pago, nota:[ROL=="caja"&&env?"🛵 Delivery "+env+" (incluido en el total)":"", ROL=="caja"&&pago?"💳 "+pago:"", resto.join(" · ")].filter(Boolean).join(" · ")}; }
+  return {dir, env, pago, tasa, nota:[ROL=="caja"&&env?"🛵 Delivery "+env+" (incluido en el total)":"", ROL=="caja"&&pago?"💳 "+pago:"", resto.join(" · ")].filter(Boolean).join(" · ")}; }
 
 // Repartidor: su GPS para calcular la distancia hasta cada entrega antes de aceptarla.
 let YO=null, gpsMsg="";
@@ -76,7 +79,7 @@ function iniciarGPS(){
 function coords(dir){ const g=String(dir||"").match(/^(-?\d+\.\d+),\s*(-?\d+\.\d+)/); return g?{lat:+g[1],lng:+g[2]}:null; }
 function km(a,b){ const R=6371,r=x=>x*Math.PI/180,dLa=r(b.lat-a.lat),dLo=r(b.lng-a.lng);
   const h=Math.sin(dLa/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
-function distancia(dir,env){
+function distancia(dir,env,o){
   const c=coords(dir);
   if(!c) return `<div class="dist">📏 Distancia no disponible (dirección escrita a mano)</div>`;
   // Punto de partida: el local (config.js LC.LOCAL "lat,lng"); si aún no está cargado, el GPS del motorizado
@@ -85,7 +88,7 @@ function distancia(dir,env){
   if(!ORI) return `<div class="dist">📏 ${gpsMsg||"Buscando tu GPS…"}</div>`;
   const d=km(ORI,c), calle=d*1.3, min=Math.max(3,Math.round(calle/25*60));
   const tarifa=(window.LC&&LC.KM_MOTO)||0.25, tope=(window.LC&&LC.TOPE_MOTO)||3; let pago=Math.min(tope,Math.max(tarifa,Math.round(calle*tarifa*100)/100)); const ev=String(env||"").match(/\$\s*([\d.]+)/); if(ev) pago=+ev[1];
-  return `<div class="dist">📏 <b>${calle.toFixed(1)} km</b> ${L?"del local al cliente":"de ti al cliente"} por calle (aprox.) · ~${min} min en moto</div><div class="nota" style="font-size:1.15rem">💵 Tu servicio: <b>$${pago.toFixed(2)}</b>${BSP(pago)} <small>(${calle.toFixed(1)} km × $${tarifa.toFixed(2)}${pago>=tope?" · tope $"+tope.toFixed(2):""})</small></div>`;
+  return `<div class="dist">📏 <b>${calle.toFixed(1)} km</b> ${L?"del local al cliente":"de ti al cliente"} por calle (aprox.) · ~${min} min en moto</div><div class="nota" style="font-size:1.15rem">💵 Tu servicio: <b>$${pago.toFixed(2)}</b>${BSPo(pago,o)} <small>(${calle.toFixed(1)} km × $${tarifa.toFixed(2)}${pago>=tope?" · tope $"+tope.toFixed(2):""})</small></div>`;
 }
 
 function tarjeta(o){
@@ -104,16 +107,17 @@ function tarjeta(o){
     if(ROL=="caja" && o.Estado=="nuevo") botones=`<button data-id="${o.ID}" data-n="en cocina">✓ Confirmar y enviar a cocina</button><button class="no" data-id="${o.ID}" data-n="rechazado">✕ Rechazar</button>`;
     if(ROL=="cocina" && o.Estado=="en cocina") botones=`<button data-id="${o.ID}" data-n="listo">✓ Listo para enviar</button>`;
     if(ROL=="caja" && o.Estado=="listo" && !o.Mesa){ clase="alerta"; titulo="✅ Listo para despachar · "+esc(o.Cliente||""); botones=`<label class="asig"><input type="checkbox" data-asig="${o.ID}" ${MARCADOS.has(String(o.ID))?"checked":""}> 🛵 Marcar para entregar a un motorizado</label>`; }
-    if(ROL=="repartidor" && o.Estado=="en camino"){ clase="alerta"; titulo="🛵 "+lugar+" · tu entrega"; botones=esEfectivo(o)?`<button data-id="${o.ID}" data-n="entregado" data-efe="${esc(o.Total)}">✓ Entregado y cobré $${esc(o.Total)}${BSP(o.Total)} en efectivo</button>`:`<button data-id="${o.ID}" data-n="entregado">✓ Entregado al cliente</button>`; }
+    if(ROL=="repartidor" && o.Estado=="en camino"){ clase="alerta"; titulo="🛵 "+lugar+" · tu entrega"; botones=esEfectivo(o)?`<button data-id="${o.ID}" data-n="entregado" data-efe="${esc(o.Total)}" data-efebs="${esc(BSTo(o.Total,o))}">✓ Entregado y cobré $${esc(o.Total)}${BSPo(o.Total,o)} en efectivo</button>`:`<button data-id="${o.ID}" data-n="entregado">✓ Entregado al cliente</button>`; }
     if(ROL=="caja" && o.Estado=="en camino" && o.Mesero) titulo+=" · 🛵 "+esc(o.Mesero);
     if(ROL=="caja" && o.Estado=="listo" && o.Mesa=="Kiosco"){ clase="alerta"; titulo="✅ N.º "+esc(o.Num)+" listo · entregar en mostrador"; botones=`<button data-id="${o.ID}" data-n="entregado">✓ Entregado en mostrador</button>`; }
     if(ROL=="mesero" && o.Estado=="listo"){ clase="alerta"; titulo="✅ "+lugar+" · listo para llevar"; botones=`<button data-id="${o.ID}" data-n="entregado">✓ Entregado</button>`; }
   }
-  const precio = ROL=="caja" && o.Tipo=="pedido" ? `<div class="tot">Total: $${esc(o.Total)}${BSP(o.Total)}</div>` : "";
+  const tasaTxt = window.LCBS && o.Tipo=="pedido" ? LCBS.infoDe(o) : "";
+  const precio = ROL=="caja" && o.Tipo=="pedido" ? `<div class="tot">Total: $${esc(o.Total)}${BSPo(o.Total,o)}${tasaTxt?`<div class="bs-tasa">💱 ${esc(tasaTxt)}</div>`:""}</div>` : "";
   const verDatos = (ROL=="caja"||(ROL=="repartidor"&&o.Estado=="en camino")) && !o.Mesa;
-  let extra = ROL=="repartidor" && !o.Mesa ? distancia(dir,partir(o.Nota).env) : "";
+  let extra = ROL=="repartidor" && !o.Mesa ? distancia(dir,partir(o.Nota).env,o) : "";
   if(ROL=="repartidor" && !o.Mesa && esEfectivo(o)){ const pc=(partir(o.Nota).pago.match(/paga con\s*([^·]+)/i)||[])[1]||""; const pn=Number(String(pc).replace(/[^\d.,]/g,"").replace(",",".")); const vu=pn>Number(o.Total)?" · vuelto $"+(pn-Number(o.Total)).toFixed(2).replace(/\.00$/,""):"";
-    extra += `<div class="efe">💵 COBRAR EN EFECTIVO: <b>$${esc(o.Total)}</b>${BSP(o.Total)}${pc?"<br><small>Paga con "+esc(pc.trim())+vu+"</small>":""}<br><small>Este dinero lo entregas en caja.</small></div>`; }
+    extra += `<div class="efe">💵 COBRAR EN EFECTIVO: <b>$${esc(o.Total)}</b>${BSPo(o.Total,o)}${pc?"<br><small>Paga con "+esc(pc.trim())+vu+"</small>":""}<br><small>Este dinero lo entregas en caja.</small></div>`; }
   if(verDatos && o.Telefono) extra += `<div class="sub">📞 <a href="tel:${esc(o.Telefono)}">${esc(o.Telefono)}</a></div>`;
   if(verDatos && dir){
     const g = dir.match(/^(-?\d+\.\d+),\s*(-?\d+\.\d+)\s*(?:\((?:Ref:\s*)?([\s\S]*)\))?$/);
@@ -383,23 +387,30 @@ function esEfectivo(o){ return /(^|·\s*)Pago:\s*Efectivo/i.test(String(o.Nota||
 function gananciaMoto(o){ const {dir,env}=partir(o.Nota); const ev=String(env||"").match(/\$\s*([\d.]+)/); if(ev) return +ev[1];
   const c=coords(dir), L=coords(window.LC&&LC.LOCAL); if(!c||!L) return 0;
   const calle=km(L,c)*1.3, tarifa=(window.LC&&LC.KM_MOTO)||0.25, tope=(window.LC&&LC.TOPE_MOTO)||3; return Math.min(tope,Math.max(tarifa,Math.round(calle*tarifa*100)/100)); }
-function gananciasMotos(ps){ const m={}; (ps||[]).forEach(o=>{ if(o.Tipo=="pedido"&&!o.Mesa&&String(o.Estado).toLowerCase()=="entregado"&&o.Mesero) m[o.Mesero]=(m[o.Mesero]||0)+gananciaMoto(o); }); return m; }
-let HOY_MOTOS=[], HOY_T=0, GAN={};
+function gananciasMotos(ps){ const m={}; GANBS={}; (ps||[]).forEach(o=>{ if(o.Tipo=="pedido"&&!o.Mesa&&String(o.Estado).toLowerCase()=="entregado"&&o.Mesero){ const g=gananciaMoto(o); m[o.Mesero]=(m[o.Mesero]||0)+g; GANBS[o.Mesero]=(GANBS[o.Mesero]||0)+(window.LCBS?LCBS.bsN(g,o):0); } }); return m; }
+let HOY_MOTOS=[], HOY_T=0, GAN={}, GANBS={}, EFEBS={};
 function leerHoyMotos(){ if(!PIN||Date.now()-HOY_T<20000) return; HOY_T=Date.now(); api({accion:"motohoy",pin:PIN}).then(r=>{ if(r.ok){ HOY_MOTOS=r.pedidos||[]; } }).catch(()=>{}); }
-function efectivoMotos(ps){ const m={}; (ps||[]).forEach(o=>{ if(o.Tipo=="pedido"&&!o.Mesa&&String(o.Estado).toLowerCase()=="entregado"&&o.Mesero&&esEfectivo(o)) m[o.Mesero]=(m[o.Mesero]||0)+Number(o.Total||0); }); return m; }
+function efectivoMotos(ps){ const m={}; EFEBS={}; (ps||[]).forEach(o=>{ if(o.Tipo=="pedido"&&!o.Mesa&&String(o.Estado).toLowerCase()=="entregado"&&o.Mesero&&esEfectivo(o)){ m[o.Mesero]=(m[o.Mesero]||0)+Number(o.Total||0); EFEBS[o.Mesero]=(EFEBS[o.Mesero]||0)+(window.LCBS?LCBS.bsN(o.Total,o):0); } }); return m; }
 function resumenMotos(ms){
   const tot=ms.reduce((s,m)=>s+m.pedidos,0), cam=ms.reduce((s,m)=>s+m.enCamino,0);
   const filas=ms.map(m=>`<details class="moto-fila" data-moto="${esc(m.nombre)}" ${MOTO_ABIERTOS.has(m.nombre)?"":"open"}><summary><span>🛵 ${esc(m.nombre)}</span><span class="moto-n">${m.pedidos} ${m.pedidos==1?"pedido":"pedidos"}</span></summary>
-    <div class="moto-sub">${m.entregados} entregado${m.entregados==1?"":"s"}${m.enCamino?` · <span class="moto-cam">${m.enCamino} en camino</span>`:""} · 💵 Ganancia <b>$${(GAN[m.nombre]||0).toFixed(2)}</b>${BSP(GAN[m.nombre]||0)}</div>
+    <div class="moto-sub">${m.entregados} entregado${m.entregados==1?"":"s"}${m.enCamino?` · <span class="moto-cam">${m.enCamino} en camino</span>`:""} · 💵 Ganancia <b>$${(GAN[m.nombre]||0).toFixed(2)}</b>${BSPb(GANBS[m.nombre]||0)}</div>
     <div class="moto-l">${m.lista.map(x=>`<b>N.º ${esc(x.num)}</b> · ${esc(x.pedido||"")}<br><small>tomó ${esc(x.tomado)}${x.entregado?" → entregó "+esc(x.entregado)+(x.cliente?" a "+esc(x.cliente):""):" · <span class='moto-cam'>en camino</span>"+(x.cliente?" · para "+esc(x.cliente):"")}</small>`).join("<br>")}</div></details>`).join("");
   return `<section class="moto"><div class="moto-top"><b>🛵 Motorizados hoy · ${tot} ${tot==1?"pedido":"pedidos"}${cam?` · <span class="moto-cam">${cam} en camino</span>`:""}</b><button data-reporte>📊 Reporte del día</button></div>
     ${filas||`<div class="moto-vacio">Todavía ningún motorizado ha tomado pedidos hoy. Cuando despaches pedidos a un motorizado, aparece aquí con su nombre.</div>`}</section>`;
 }
+// Bs del cierre: cada pedido con su tasa (la de su nota que este teléfono vio, o la BCV del día del cierre).
+function bsCierre(r){ const L=window.LCBS; if(!L) return {ventas:0,local:0,motos:{}}; const f=r.fecha, motos={}, conocidos=[];
+  (r.motorizados||[]).forEach(m=>{ const it=(m.lista||[]).map(x=>({usd:x.total,o:{ID:x.id,Num:x.num,Fecha:f,Nota:x.nota||x.Nota}}));
+    motos[m.nombre]=L.totalDia(m.total,f,it); it.forEach(x=>conocidos.push(x)); });
+  (r.sinMotorizado||[]).forEach(x=>conocidos.push({usd:x.total,o:{Num:x.num,Fecha:f,Nota:x.nota||x.Nota}}));
+  (r.lista||[]).forEach(o=>{ if(!conocidos.some(x=>String(x.o.Num)==String(o.Num||o.num))) conocidos.push({usd:o.Total||o.total,o}); });
+  return {ventas:L.totalDia(r.ventas,f,conocidos), local:L.totalDia(r.ventasLocal,f,[]), motos}; }
 // Reporte de cierre: pedidos, ventas, motorizados y lo que falta comprar en cocina.
-function textoReporte(r){
-  const L=[`📊 *${r.negocio} · Cierre ${r.fecha}* (${r.hora})`,`Pedidos: ${r.pedidos} · Ventas: $${Number(r.ventas).toFixed(2)}${BST(r.ventas)} · Entregados: ${r.entregados}`,...(r.enLocal?[`En el local: ${r.enLocal} pedidos · $${Number(r.ventasLocal).toFixed(2)}${BST(r.ventasLocal)}`]:[]),...(window.LCBS&&LCBS.info()?["💱 "+LCBS.info()]:[]),"","🛵 *Motorizados*"];
+function textoReporte(r){ const B=bsCierre(r), info=window.LCBS?LCBS.infoDia(r.fecha):"";
+  const L=[`📊 *${r.negocio} · Cierre ${r.fecha}* (${r.hora})`,`Pedidos: ${r.pedidos} · Ventas: $${Number(r.ventas).toFixed(2)}${BSTb(B.ventas)} · Entregados: ${r.entregados}`,...(r.enLocal?[`En el local: ${r.enLocal} pedidos · $${Number(r.ventasLocal).toFixed(2)}${BSTb(B.local)}`]:[]),...(info?["💱 "+info+" · cada pedido en Bs con la tasa del día en que se hizo"]:[]),"","🛵 *Motorizados*"];
   if(!r.motorizados.length) L.push("Ninguno tomó pedidos.");
-  r.motorizados.forEach(m=>{ L.push(`• ${m.nombre}: ${m.pedidos} pedido${m.pedidos==1?"":"s"} ($${Number(m.total).toFixed(2)}${BST(m.total)})${m.enCamino?" · "+m.enCamino+" en camino":""}`); m.lista.forEach(x=>L.push(`   N.º ${x.num} · ${x.pedido||""} · ${x.entregado?"entregó "+x.entregado+(x.cliente?" a "+x.cliente:""):"tomó "+x.tomado+" · EN CAMINO"}`)); });
+  r.motorizados.forEach(m=>{ L.push(`• ${m.nombre}: ${m.pedidos} pedido${m.pedidos==1?"":"s"} ($${Number(m.total).toFixed(2)}${BSTb(B.motos[m.nombre])})${m.enCamino?" · "+m.enCamino+" en camino":""}`); m.lista.forEach(x=>L.push(`   N.º ${x.num} · ${x.pedido||""} · ${x.entregado?"entregó "+x.entregado+(x.cliente?" a "+x.cliente:""):"tomó "+x.tomado+" · EN CAMINO"}`)); });
   if(r.sinMotorizado.length) L.push("", "⚠️ Sin motorizado: "+r.sinMotorizado.map(x=>"N.º "+x.num+" ("+x.estado+")").join(", "));
   return L.join("\n");
 }
@@ -415,13 +426,14 @@ function verReporte(alCerrar){
   Promise.all([api({accion:"cierre",rol:"caja",pin:PIN}),api({accion:"tickets",pin:PIN}).catch(()=>({tickets:[]}))]).then(([r,tk])=>{
     if(!r.ok){ v.remove(); return alert(r.error=="PIN"?"PIN incorrecto":r.error); }
     const tks=((tk&&tk.tickets)||[]).map(o=>{ const pdf=String(o.PDF||"").split(" ")[0]; return `<tr><td><b>${esc(o.Ticket)} · Mesa ${esc(o.Mesa)}</b><br><small>${esc(o.Hora)} · ${esc(String(o.Detalle||"").replace(/ @ [^=]+=/g,"").replace(/\n/g," · "))}</small></td><td class="r">$${esc(o.Total)}<br><small>${esc(o.Pago||"")}</small></td><td class="r">${pdf?`<a target="_blank" rel="noopener" href="${esc(pdf)}">📄 PDF</a>`:"–"}</td></tr>`; }).join("");
-    const motos=r.motorizados.map(m=>`<div class="rp-moto"><div class="rp-mh"><span class="rp-av">🛵</span><b>${esc(m.nombre)}</b><span class="rp-mt">$${Number(m.total).toFixed(2)}${BSP(m.total)}</span></div>
+    const B=bsCierre(r), info=window.LCBS?LCBS.infoDia(r.fecha):"";
+    const motos=r.motorizados.map(m=>`<div class="rp-moto"><div class="rp-mh"><span class="rp-av">🛵</span><b>${esc(m.nombre)}</b><span class="rp-mt">$${Number(m.total).toFixed(2)}${BSPb(B.motos[m.nombre])}</span></div>
       <div class="rp-ms">${m.pedidos} pedido${m.pedidos==1?"":"s"}${m.enCamino?` · <span class="falta">${m.enCamino} en camino</span>`:""}</div>
       ${m.lista.map(x=>`<div class="rp-ped"><span class="rp-n">N.º ${esc(x.num)}</span><span class="rp-d">${esc(x.pedido||"")}<small>${x.entregado?"✅ entregó "+esc(x.entregado)+(x.cliente?" · "+esc(x.cliente):""):"🔴 en camino · tomó "+esc(x.tomado||"")}</small></span></div>`).join("")}</div>`).join("");
     const falt=r.faltantes.map(f=>`<tr><td>${esc(f.insumo)}</td><td class="r">${f.cantidad} ${esc(f.unidad)}</td><td class="r">${f.minimo}</td><td class="r falta">${f.falta} ${esc(f.unidad)}</td></tr>`).join("");
     v.innerHTML=`<div class="rep rp"><div class="rp-top"><div class="rp-tt">📊 Cierre del día</div><div class="rp-sub">${esc(r.negocio)} · ${esc(r.fecha)} · ${esc(r.hora)}</div></div>
-      <div class="rp-kpis"><div class="rp-k"><b>${r.pedidos}</b><span>Pedidos</span></div><div class="rp-k rp-kv"><b>$${Number(r.ventas).toFixed(2)}</b>${BSP(r.ventas)}<span>Ventas</span></div><div class="rp-k"><b>${r.entregados}</b><span>Entregados</span></div></div>
-      ${window.LCBS&&LCBS.info()?`<div style="text-align:center"><span class="bs-info">💱 ${esc(LCBS.info())}</span></div>`:""}
+      <div class="rp-kpis"><div class="rp-k"><b>${r.pedidos}</b><span>Pedidos</span></div><div class="rp-k rp-kv"><b>$${Number(r.ventas).toFixed(2)}</b>${BSPb(B.ventas)}<span>Ventas</span></div><div class="rp-k"><b>${r.entregados}</b><span>Entregados</span></div></div>
+      ${info?`<div style="text-align:center"><span class="bs-info">💱 ${esc(info)}</span><br><small>Cada pedido va en Bs con la tasa del día en que se hizo.</small></div>`:""}
       ${r.rechazados?`<div class="rp-av2 falta">✕ ${r.rechazados} rechazado${r.rechazados==1?"":"s"}</div>`:""}
       ${r.sinMotorizado.length?`<div class="rp-av2 falta">⚠️ Sin motorizado todavía: ${r.sinMotorizado.map(x=>"N.º "+esc(x.num)+" ("+esc(x.estado)+")").join(", ")}</div>`:""}
       <h4>🛵 Motorizados</h4>${motos||"<p class='rp-vacio'>Ningún motorizado tomó pedidos.</p>"}
@@ -520,10 +532,11 @@ function cargar(){
     MESAS = (r.mesas || []).filter(m=>esMia(m.mesa));
     if(ROL=="mesero") pintarMisMesas();
     if(ROL=="caja"){ leerHoyMotos(); const C=corteCaja(); if(C){ r.pedidos=(r.pedidos||[]).filter(o=>!antesCorte(o,C)); HOY_MOTOS=(HOY_MOTOS||[]).filter(o=>!antesCorte(o,C)); } }
+    if(window.LCBS){ (r.pedidos||[]).forEach(o=>LCBS.recordar(o)); (HOY_MOTOS||[]).forEach(o=>LCBS.recordar(o)); }
     const BASE = ROL=="caja" ? HOY_MOTOS : r.pedidos;
     const EFE = efectivoMotos(BASE); GAN = gananciasMotos(BASE);
     const ps = filtrar(r.pedidos.map(o=>Object.assign(o,{Telefono:o["Teléfono"]})));
-    const efeHTML = ROL=="caja" ? Object.keys(EFE).map(k=>`<div class="efe">💵 ${esc(k)} debe entregar en caja: <b>$${EFE[k].toFixed(2)}</b>${BSP(EFE[k])} en efectivo</div>`).join("") : (ROL=="repartidor" ? `<div class="efe">🛵 Tu ganancia hoy: <b>$${(GAN[MESERO]||0).toFixed(2)}</b>${BSP(GAN[MESERO]||0)}${EFE[MESERO]?`<br>💵 Efectivo cobrado: <b>$${EFE[MESERO].toFixed(2)}</b>${BSP(EFE[MESERO])} · entrégalo en caja`:""}</div>` : "");
+    const efeHTML = ROL=="caja" ? Object.keys(EFE).map(k=>`<div class="efe">💵 ${esc(k)} debe entregar en caja: <b>$${EFE[k].toFixed(2)}</b>${BSPb(EFEBS[k]||0)} en efectivo</div>`).join("") : (ROL=="repartidor" ? `<div class="efe">🛵 Tu ganancia hoy: <b>$${(GAN[MESERO]||0).toFixed(2)}</b>${BSPb(GANBS[MESERO]||0)}${EFE[MESERO]?`<br>💵 Efectivo cobrado: <b>$${EFE[MESERO].toFixed(2)}</b>${BSPb(EFEBS[MESERO]||0)} · entrégalo en caja`:""}</div>` : "");
     const claves = ps.filter(importante).map(o=>o.ID+o.Estado);
     if(vistos && claves.some(k=>!vistos.has(k))){ if(!(window.LCTONO&&LCTONO.aviso())) sonar(); }
     vistos = new Set(claves);
@@ -538,11 +551,11 @@ function cargar(){
     if(ROL=="caja") activarDespacho();
     if(ROL!="repartidor") activarMesas();
     activarCierre();
-    if(ROL=="caja"){ const C=corteCaja(), P=Number(r.pedidosHoy)||0, V=Number(r.ventasHoy)||0; $("ventas").dataset.hoy=P+"|"+V; const pp=C?Math.max(0,P-C.p):P, vv=C?Math.max(0,V-C.v):V; $("ventas").innerHTML=esc((C?"Desde el último cierre: ":"Hoy: ")+pp+" pedidos · $"+vv.toFixed(2))+BSP(vv); }
+    if(ROL=="caja"){ const C=corteCaja(), P=Number(r.pedidosHoy)||0, V=Number(r.ventasHoy)||0; $("ventas").dataset.hoy=P+"|"+V; const pp=C?Math.max(0,P-C.p):P, vv=C?Math.max(0,V-C.v):V; $("ventas").innerHTML=esc((C?"Desde el último cierre: ":"Hoy: ")+pp+" pedidos · $"+vv.toFixed(2))+(window.LCBS?BSPb(LCBS.totalDia(vv,LCBS.hoy(),(r.pedidos||[]).filter(o=>o.Tipo=="pedido"&&o.Estado!="rechazado"&&(!o.Fecha||o.Fecha==LCBS.hoy())).map(o=>({usd:o.Total,o})))):""); }
   }).catch(()=>{$("estado").textContent="🔴 Sin conexión, reintentando…"}).finally(()=>{ocupado=false});
 }
 function cambiar(b){
-  if(b.dataset.efe && !confirm("¿Cobraste $"+b.dataset.efe+BST(b.dataset.efe)+" en efectivo? Ese dinero queda a tu cargo hasta entregarlo en caja.")) return;
+  if(b.dataset.efe && !confirm("¿Cobraste $"+b.dataset.efe+(b.dataset.efebs||"")+" en efectivo? Ese dinero queda a tu cargo hasta entregarlo en caja.")) return;
   b.disabled=true; b.textContent="Enviando…";
   const m=document.getElementById("msg-"+b.dataset.id);
   api(ROL=="repartidor"?{accion:"motocambiar",s:PIN,id:b.dataset.id}:{accion:"cambiar",rol:ROL,pin:PIN,id:b.dataset.id,nuevo:b.dataset.n,mesero:MESERO,msg:m?m.value.trim():""}).then(r=>{ if(!r.ok) alert(r.error); else if(r.aviso) toast("📦 "+r.aviso); cargar(); }).catch(()=>{alert("Sin conexión");cargar()});
@@ -661,7 +674,7 @@ function cerrarCaja(p){
     PIN=p; verReporte(()=>{});
     if(EQ) salirEq(); localStorage.removeItem("pin_"+ROL); PIN=""; $("pin").value="";
     $("ventas").textContent=""; $("lista").innerHTML='<div class="vacio">Caja cerrada.</div>';
-    pedirPin("Caja cerrada · Hoy: "+r.pedidosHoy+" pedidos · $"+Number(r.ventasHoy).toFixed(2)+BST(r.ventasHoy));
+    pedirPin("Caja cerrada · Hoy: "+r.pedidosHoy+" pedidos · $"+Number(r.ventasHoy).toFixed(2)+(window.LCBS?BSTb(LCBS.totalDia(r.ventasHoy,LCBS.hoy(),[])):""));
     $("login-msg").style.color="#1e8449"; setTimeout(()=>{ $("login-msg").style.color=""; },8000);
   }).catch(()=>{ alert("Sin conexión"); });
 }
