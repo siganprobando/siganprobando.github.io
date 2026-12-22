@@ -654,7 +654,7 @@ if(!MESA&&!KIOSCO&&!ES_CAJA){
 #ret-pago{display:flex;gap:8px}#ret-pago button{flex:1;padding:14px 8px;border-radius:14px;border:2px solid #ddd;background:#fff;color:#222;font:inherit;font-size:1.05rem;font-weight:800}
 #ret-pago button.on{border-color:var(--verde,#2a8);background:var(--verde,#2a8);color:#fff}
 .ret-cod{text-align:center;background:#fff;color:#2b1a0e;border-radius:18px;padding:14px 10px;margin:4px 0 10px;border:4px solid var(--verde,#2a8)}
-.ret-cod .rc-t{font-size:1.05rem;font-weight:800}.ret-cod .rc-n{font-size:4.6rem;font-weight:900;line-height:1}.ret-cod .rc-c{font-size:1.5rem;font-weight:900;letter-spacing:.08em;margin-top:4px}
+.ret-cod .rc-t{font-size:1.05rem;font-weight:800}.ret-cod .rc-n{font-size:4.6rem;font-weight:900;line-height:1}.ret-cod .rc-c{font-size:1.1rem;font-weight:800;margin-top:6px}.ret-cod .rc-c b{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:2.7rem;font-weight:900;letter-spacing:.12em;line-height:1.1}
 .ret-cod small{display:block;margin-top:6px;font-size:.9rem;color:#5a4634}
 .ret-listo{text-align:center;background:#1e9e4f;color:#fff;border-radius:18px;padding:16px 12px;margin:4px 0 10px;font-size:1.35rem;font-weight:900;line-height:1.25;animation:sgPunto 1.2s ease-in-out infinite}
 .ret-listo small{display:block;font-size:1rem;font-weight:700;margin-top:6px}`; document.head.appendChild(st);
@@ -669,11 +669,14 @@ if(!MESA&&!KIOSCO&&!ES_CAJA){
   $("ret-pago").querySelectorAll("button").forEach(b=>b.onclick=()=>{ RPAGO=b.dataset.p; $("ret-pago").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b)); });
   try{ if(localStorage.getItem("lc_modo_ent")=="retiro") setTimeout(()=>ponModo(true),0); }catch(e){}
 }
+// Clave de retiro: 6 letras y números al azar (crypto), sin I, L, O, 0 ni 1 para no confundir; ej. "K7P-4QX"
+function claveRetiro(){ const A="ABCDEFGHJKMNPQRSTUVWXYZ23456789", r=new Uint32Array(6); let s="";
+  (window.crypto||window.msCrypto).getRandomValues(r); for(let i=0;i<6;i++) s+=A[r[i]%A.length]; return s.slice(0,3)+"-"+s.slice(3); }
 function enviarRetiro(q,ks){
   q.cliente=$("cli-nombre").value.trim(); q.tel=$("cli-tel").value.trim();
   if(!q.cliente||!q.tel){ aviso("Escribe tu nombre y teléfono"); return; }
   if(!RPAGO){ aviso("Elige cómo pagas en el local: Efectivo o Pago Móvil"); return; }
-  const clave=String(100+Math.floor(Math.random()*900)), nota=q.nota;
+  const clave=claveRetiro(), nota=q.nota;
   q.mesa="Kiosco"; q.nota=("🏪 Retiro en el local · Clave: "+clave+" · Pago: "+RPAGO+" al retirar"+(nota?" · "+nota:"")).slice(0,290);
   $("enviar").disabled=true; $("enviar").textContent="Enviando…";
   enviarSistema(q).then(r=>{
@@ -681,6 +684,7 @@ function enviarRetiro(q,ks){
     SG={retiro:1,clave,rpago:RPAGO,pago:null,env:0,km:0,id:r.id,num:r.num,items:q.pedido.split("\n"),total:q.total.replace(/\.00$/,""),t:Date.now(),estado:"nuevo",mesa:MESA};
     try{localStorage.setItem("sg_pedido",JSON.stringify(SG))}catch(e){}
     timbre(); pintarSeguimiento("nuevo"); pintarPagoPedido(); clearInterval(seguir); verEstado(r.id); seguir=seguirPedido(r.id);
+    if(window.LCNOTI) try{ LCNOTI.enviado(SG); }catch(e){}
     setTimeout(()=>$("seguimiento").scrollIntoView({behavior:"smooth",block:"center"}),300);
   }).catch(e=>{ $("enviar").disabled=false; $("enviar").textContent="✅ Enviar pedido"; aviso("⚠️ "+e.message); });
 }
@@ -688,7 +692,7 @@ function pintarRetiro(estado){
   const box=$("seguimiento");
   const PS=[["nuevo","📥","Caja"],["en cocina","👨‍🍳","Cocina"],["listo","✅","Listo"],["entregado","🏪","Retirado"]];
   const i=Math.max(0,PS.findIndex(p=>p[0]==estado)), fin=estado=="entregado";
-  const cod=`<div class="ret-cod"><div class="rc-t">🏪 Tu código de retiro</div><div class="rc-n">N.º ${esc(String(SG.num||"…"))}</div><div class="rc-c">Clave ${esc(SG.clave||"")}</div><small>Muéstralo en caja. Pagas al retirar (${esc(SG.rpago||"")}).</small></div>`;
+  const cod=`<div class="ret-cod"><div class="rc-t">🏪 Tu código de retiro</div><div class="rc-n">N.º ${esc(String(SG.num||"…"))}</div><div class="rc-c">🔑 Clave de retiro<b>${esc(String(SG.clave||"").replace("-"," "))}</b></div><small>Muéstralo en caja (dile la clave). Pagas al retirar (${esc(SG.rpago||"")}).</small></div>`;
   const top= fin?`<div class="ret-listo" style="animation:none">🎉 Pedido retirado. ¡Buen provecho!</div>`
     : estado=="listo"?`<div class="ret-listo">✅ Tu pedido está listo<small>Pasa a retirarlo con tu código</small></div>`+cod
     : cod+`<div style="text-align:center;font-weight:700;margin-bottom:6px">${estado=="en cocina"?"👨‍🍳 Lo estamos preparando…":"📥 Caja está revisando tu pedido…"} Te avisamos aquí cuando esté listo.</div>`;
@@ -725,9 +729,12 @@ function verEstado(id){
   ((window.LCAPI&&LCAPI.activo())?LCAPI({app:"lochinito",accion:"ver",id:id}):fetch(API+"?app=lochinito&accion=ver&id="+id).then(r=>r.json())).then(r=>{
     if(!r.ok) return;
     if(r.estado=="cobrada") r.estado="entregado";
+    const antes=SG?SG.estado:null;
     if(SG){SG.ult=Date.now(); SG.estado=r.estado; if(r.num) SG.num=r.num; try{localStorage.setItem("sg_pedido",JSON.stringify(SG))}catch(e){}}
     pintarSeguimiento(r.estado);
     if(SG&&SG.retiro&&r.estado=="listo"&&!SG.avisado){ SG.avisado=1; try{localStorage.setItem("sg_pedido",JSON.stringify(SG))}catch(e){} timbre(); setTimeout(timbre,1200); setTimeout(timbre,2400); aviso("✅ ¡Tu pedido está listo! Pasa a retirarlo con tu código"); try{ $("carro").classList.add("open"); $("seguimiento").scrollIntoView({behavior:"smooth",block:"center"}); }catch(e){} }
+    if(SG&&!SG.mesa&&!SG.retiro&&r.estado=="en camino"&&!SG.avCamino){ SG.avCamino=1; try{localStorage.setItem("sg_pedido",JSON.stringify(SG))}catch(e){} timbre(); setTimeout(timbre,1200); setTimeout(timbre,2400); aviso("🛵 ¡Tu pedido va en camino!"); }
+    if(window.LCNOTI) try{ LCNOTI.estado(SG,r.estado,antes); }catch(e){}
     if(r.estado=="rechazado"||r.estado=="entregado"){ clearInterval(seguir); const pp=$("pago-pedido"); if(pp) pp.style.display="none"; }
   }).catch(()=>{});
 }
@@ -756,13 +763,14 @@ $("enviar").onclick=()=>{
     try{localStorage.setItem("sg_pedido",JSON.stringify(SG))}catch(e){}
     if(MESA){const a=leerAcum();a.pedidos.push({id:String(r.id),items:SG.items,total:Number(q.total),hora:new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})});guardarAcum(a);}
     pintarSeguimiento("nuevo"); pintarPagoPedido(); clearInterval(seguir); verEstado(r.id); seguir=seguirPedido(r.id);
+    if(!MESA&&window.LCNOTI) try{ LCNOTI.enviado(SG); }catch(e){}
     if(!MESA&&window.LC&&LC.WA){ const url="https://wa.me/"+LC.WA+"?text="+encodeURIComponent(textoWA(q,r.num)); window._waUrl=url;
       $("pago-ref").value=""; $("pago-vuelto").value=""; PAGO=null; PIDIO={}; pintarPagos(); }
     setTimeout(()=>$("seguimiento").scrollIntoView({behavior:"smooth",block:"center"}),300);
   }).catch(e=>{ $("enviar").disabled=false; $("enviar").textContent="✅ Enviar pedido"; aviso("⚠️ "+e.message); });
 };
 setTimeout(function(){try{const g=JSON.parse(localStorage.getItem("sg_pedido")||"null");
-  if(!KIOSCO&&g&&g.mesa==MESA&&Date.now()-g.t<6*3600e3&&g.estado!="entregado"&&g.estado!="rechazado"){SG=g;$("seguimiento").style.display="block";pintarSeguimiento(g.estado);pintarPagoPedido();pintarCarro();verEstado(g.id);seguir=seguirPedido(g.id);}}catch(e){}},0);
+  if(!KIOSCO&&g&&g.mesa==MESA&&Date.now()-g.t<6*3600e3&&g.estado!="entregado"&&g.estado!="rechazado"){SG=g;$("seguimiento").style.display="block";pintarSeguimiento(g.estado);pintarPagoPedido();pintarCarro();verEstado(g.id);seguir=seguirPedido(g.id);if(!MESA&&window.LCNOTI)try{LCNOTI.retomar(SG)}catch(e){}}}catch(e){}},0);
 // ===== KIOSCO: al enviar, ventana grande con el número de orden y la pantalla queda lista para el siguiente cliente =====
 function enviarKiosco(q,ks){
   $("enviar").disabled=true; $("enviar").textContent="Enviando…";
@@ -1014,6 +1022,7 @@ setTimeout(()=>{ try{ localStorage.removeItem("sg_pedido"); clearInterval(seguir
 })();
 </script>
 <script src="comun/qrgen.js"></script>
+<script src="aviso-pedido.js?v1"></script>
 <script>
 // ===== APP DEL CLIENTE: instalar, actualizar y compartir (no se muestra en caja, kiosco ni mesas) =====
 (function(){

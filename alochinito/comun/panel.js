@@ -64,7 +64,7 @@ function linea(o){
 // El menú guarda el delivery como "Dirección: … · nota". Se separa para que la dirección solo la vean caja y repartidor.
 function partir(n){ n=String(n||""); let dir="", pago="", env="", tasa="", clave="", resto=[];
   n.split(/\s·\s/).forEach(x=>{ const t=x.trim(); let m;
-    if((m=t.match(/^Tasa:\s*([\d.,]+)$/i))) tasa=m[1]; else if((m=t.match(/^Clave:\s*(\d{3,6})$/i))) clave=m[1]; else if(/^🏪 Retiro en el local$/.test(t)) {} else if((m=t.match(/^Delivery:\s*([\s\S]*)$/i))) env=m[1]; else if((m=t.match(/^Dirección:\s*([\s\S]*)$/i))) dir=m[1]; else if((m=t.match(/^Pago:\s*([\s\S]*)$/i))) pago=m[1]; else if(/^(Ref\b|paga con\b)/i.test(t)) pago+=(pago?" · ":"")+t; else if(t) resto.push(t); });
+    if((m=t.match(/^Tasa:\s*([\d.,]+)$/i))) tasa=m[1]; else if((m=t.match(/^Clave:\s*([A-Za-z0-9]{3}-?[A-Za-z0-9]{0,4})$/i))) clave=m[1].toUpperCase(); else if(/^🏪 Retiro en el local$/.test(t)) {} else if((m=t.match(/^Delivery:\s*([\s\S]*)$/i))) env=m[1]; else if((m=t.match(/^Dirección:\s*([\s\S]*)$/i))) dir=m[1]; else if((m=t.match(/^Pago:\s*([\s\S]*)$/i))) pago=m[1]; else if(/^(Ref\b|paga con\b)/i.test(t)) pago+=(pago?" · ":"")+t; else if(t) resto.push(t); });
   // La forma y referencia de pago solo la ve caja. Cocina, motorizado y mesero no la ven.
   return {dir, env, pago, tasa, clave, nota:[ROL=="caja"&&env?"🛵 Delivery "+env+" (incluido en el total)":"", ROL=="caja"&&pago?"💳 "+pago:"", resto.join(" · ")].filter(Boolean).join(" · ")}; }
 
@@ -97,7 +97,7 @@ function tarjeta(o){
   const {dir, nota, clave} = partir(o.Nota);
   // 🏪 Retiro en el local hecho por el cliente desde el menú (lleva "Clave: 123" en la Nota): sin motorizado ni delivery
   const ret = o.Mesa=="Kiosco" && clave;
-  const lugar = ret ? (ROL=="cocina"?"🏪 RETIRO en el local":"🏪 RETIRO · "+esc(o.Cliente||"")+` · <span class="ret-clave" style="background:#ffd23f;color:#1a1200;border-radius:8px;padding:1px 8px;font-weight:900;white-space:nowrap">🔑 Clave ${esc(clave)}</span>`) : o.Mesa=="Kiosco" ? (o.Cliente&&ROL!="cocina"?"🏪 Retira en el local · "+esc(o.Cliente):"🏪 Para retirar en el local") : o.Mesa ? "Mesa "+esc(o.Mesa) : (ROL=="cocina" ? "🛵 Para delivery" : "Delivery · "+esc(o.Cliente));
+  const lugar = ret ? (ROL=="cocina"?"🏪 RETIRO en el local":"🏪 RETIRO · "+esc(o.Cliente||"")+` · <span class="ret-clave" style="background:#ffd23f;color:#1a1200;border-radius:8px;padding:1px 8px;font-weight:900;white-space:nowrap">🔑 Clave ${esc(verClave(clave))}</span>`) : o.Mesa=="Kiosco" ? (o.Cliente&&ROL!="cocina"?"🏪 Retira en el local · "+esc(o.Cliente):"🏪 Para retirar en el local") : o.Mesa ? "Mesa "+esc(o.Mesa) : (ROL=="cocina" ? "🛵 Para delivery" : "Delivery · "+esc(o.Cliente));
   if(o.Tipo=="mesonero"){ titulo="🙋 "+lugar+" llama al mesero"; clase="alerta"; botones=`<button data-id="${o.ID}" data-n="atendido">✓ Ya voy</button>`; }
   else if(o.Tipo=="cuenta"){ titulo="🙋 "+lugar+" solicita al mesero"; clase="alerta";
     botones= ROL=="mesero" ? `<div style="width:100%"><div><b>Consumo acumulado de la mesa:</b></div>${o.Pedido?`<div class="items">${items}</div><div class="tot">Total: $${esc(o.Total)}${BSP(o.Total)}</div>`:"<div>Sin pedidos registrados</div>"}
@@ -111,7 +111,7 @@ function tarjeta(o){
     if(ROL=="caja" && o.Estado=="listo" && !o.Mesa){ clase="alerta"; titulo="✅ Listo para despachar · "+esc(o.Cliente||""); botones=`<label class="asig"><input type="checkbox" data-asig="${o.ID}" ${MARCADOS.has(String(o.ID))?"checked":""}> 🛵 Marcar para entregar a un motorizado</label>`; }
     if(ROL=="repartidor" && o.Estado=="en camino"){ clase="alerta"; titulo="🛵 "+lugar+" · tu entrega"; botones=esEfectivo(o)?`<button data-id="${o.ID}" data-n="entregado" data-efe="${esc(o.Total)}" data-efebs="${esc(BSTo(o.Total,o))}">✓ Entregado y cobré $${esc(o.Total)}${BSPo(o.Total,o)} en efectivo</button>`:`<button data-id="${o.ID}" data-n="entregado">✓ Entregado al cliente</button>`; }
     if(ROL=="caja" && o.Estado=="en camino" && o.Mesero) titulo+=" · 🛵 "+esc(o.Mesero);
-    if(ROL=="caja" && o.Estado=="listo" && ret){ clase="alerta"; titulo="✅ N.º "+esc(o.Num)+" listo · 🏪 RETIRO · "+esc(o.Cliente||"")+` · <span class="ret-clave" style="background:#ffd23f;color:#1a1200;border-radius:8px;padding:1px 8px;font-weight:900;white-space:nowrap">🔑 Clave ${esc(clave)}</span>`; botones=`<button data-id="${o.ID}" data-n="entregado">✓ Retirado por el cliente (cobrado)</button>`; }
+    if(ROL=="caja" && o.Estado=="listo" && ret){ clase="alerta"; titulo="✅ N.º "+esc(o.Num)+" listo · 🏪 RETIRO · "+esc(o.Cliente||"")+` · <span class="ret-clave" style="background:#ffd23f;color:#1a1200;border-radius:8px;padding:1px 8px;font-weight:900;white-space:nowrap">🔑 Clave ${esc(verClave(clave))}</span>`; botones=`<button data-id="${o.ID}" data-n="entregado" data-clave="${esc(clave)}">✓ Retirado por el cliente (cobrado)</button>`; }
     else if(ROL=="caja" && o.Estado=="listo" && o.Mesa=="Kiosco"){ clase="alerta"; titulo="✅ N.º "+esc(o.Num)+" listo · entregar en mostrador"; botones=`<button data-id="${o.ID}" data-n="entregado">✓ Entregado en mostrador</button>`; }
     if(ROL=="mesero" && o.Estado=="listo"){ clase="alerta"; titulo="✅ "+lugar+" · listo para llevar"; botones=`<button data-id="${o.ID}" data-n="entregado">✓ Entregado</button>`; }
   }
@@ -558,7 +558,13 @@ function cargar(){
     if(ROL=="caja"){ const C=corteCaja(), P=Number(r.pedidosHoy)||0, V=Number(r.ventasHoy)||0; $("ventas").dataset.hoy=P+"|"+V; const pp=C?Math.max(0,P-C.p):P, vv=C?Math.max(0,V-C.v):V; $("ventas").innerHTML=esc((C?"Desde el último cierre: ":"Hoy: ")+pp+" pedidos · $"+vv.toFixed(2))+(window.LCBS?BSPb(LCBS.totalDia(vv,LCBS.hoy(),(r.pedidos||[]).filter(o=>o.Tipo=="pedido"&&o.Estado!="rechazado"&&(!o.Fecha||o.Fecha==LCBS.hoy())).map(o=>({usd:o.Total,o})))):""); }
   }).catch(()=>{$("estado").textContent="🔴 Sin conexión, reintentando…"}).finally(()=>{ocupado=false});
 }
+// Clave de retiro: 6 letras/números (ej. K7P-4QX); se muestra en dos grupos de 3. Las viejas de 3 números siguen igual.
+function normClave(c){ return String(c||"").toUpperCase().replace(/[^A-Z0-9]/g,""); }
+function verClave(c){ const n=normClave(c); return n.length==6 ? n.slice(0,3)+"-"+n.slice(3) : n; }
 function cambiar(b){
+  if(b.dataset.clave){ const e=prompt("🔑 Pide al cliente su clave de retiro y escríbela aquí:");
+    if(e===null) return;
+    if(normClave(e)!==normClave(b.dataset.clave)){ alert("❌ La clave no coincide. Revísala con el cliente antes de entregar."); return; } }
   if(b.dataset.efe && !confirm("¿Cobraste $"+b.dataset.efe+(b.dataset.efebs||"")+" en efectivo? Ese dinero queda a tu cargo hasta entregarlo en caja.")) return;
   b.disabled=true; b.textContent="Enviando…";
   const m=document.getElementById("msg-"+b.dataset.id);

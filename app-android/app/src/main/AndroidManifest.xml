@@ -28,6 +28,9 @@
     <service android:name=".Atento" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="specialUse">
       <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Mantener abierta la pantalla de pedidos para avisar con sonido"/>
     </service>
+    <service android:name=".Seguimiento" android:exported="false" android:stopWithTask="false" android:foregroundServiceType="specialUse">
+      <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Seguir el pedido del cliente y avisar con sonido cuando esté listo o en camino"/>
+    </service>
     <receiver android:name=".YaLoVi" android:exported="false"/>
   </application>
 </manifest>
