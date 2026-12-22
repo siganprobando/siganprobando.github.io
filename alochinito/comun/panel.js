@@ -392,8 +392,12 @@ function gananciaMoto(o){ const {dir,env}=partir(o.Nota); const ev=String(env||"
   const c=coords(dir), L=coords(window.LC&&LC.LOCAL); if(!c||!L) return 0;
   const calle=km(L,c)*1.3, tarifa=(window.LC&&LC.KM_MOTO)||0.25, tope=(window.LC&&LC.TOPE_MOTO)||3; return Math.min(tope,Math.max(tarifa,Math.round(calle*tarifa*100)/100)); }
 function gananciasMotos(ps){ const m={}; GANBS={}; (ps||[]).forEach(o=>{ if(o.Tipo=="pedido"&&!o.Mesa&&String(o.Estado).toLowerCase()=="entregado"&&o.Mesero){ const g=gananciaMoto(o); m[o.Mesero]=(m[o.Mesero]||0)+g; GANBS[o.Mesero]=(GANBS[o.Mesero]||0)+(window.LCBS?LCBS.bsN(g,o):0); } }); return m; }
-let HOY_MOTOS=[], HOY_T=0, GAN={}, GANBS={}, EFEBS={};
-function leerHoyMotos(){ if(!PIN||Date.now()-HOY_T<20000) return; HOY_T=Date.now(); api({accion:"motohoy",pin:PIN}).then(r=>{ if(r.ok){ HOY_MOTOS=r.pedidos||[]; } }).catch(()=>{}); }
+function fechaCorta(f){ const m=String(f||"").match(/^(\d{4})-(\d{2})-(\d{2})$/); return m?(+m[3])+"/"+(+m[2]):""; }
+// Acumulado semanal por motorizado (se les paga cada semana; se reinicia el lunes con el cierre semanal)
+function semanaCajaHTML(){ if(!SEMANA||!SEMANA.motos) return ""; const ks=Object.keys(SEMANA.motos).sort((a,b)=>SEMANA.motos[b].usd-SEMANA.motos[a].usd); if(!ks.length) return "";
+  return `<div class="efe">📅 Acumulado de la semana por motorizado <small>(desde el lunes ${fechaCorta(SEMANA.desde)})</small>`+ks.map(k=>`<br>🛵 ${esc(k)}: <b>$${Number(SEMANA.motos[k].usd).toFixed(2)}</b>${BSPb(window.LCBS&&LCBS.bsN?LCBS.bsN(Number(SEMANA.motos[k].usd)):0)} <small>· ${SEMANA.motos[k].n} entregas</small>`).join("")+`</div>`; }
+let SEMANA=null, MISEM=null, HOY_MOTOS=[], HOY_T=0, GAN={}, GANBS={}, EFEBS={};
+function leerHoyMotos(){ if(!PIN||Date.now()-HOY_T<20000) return; HOY_T=Date.now(); api({accion:"motohoy",pin:PIN}).then(r=>{ if(r.ok){ HOY_MOTOS=r.pedidos||[]; if(r.semana) SEMANA=r.semana; } }).catch(()=>{}); }
 function efectivoMotos(ps){ const m={}; EFEBS={}; (ps||[]).forEach(o=>{ if(o.Tipo=="pedido"&&!o.Mesa&&String(o.Estado).toLowerCase()=="entregado"&&o.Mesero&&esEfectivo(o)){ m[o.Mesero]=(m[o.Mesero]||0)+Number(o.Total||0); EFEBS[o.Mesero]=(EFEBS[o.Mesero]||0)+(window.LCBS?LCBS.bsN(o.Total,o):0); } }); return m; }
 function resumenMotos(ms){
   const tot=ms.reduce((s,m)=>s+m.pedidos,0), cam=ms.reduce((s,m)=>s+m.enCamino,0);
@@ -531,6 +535,7 @@ function cargar(){
   api(ROL=="repartidor"?{accion:"motolista",s:PIN}:{accion:"lista",rol:ROL,pin:PIN}).then(r=>{
     if(!r.ok){ if(r.error=="SESION"){ localStorage.removeItem("pin_"+ROL); localStorage.removeItem("es_"+ROL); SES=""; PIN=""; pedirPin("Entra con tu correo y tu clave"); } else if(r.error=="PIN"){ localStorage.removeItem("pin_"+ROL); PIN=""; pedirPin("PIN incorrecto"); } else $("estado").textContent="⚠️ "+r.error; return; }
     if(RT && ROL=="repartidor" && r.email && !MIHASH) LCAPI.corto(r.email).then(h=>{ MIHASH=h; });
+    if(ROL=="repartidor" && r.semana) MISEM=r.semana;
     if(ROL=="repartidor" && r.nombre){ MESERO=r.nombre; localStorage.setItem(CLAVE_NOMBRE,MESERO); $("rol").textContent="Motorizado · "+MESERO; }
     $("estado").textContent="🟢 Conectado · "+new Date().toLocaleTimeString("es-VE",{hour:"2-digit",minute:"2-digit"});
     MESAS = (r.mesas || []).filter(m=>esMia(m.mesa));
@@ -540,7 +545,7 @@ function cargar(){
     const BASE = ROL=="caja" ? HOY_MOTOS : r.pedidos;
     const EFE = efectivoMotos(BASE); GAN = gananciasMotos(BASE);
     const ps = filtrar(r.pedidos.map(o=>Object.assign(o,{Telefono:o["Teléfono"]})));
-    const efeHTML = ROL=="caja" ? Object.keys(EFE).map(k=>`<div class="efe">💵 ${esc(k)} debe entregar en caja: <b>$${EFE[k].toFixed(2)}</b>${BSPb(EFEBS[k]||0)} en efectivo</div>`).join("") : (ROL=="repartidor" ? `<div class="efe">🛵 Tu ganancia hoy: <b>$${(GAN[MESERO]||0).toFixed(2)}</b>${BSPb(GANBS[MESERO]||0)}${EFE[MESERO]?`<br>💵 Efectivo cobrado: <b>$${EFE[MESERO].toFixed(2)}</b>${BSPb(EFEBS[MESERO]||0)} · entrégalo en caja`:""}</div>` : "");
+    const efeHTML = ROL=="caja" ? semanaCajaHTML()+Object.keys(EFE).map(k=>`<div class="efe">💵 ${esc(k)} debe entregar en caja: <b>$${EFE[k].toFixed(2)}</b>${BSPb(EFEBS[k]||0)} en efectivo</div>`).join("") : (ROL=="repartidor" ? `<div class="efe">🛵 Tu ganancia hoy: <b>$${(GAN[MESERO]||0).toFixed(2)}</b>${BSPb(GANBS[MESERO]||0)}${MISEM?`<br>📅 Acumulado de la semana: <b>$${Number(MISEM.usd||0).toFixed(2)}</b>${BSPb(window.LCBS&&LCBS.bsN?LCBS.bsN(Number(MISEM.usd||0)):0)} <small>(${MISEM.n||0} entregas desde el lunes ${fechaCorta(MISEM.desde)})</small>`:""}${EFE[MESERO]?`<br>💵 Efectivo cobrado: <b>$${EFE[MESERO].toFixed(2)}</b>${BSPb(EFEBS[MESERO]||0)} · entrégalo en caja`:""}</div>` : "");
     const claves = ps.filter(importante).map(o=>o.ID+o.Estado);
     if(vistos && claves.some(k=>!vistos.has(k))){ if(!(window.LCTONO&&LCTONO.aviso())) sonar(); }
     vistos = new Set(claves);
