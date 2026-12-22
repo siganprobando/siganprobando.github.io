@@ -114,4 +114,14 @@ setTimeout(()=>{ try{
   if($("nt-v")||$("ap-v")) return;
   localStorage.setItem("lc_noti_intro","1"); ventana();
 }catch(x){} },3500);
+
+// ---- App vieja: aviso verde a pantalla completa para actualizar (2026-12-21) ----
+if(VIEJA){ setTimeout(function(){ if($("lc-upd")) return;
+  const APK="https://github.com/siganprobando/siganprobando.github.io/releases/download/app-equipo/app-menu-release.apk";
+  const d=document.createElement("div"); d.id="lc-upd";
+  d.style.cssText="position:fixed;inset:0;z-index:99999;background:linear-gradient(160deg,#16a34a,#065f46);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;font-family:Poppins,system-ui,sans-serif";
+  d.innerHTML='<div style="font-size:72px;line-height:1">⬆️</div><h2 style="font-size:30px;margin:14px 0 8px">¡Nueva versión!</h2><p style="font-size:18px;max-width:340px;margin:0 0 26px">Actualiza Aló Chinito para que tu teléfono te avise con sonido cuando tu pedido esté listo.</p><a id="lc-upd-si" href="'+APK+'" style="display:block;background:#fff;color:#065f46;font-weight:800;font-size:26px;padding:20px 44px;border-radius:40px;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.3)">ACTUALIZAR</a><p style="font-size:15px;margin:18px 0 0;max-width:320px;opacity:.9">Toca Actualizar, abre el archivo descargado y toca <b>Actualizar</b> o <b>Instalar</b>.</p><button id="lc-upd-no" style="margin-top:22px;background:none;border:0;color:#d1fae5;font-size:15px;text-decoration:underline">Ahora no</button>';
+  document.body.appendChild(d);
+  $("lc-upd-no").onclick=function(){ d.remove(); };
+},800); }
 })();
