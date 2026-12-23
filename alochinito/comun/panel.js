@@ -122,7 +122,7 @@ function tarjeta(o){
   if(ROL=="repartidor" && !o.Mesa && esEfectivo(o)){ const pc=(partir(o.Nota).pago.match(/paga con\s*([^·]+)/i)||[])[1]||""; const pn=Number(String(pc).replace(/[^\d.,]/g,"").replace(",",".")); const vu=pn>Number(o.Total)?" · vuelto $"+(pn-Number(o.Total)).toFixed(2).replace(/\.00$/,""):"";
     extra += `<div class="efe">💵 COBRAR EN EFECTIVO: <b>$${esc(o.Total)}</b>${BSPo(o.Total,o)}${pc?"<br><small>Paga con "+esc(pc.trim())+vu+"</small>":""}<br><small>Este dinero lo entregas en caja.</small></div>`; }
   if(ROL=="caja" && ret && o.Telefono) extra += `<div class="sub">📞 <a href="tel:${esc(o.Telefono)}">${esc(o.Telefono)}</a> · Paga al retirar · sin delivery</div>`;
-  if(verDatos && o.Telefono) extra += `<div class="sub">📞 <a href="tel:${esc(o.Telefono)}">${esc(o.Telefono)}</a></div>`;
+  if(verDatos && o.Telefono) extra += `<div class="sub">📞 <a href="tel:${esc(o.Telefono)}">${esc(o.Telefono)}</a>${ROL=="repartidor"&&waNum(o.Telefono)?` · <a class="wa-cli" target="_blank" rel="noopener" style="display:inline-block;background:#25d366;color:#fff;border-radius:10px;padding:6px 12px;font-weight:800;text-decoration:none;margin-top:4px" href="https://wa.me/${waNum(o.Telefono)}?text=${encodeURIComponent("Hola"+(o.Cliente?" "+String(o.Cliente).split(" ")[0]:"")+", soy el motorizado de Aló Chinito. Ya llegué con tu pedido N.º "+(o.Num||"")+".")}">💬 WhatsApp: ya llegué</a>`:""}</div>`;
   if(verDatos && dir){
     const g = dir.match(/^(-?\d+\.\d+),\s*(-?\d+\.\d+)\s*(?:\((?:Ref:\s*)?([\s\S]*)\))?$/);
     const destino = g ? g[1]+","+g[2] : dir;
@@ -131,7 +131,7 @@ function tarjeta(o){
     extra += `<div class="dir">📍 ${texto}${ROL=="caja"&&g?`<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(destino)}">🗺️ Ver en el mapa</a>`:""}${ROL=="repartidor"?`<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destino)}">🧭 Cómo llegar</a>`:""}</div>`;
   }
   return `<div class="card ${clase}"><div class="top"><b>${titulo}${o.Num&&o.Tipo=="pedido"?` <span class="num-ped">N.º ${esc(o.Num)}</span>`:""}</b><span>${esc(o.Hora)} · ${mins(o.Hora)}</span></div>
-    ${o.Tipo=="pedido"?`<div class="items">${items}</div>`:""}${ROL=="cocina"&&o.Cliente&&o.Tipo=="pedido"?`<div class="nota">👤 ${esc(o.Cliente)}</div>`:""}${nota?`<div class="nota">📝 ${esc(nota)}</div>`:""}${extra}${precio}${linea(o)}
+    ${o.Tipo=="pedido"?`<div class="items">${items}</div>`:""}${(ROL=="cocina"||ROL=="caja")&&o.Cliente&&o.Tipo=="pedido"?`<div class="nota">👤 <b>${esc(o.Cliente)}</b></div>`:""}${nota?`<div class="nota">📝 ${esc(nota)}</div>`:""}${extra}${precio}${linea(o)}
     <div class="est">Estado: ${ret&&o.Estado=="entregado"?"retirado ✅":esc(o.Estado)}</div><div class="bts">${botones}</div></div>`;
 }
 
@@ -387,16 +387,18 @@ document.addEventListener("toggle",e=>{ const d=e.target; if(d.dataset&&d.datase
 // ===== Alo Chinito: resumen de motorizados del día (quién tomó cada pedido) =====
 function esEfectivo(o){ return /(^|·\s*)Pago:\s*Efectivo/i.test(String(o.Nota||"")); }
 // Efectivo cobrado hoy por cada motorizado (lo debe entregar en caja)
+// Teléfono venezolano a formato WhatsApp (0412… → 58412…)
+function waNum(t){ let d=String(t||"").replace(/\D/g,""); if(!d) return ""; if(d.startsWith("00")) d=d.slice(2); if(d.startsWith("0")) d="58"+d.slice(1); else if(d.length==10&&d.startsWith("4")) d="58"+d; return d.length>=11?d:""; }
 // Ganancia del motorizado por pedido: el delivery guardado en la nota ("Delivery: $X"); si no está, km × tarifa desde el local.
 function gananciaMoto(o){ const {dir,env}=partir(o.Nota); const ev=String(env||"").match(/\$\s*([\d.]+)/); if(ev) return +ev[1];
   const c=coords(dir), L=coords(window.LC&&LC.LOCAL); if(!c||!L) return 0;
   const calle=km(L,c)*1.3, tarifa=(window.LC&&LC.KM_MOTO)||0.25, tope=(window.LC&&LC.TOPE_MOTO)||3; return Math.min(tope,Math.max(tarifa,Math.round(calle*tarifa*100)/100)); }
-function gananciasMotos(ps){ const m={}; GANBS={}; (ps||[]).forEach(o=>{ if(o.Tipo=="pedido"&&!o.Mesa&&String(o.Estado).toLowerCase()=="entregado"&&o.Mesero){ const g=gananciaMoto(o); m[o.Mesero]=(m[o.Mesero]||0)+g; GANBS[o.Mesero]=(GANBS[o.Mesero]||0)+(window.LCBS?LCBS.bsN(g,o):0); } }); return m; }
+function gananciasMotos(ps){ const m={}; GANBS={}; GANN={}; (ps||[]).forEach(o=>{ if(o.Tipo=="pedido"&&!o.Mesa&&String(o.Estado).toLowerCase()=="entregado"&&o.Mesero){ const g=gananciaMoto(o); m[o.Mesero]=(m[o.Mesero]||0)+g; GANN[o.Mesero]=(GANN[o.Mesero]||0)+1; GANBS[o.Mesero]=(GANBS[o.Mesero]||0)+(window.LCBS?LCBS.bsN(g,o):0); } }); return m; }
 function fechaCorta(f){ const m=String(f||"").match(/^(\d{4})-(\d{2})-(\d{2})$/); return m?(+m[3])+"/"+(+m[2]):""; }
 // Acumulado semanal por motorizado (se les paga cada semana; se reinicia el lunes con el cierre semanal)
 function semanaCajaHTML(){ if(!SEMANA||!SEMANA.motos) return ""; const ks=Object.keys(SEMANA.motos).sort((a,b)=>SEMANA.motos[b].usd-SEMANA.motos[a].usd); if(!ks.length) return "";
-  return `<div class="efe">📅 Acumulado de la semana por motorizado <small>(desde el lunes ${fechaCorta(SEMANA.desde)})</small>`+ks.map(k=>`<br>🛵 ${esc(k)}: <b>$${Number(SEMANA.motos[k].usd).toFixed(2)}</b>${BSPb(window.LCBS&&LCBS.bsN?LCBS.bsN(Number(SEMANA.motos[k].usd)):0)} <small>· ${SEMANA.motos[k].n} entregas</small>`).join("")+`</div>`; }
-let SEMANA=null, MISEM=null, HOY_MOTOS=[], HOY_T=0, GAN={}, GANBS={}, EFEBS={};
+  return `<div class="efe">📅 Acumulado de la semana por motorizado <small>(desde el lunes ${fechaCorta(SEMANA.desde)})</small>`+ks.map(k=>`<br>🛵 ${esc(k)}: <b>$${Number(SEMANA.motos[k].usd).toFixed(2)}</b>${BSPb(window.LCBS&&LCBS.bsN?LCBS.bsN(Number(SEMANA.motos[k].usd)):0)} <b>· ${SEMANA.motos[k].n} pedido${SEMANA.motos[k].n==1?"":"s"}</b>`).join("")+`</div>`; }
+let GANN={}, SEMANA=null, MISEM=null, HOY_MOTOS=[], HOY_T=0, GAN={}, GANBS={}, EFEBS={};
 function leerHoyMotos(){ if(!PIN||Date.now()-HOY_T<20000) return; HOY_T=Date.now(); api({accion:"motohoy",pin:PIN}).then(r=>{ if(r.ok){ HOY_MOTOS=r.pedidos||[]; if(r.semana) SEMANA=r.semana; } }).catch(()=>{}); }
 function efectivoMotos(ps){ const m={}; EFEBS={}; (ps||[]).forEach(o=>{ if(o.Tipo=="pedido"&&!o.Mesa&&String(o.Estado).toLowerCase()=="entregado"&&o.Mesero&&esEfectivo(o)){ m[o.Mesero]=(m[o.Mesero]||0)+Number(o.Total||0); EFEBS[o.Mesero]=(EFEBS[o.Mesero]||0)+(window.LCBS?LCBS.bsN(o.Total,o):0); } }); return m; }
 function resumenMotos(ms){
@@ -545,7 +547,7 @@ function cargar(){
     const BASE = ROL=="caja" ? HOY_MOTOS : r.pedidos;
     const EFE = efectivoMotos(BASE); GAN = gananciasMotos(BASE);
     const ps = filtrar(r.pedidos.map(o=>Object.assign(o,{Telefono:o["Teléfono"]})));
-    const efeHTML = ROL=="caja" ? semanaCajaHTML()+Object.keys(EFE).map(k=>`<div class="efe">💵 ${esc(k)} debe entregar en caja: <b>$${EFE[k].toFixed(2)}</b>${BSPb(EFEBS[k]||0)} en efectivo</div>`).join("") : (ROL=="repartidor" ? `<div class="efe">🛵 Tu ganancia hoy: <b>$${(GAN[MESERO]||0).toFixed(2)}</b>${BSPb(GANBS[MESERO]||0)}${MISEM?`<br>📅 Acumulado de la semana: <b>$${Number(MISEM.usd||0).toFixed(2)}</b>${BSPb(window.LCBS&&LCBS.bsN?LCBS.bsN(Number(MISEM.usd||0)):0)} <small>(${MISEM.n||0} entregas desde el lunes ${fechaCorta(MISEM.desde)})</small>`:""}${EFE[MESERO]?`<br>💵 Efectivo cobrado: <b>$${EFE[MESERO].toFixed(2)}</b>${BSPb(EFEBS[MESERO]||0)} · entrégalo en caja`:""}</div>` : "");
+    const efeHTML = ROL=="caja" ? semanaCajaHTML()+Object.keys(EFE).map(k=>`<div class="efe">💵 ${esc(k)} debe entregar en caja: <b>$${EFE[k].toFixed(2)}</b>${BSPb(EFEBS[k]||0)} en efectivo</div>`).join("") : (ROL=="repartidor" ? `<div class="efe">🛵 Tu ganancia hoy: <b>$${(GAN[MESERO]||0).toFixed(2)}</b>${BSPb(GANBS[MESERO]||0)} <b>· ${GANN[MESERO]||0} pedido${(GANN[MESERO]||0)==1?"":"s"}</b>${MISEM?`<br>📅 Acumulado de la semana: <b>$${Number(MISEM.usd||0).toFixed(2)}</b>${BSPb(window.LCBS&&LCBS.bsN?LCBS.bsN(Number(MISEM.usd||0)):0)} <b>· ${MISEM.n||0} pedido${(MISEM.n||0)==1?"":"s"}</b> <small>(desde el lunes ${fechaCorta(MISEM.desde)})</small>`:""}${EFE[MESERO]?`<br>💵 Efectivo cobrado: <b>$${EFE[MESERO].toFixed(2)}</b>${BSPb(EFEBS[MESERO]||0)} · entrégalo en caja`:""}</div>` : "");
     const claves = ps.filter(importante).map(o=>o.ID+o.Estado);
     if(vistos && claves.some(k=>!vistos.has(k))){ if(!(window.LCTONO&&LCTONO.aviso())) sonar(); }
     vistos = new Set(claves);

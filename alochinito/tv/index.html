@@ -13,6 +13,7 @@ html,body{height:100%;background:#1a0505;color:#fff;font-family:Poppins,system-u
 .p{background:#fff8e1;color:#1a0505;border-radius:2vh;padding:2vh 2vw;border-left:1.2vh solid #e53935;box-shadow:0 1vh 3vh rgba(0,0,0,.5);animation:entra .5s ease}
 .p.nuevo{border-left-color:#ffd23f;outline:.6vh solid #ffd23f}
 .num{display:inline-block;background:#e53935;color:#fff;font-weight:800;font-size:4vh;border-radius:1.2vh;padding:.2vh 1.6vh;margin-bottom:.8vh}
+.cli{font-size:3.4vh;font-weight:800;color:#5a3a22;padding:.3vh 0 .6vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pl{font-size:5vh;font-weight:800;line-height:1.15;padding:.6vh 0}
 .pl+.pl{border-top:2px dashed rgba(0,0,0,.15)}
 .exs{margin-top:1.2vh;background:#1565c0;color:#fff;border-radius:1.4vh;padding:.8vh 1.4vw}.exs b{display:block;font-size:2.6vh;letter-spacing:.1em;color:#ffd23f}.exs .pl{font-size:4.2vh}.exs .pl+.pl{border-top:2px dashed rgba(255,255,255,.35)}.exs .pl i{background:#ffd23f;color:#1a0505}
@@ -40,7 +41,7 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",
 let vistos=null, ctx=null;
 const api=q=>(window.LCAPI&&LCAPI.activo()) ? LCAPI(Object.assign({app:LC.APP||"lochinito"},q)) : fetch(LC.API+"?"+new URLSearchParams(Object.assign({app:LC.APP||"lochinito"},q))).then(r=>r.json());
 function sonar(){if(window.LCTONO&&(LCTONO.play()||LCTONO.pitidos()))return;try{ctx=ctx||new AudioContext();[0,.25,.5].forEach(t=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=880;o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(.4,ctx.currentTime+t);g.gain.exponentialRampToValueAtTime(.01,ctx.currentTime+t+.2);o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+.22);});}catch(e){}}
-// N.º de pedido (orden de llegada) + nombre del plato: sin precios, cliente, referencias ni notas
+// N.º de pedido (orden de llegada) + nombre y apellido del cliente + platos: sin precios, referencias ni notas (cliente agregado 2026-12-22)
 // Platos con su cantidad (×N) y abajo, en un recuadro AZUL, los EXTRAS (categoría Adicionales) con su cantidad (David 2026-12-16)
 let EXTRAS=new Set(), PLATOS=new Set(), EXT_T=0;
 function leerExtras(){ if(Date.now()-EXT_T<300000) return; EXT_T=Date.now(); api({accion:"menu"}).then(r=>{ if(!r.ok) return; const ant=PLATOS.size, ps=r.productos||[], nm=p=>String(p.nombre).trim().toLowerCase(), ex=p=>/adicional|extra/i.test(p.cat||"");
@@ -61,7 +62,7 @@ function cargar(){
     const ids=new Set(ps.map(o=>o.ID)), nuevos=vistos?ps.filter(o=>!vistos.has(o.ID)).map(o=>o.ID):[];
     if(nuevos.length){ if(!(window.LCTONO&&LCTONO.aviso())) sonar(); }
     vistos=ids;
-    $("lista").innerHTML=ps.length?ps.map(o=>`<div class="p${nuevos.includes(o.ID)?" nuevo":""}"><div class="num">N.º ${esc(o.Num)}</div>${platos(o.Pedido)}</div>`).join(""):`<div class="vacio">Sin pedidos por ahora</div>`;
+    $("lista").innerHTML=ps.length?ps.map(o=>`<div class="p${nuevos.includes(o.ID)?" nuevo":""}"><div class="num">N.º ${esc(o.Num)}</div>${o.Cliente?`<div class="cli">👤 ${esc(o.Cliente)}</div>`:""}${platos(o.Pedido)}</div>`).join(""):`<div class="vacio">Sin pedidos por ahora</div>`;
   }).catch(()=>$("estado").textContent="⚠️ Sin conexión, reintentando…");
 }
 function encender(){ if(ENC) return; ENC=true; $("dvd").style.display="none"; ["vfondo","vchin"].forEach(id=>{ try{$(id).pause()}catch(e){} }); vistos=null; }

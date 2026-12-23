@@ -415,7 +415,7 @@ body.neg-cerrado .card .btn,body.neg-cerrado #fi-ok,body.neg-cerrado #enviar{bac
   <div id="carro-items"></div>
   <textarea id="nota" style="display:none"></textarea>
   <div class="tot" id="carro-tot"></div>
-  <div id="datos" style="display:none"><input id="cli-nombre" placeholder="Tu nombre" class="campo"><input id="cli-tel" placeholder="Tu teléfono" inputmode="tel" class="campo"><button type="button" class="btn sec" id="gps-btn">📍 Marcar mi ubicación (GPS)</button><div id="gps-ok" style="margin:6px 0 8px;font-size:.9rem"></div><input id="cli-ref" type="hidden"><div id="pago-box"><b class="pago-t">💳</b><div id="pago-oficial" style="margin:0 0 8px;padding:8px 10px;border-radius:10px;background:rgba(255,80,60,.18);border:1px solid rgba(255,120,100,.5);font-size:.88rem;line-height:1.35"></div><div id="pago-ops"></div><div id="pago-datos"></div><a id="pago-wa" class="btn wa-btn" target="_blank" rel="noopener" style="display:none">📲 Pedir datos de pago por WhatsApp</a><input id="pago-ref" class="campo" placeholder="N.º de referencia o ID de la transacción" inputmode="numeric" style="display:none"><input id="pago-vuelto" class="campo" placeholder="¿Con cuánto pagas? (ej: $20)" style="display:none"></div></div>
+  <div id="datos" style="display:none"><input id="cli-nombre" placeholder="Tu nombre y apellido" autocomplete="name" autocapitalize="words" class="campo"><input id="cli-tel" placeholder="Tu teléfono" inputmode="tel" class="campo"><button type="button" class="btn sec" id="gps-btn">📍 Marcar mi ubicación (GPS)</button><div id="gps-ok" style="margin:6px 0 8px;font-size:.9rem"></div><input id="cli-ref" type="hidden"><div id="pago-box"><b class="pago-t">💳</b><div id="pago-oficial" style="margin:0 0 8px;padding:8px 10px;border-radius:10px;background:rgba(255,80,60,.18);border:1px solid rgba(255,120,100,.5);font-size:.88rem;line-height:1.35"></div><div id="pago-ops"></div><div id="pago-datos"></div><a id="pago-wa" class="btn wa-btn" target="_blank" rel="noopener" style="display:none">📲 Pedir datos de pago por WhatsApp</a><input id="pago-ref" class="campo" placeholder="N.º de referencia o ID de la transacción" inputmode="numeric" style="display:none"><input id="pago-vuelto" class="campo" placeholder="¿Con cuánto pagas? (ej: $20)" style="display:none"></div></div>
   <button class="btn" id="enviar">✅ Enviar pedido</button>
   <div id="seguimiento" style="display:none"></div><div id="pago-pedido" style="display:none"></div>
   <div id="acum" style="display:none"></div>
@@ -669,12 +669,15 @@ if(!MESA&&!KIOSCO&&!ES_CAJA){
   $("ret-pago").querySelectorAll("button").forEach(b=>b.onclick=()=>{ RPAGO=b.dataset.p; $("ret-pago").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b)); });
   try{ if(localStorage.getItem("lc_modo_ent")=="retiro") setTimeout(()=>ponModo(true),0); }catch(e){}
 }
+// Nombre y apellido obligatorios: al menos 2 palabras de 2+ letras
+function nomApe(t){ return String(t||"").trim().split(/\s+/).filter(w=>/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]{2,}/.test(w)).length>=2; }
 // Clave de retiro: 6 letras y números al azar (crypto), sin I, L, O, 0 ni 1 para no confundir; ej. "K7P-4QX"
 function claveRetiro(){ const A="ABCDEFGHJKMNPQRSTUVWXYZ23456789", r=new Uint32Array(6); let s="";
   (window.crypto||window.msCrypto).getRandomValues(r); for(let i=0;i<6;i++) s+=A[r[i]%A.length]; return s.slice(0,3)+"-"+s.slice(3); }
 function enviarRetiro(q,ks){
   q.cliente=$("cli-nombre").value.trim(); q.tel=$("cli-tel").value.trim();
-  if(!q.cliente||!q.tel){ aviso("Escribe tu nombre y teléfono"); return; }
+  if(!q.cliente||!q.tel){ aviso("Escribe tu nombre, apellido y teléfono"); return; }
+  if(!nomApe(q.cliente)){ aviso("Escribe tu nombre y apellido (ej. María Pérez)"); $("cli-nombre").focus(); return; }
   if(!RPAGO){ aviso("Elige cómo pagas en el local: Efectivo o Pago Móvil"); return; }
   const clave=claveRetiro(), nota=q.nota;
   q.mesa="Kiosco"; q.nota=("🏪 Retiro en el local · Clave: "+clave+" · Pago: "+RPAGO+" al retirar"+(nota?" · "+nota:"")).slice(0,290);
@@ -745,7 +748,8 @@ $("enviar").onclick=()=>{
   if(!MESA&&RETIRO) return enviarRetiro(q,ks);
   if(!MESA){
     q.cliente=$("cli-nombre").value.trim(); q.tel=$("cli-tel").value.trim();
-    if(!q.cliente||!q.tel){ aviso("Escribe tu nombre y teléfono"); return; }
+    if(!q.cliente||!q.tel){ aviso("Escribe tu nombre, apellido y teléfono"); return; }
+    if(!nomApe(q.cliente)){ aviso("Escribe tu nombre y apellido (ej. María Pérez)"); $("cli-nombre").focus(); return; }
     if(!GPS){ aviso("Toca «Marcar mi ubicación» para saber dónde entregar"); return; }
     const ref=$("cli-ref").value.trim().replace(/·/g,"-");
     if(!PAGO){ aviso("Elige cómo vas a pagar"); return; }
