@@ -62,11 +62,11 @@ function linea(o){
 }
 
 // El menú guarda el delivery como "Dirección: … · nota". Se separa para que la dirección solo la vean caja y repartidor.
-function partir(n){ n=String(n||""); let dir="", pago="", env="", tasa="", clave="", resto=[];
+function partir(n){ n=String(n||""); let dir="", pago="", env="", tasa="", clave="", ubi="", resto=[];
   n.split(/\s·\s/).forEach(x=>{ const t=x.trim(); let m;
-    if((m=t.match(/^Tasa:\s*([\d.,]+)$/i))) tasa=m[1]; else if((m=t.match(/^Clave:\s*([A-Za-z0-9]{3}-?[A-Za-z0-9]{0,4})$/i))) clave=m[1].toUpperCase(); else if(/^🏪 (Recoger|Retiro) en el local$/.test(t)) {} else if((m=t.match(/^Delivery:\s*([\s\S]*)$/i))) env=m[1]; else if((m=t.match(/^Dirección:\s*([\s\S]*)$/i))) dir=m[1]; else if((m=t.match(/^Pago:\s*([\s\S]*)$/i))) pago=m[1]; else if(/^(Ref\b|paga con\b)/i.test(t)) pago+=(pago?" · ":"")+t; else if(t) resto.push(t); });
+    if((m=t.match(/^Tasa:\s*([\d.,]+)$/i))) tasa=m[1]; else if((m=t.match(/^Clave:\s*([A-Za-z0-9]{3}-?[A-Za-z0-9]{0,4})$/i))) clave=m[1].toUpperCase(); else if(/^🏪 (Recoger|Retiro) en el local$/.test(t)) {} else if((m=t.match(/^Ubicación:\s*([\s\S]*)$/i))) ubi=m[1]; else if((m=t.match(/^Delivery:\s*([\s\S]*)$/i))) env=m[1]; else if((m=t.match(/^Dirección:\s*([\s\S]*)$/i))) dir=m[1]; else if((m=t.match(/^Pago:\s*([\s\S]*)$/i))) pago=m[1]; else if(/^(Ref\b|paga con\b)/i.test(t)) pago+=(pago?" · ":"")+t; else if(t) resto.push(t); });
   // La forma y referencia de pago solo la ve caja. Cocina, motorizado y mesero no la ven.
-  return {dir, env, pago, tasa, clave, nota:[ROL=="caja"&&env?"🛵 Delivery "+env+" (incluido en el total)":"", ROL=="caja"&&pago?"💳 "+pago:"", resto.join(" · ")].filter(Boolean).join(" · ")}; }
+  return {dir, env, pago, tasa, clave, nota:[ROL=="caja"&&env?"🛵 Delivery "+env+" (incluido en el total)":"", ROL=="caja"&&pago?"💳 "+pago:"", ROL=="caja"&&ubi?"📍 Ubicación del cliente: "+ubi:"", resto.join(" · ")].filter(Boolean).join(" · ")}; }
 
 // Repartidor: su GPS para calcular la distancia hasta cada entrega antes de aceptarla.
 let YO=null, gpsMsg="";
