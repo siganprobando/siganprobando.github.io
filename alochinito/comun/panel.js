@@ -771,12 +771,19 @@ function editarPedido(id){
    ${F("Forma de pago",`<select id="ed-met" style="${I}"><option value="">(sin cambiar)</option>${["Pago Móvil","Binance","Efectivo"].map(m=>`<option ${m==met0?"selected":""}>${m}</option>`).join("")}</select>`)}
    <div id="ed-refw">${F("Referencia",`<input id="ed-ref" style="${I}" value="${esc(ref0)}">`)}</div>
    <div id="ed-vuw">${F(ret?"Cobrado en caja":"¿Con cuánto paga?",ret?`<div style="font-size:.9rem">💵 El cliente paga en efectivo en el local.</div>`:`<input id="ed-vu" style="${I}" value="${esc(vu0)}">`)}</div>
-   ${nuevo?F("Platos (uno por línea, ej. 1 x Combo 2 · Personal)",`<textarea id="ed-ped" rows="4" style="${I}">${esc(o.Pedido||"")}</textarea>`)+F("Total $",`<input id="ed-tot" style="${I}" inputmode="decimal" value="${esc(o.Total||"")}">`):`<div style="margin-top:10px;font-size:.85rem;color:#666">Los platos y el total ya no se cambian porque el pedido pasó a cocina.</div>`}
+   ${nuevo?F("Platos (uno por línea, ej. 1 x Combo 2 · Personal)",`<textarea id="ed-ped" rows="4" style="${I}">${esc(o.Pedido||"")}</textarea>`)+F("Total $ (se calcula solo con los precios del menú; no se puede escribir)",`<div id="ed-tot" style="${I};background:#f1f1f1;font-weight:900">$${esc(o.Total||"")}</div>`):`<div style="margin-top:10px;font-size:.85rem;color:#666">Los platos y el total ya no se cambian porque el pedido pasó a cocina.</div>`}
    <div style="display:flex;gap:8px;margin-top:14px"><button id="ed-no" style="flex:1;padding:12px;border-radius:12px;border:2px solid #999;background:#fff;font:inherit;font-weight:800">Cancelar</button><button id="ed-ok" style="flex:1;padding:12px;border-radius:12px;border:0;background:#2e7d4f;color:#fff;font:inherit;font-weight:900">Guardar</button></div>
    <div id="ed-err" style="color:#c62828;font-weight:800;margin-top:8px"></div></div>`;
   document.body.appendChild(v);
   const g=i=>document.getElementById(i), vis=()=>{ const m=g("ed-met").value; g("ed-refw").style.display=(m&&m!="Efectivo")||(!m&&met0&&met0!="Efectivo")?"block":"none"; g("ed-vuw").style.display=(m||met0)=="Efectivo"?"block":"none"; };
   g("ed-met").onchange=vis; vis();
+  // Seguridad 2026-12-23: caja NO puede escribir el total; se recalcula con los precios del menú + el delivery original
+  const envO=nNum((String(P.env||"").match(/\$?\s*([\d.,]+)/)||[])[1]||0);
+  const calcTot=()=>{ const pd=g("ed-ped").value.trim(); let sub=0, mal="";
+    pd.split("\n").map(x=>x.trim()).filter(Boolean).forEach(l=>{ const m=l.match(/^(\d+)\s*x\s*(.+)$/i); if(!m){ mal=mal||l; return; }
+      const k=Object.keys(PRODUCTOS).find(x=>x.toLowerCase()==m[2].trim().toLowerCase()); if(k==null){ mal=mal||m[2]; return; } sub+=Number(m[1])*PRODUCTOS[k]; });
+    return {tot:Math.round((sub+envO)*100)/100, mal}; };
+  if(nuevo&&g("ed-ped")) g("ed-ped").oninput=()=>{ const c=calcTot(); g("ed-tot").textContent=c.mal?"⚠️ No está en el menú: "+c.mal:m2(c.tot)+(envO?" (incluye delivery "+m2(envO)+")":""); };
   g("ed-no").onclick=()=>v.remove();
   g("ed-ok").onclick=()=>{
     const q={accion:"editar",rol:ROL,pin:PIN,id:o.ID};
@@ -788,7 +795,7 @@ function editarPedido(id){
       if(m!="Efectivo" && ref.replace(/[^0-9A-Za-z]/g,"").length<4){ g("ed-err").textContent="Escribe la referencia del pago"; return; }
       q.pago=m=="Efectivo"&&ret?"Efectivo en caja (cobrado)":m;
       if(m!="Efectivo") q.ref=ref+(ret?" (pagado)":""); if(m=="Efectivo"&&!ret&&vu) q.vuelto=vu; }
-    if(nuevo){ const pd=g("ed-ped").value.trim(), tt=g("ed-tot").value.trim().replace(",","."); if(pd!==(o.Pedido||"")) q.pedido=pd; if(tt!==String(o.Total||"")) q.total=tt; }
+    if(nuevo){ const pd=g("ed-ped").value.trim(); if(pd!==(o.Pedido||"")){ const c=calcTot(); if(c.mal){ g("ed-err").textContent="Este plato no está en el menú: "+c.mal+" (escríbelo igual que en el menú, ej. 1 x Combo 2 · Personal)"; return; } q.pedido=pd; q.total=c.tot.toFixed(2); } }
     if(Object.keys(q).length<=4){ v.remove(); return; }
     g("ed-ok").disabled=true; g("ed-ok").textContent="Guardando…";
     api(q).then(r=>{ if(!r.ok){ g("ed-ok").disabled=false; g("ed-ok").textContent="Guardar"; g("ed-err").textContent=r.error||"No se pudo guardar"; return; }
