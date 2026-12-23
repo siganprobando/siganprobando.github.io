@@ -114,6 +114,7 @@ function tarjeta(o){
     if(ROL=="caja" && o.Estado=="listo" && ret){ clase="alerta"; titulo="✅ N.º "+esc(o.Num)+" listo · 🏪 RECOGER · "+esc(o.Cliente||"")+` · <span class="ret-clave" style="background:#ffd23f;color:#1a1200;border-radius:8px;padding:1px 8px;font-weight:900;white-space:nowrap">🔑 Clave ${esc(verClave(clave))}</span>`; botones=`<button data-id="${o.ID}" data-n="entregado" data-clave="${esc(clave)}">✓ Recogido por el cliente (cobrado)</button>`; }
     else if(ROL=="caja" && o.Estado=="listo" && o.Mesa=="Kiosco"){ clase="alerta"; titulo="✅ N.º "+esc(o.Num)+" listo · entregar en mostrador"; botones=`<button data-id="${o.ID}" data-n="entregado">✓ Entregado en mostrador</button>`; }
     if(ROL=="caja" && o.Tipo=="pedido" && ["en cocina","listo","en camino"].indexOf(o.Estado)>=0) botones+=`<button class="no" data-id="${o.ID}" data-n="rechazado" data-cancela="1">✕ Cancelar pedido</button>`;
+    if(ROL=="caja" && o.Tipo=="pedido" && ["entregado","rechazado"].indexOf(o.Estado)<0){ (window.LCPED=window.LCPED||{})[o.ID]=o; botones+=`<button data-ed="${o.ID}" style="background:#5a3a22">✏️ Editar datos</button>`; }
     if(ROL=="mesero" && o.Estado=="listo"){ clase="alerta"; titulo="✅ "+lugar+" · listo para llevar"; botones=`<button data-id="${o.ID}" data-n="entregado">✓ Entregado</button>`; }
   }
   const tasaTxt = window.LCBS && o.Tipo=="pedido" ? LCBS.infoDe(o) : "";
@@ -193,7 +194,7 @@ function activarMesas(){
   document.querySelectorAll("[data-mesa]").forEach(b=>b.onclick=()=>{
     ABIERTA = ABIERTA==b.dataset.mesa ? "" : b.dataset.mesa;
     $("lista").innerHTML=porMesa(ULTIMOS); activarMesas();
-    $("lista").querySelectorAll("button[data-id]").forEach(x=>x.onclick=()=>cambiar(x));
+    $("lista").querySelectorAll("button[data-id]").forEach(x=>x.onclick=()=>cambiar(x)); $("lista").querySelectorAll("button[data-ed]").forEach(b=>b.onclick=()=>editarPedido(b.dataset.ed));
     activarCierre();
     if(ABIERTA){ const d=document.querySelector(".mesa-detalle"); d&&d.scrollIntoView({behavior:"smooth",block:"start"}); }
   });
@@ -564,7 +565,7 @@ function cargar(){
     if(!escribiendo) $("lista").innerHTML = motoHTML + ((ps.length||((ROL=="caja"||ROL=="mesero")&&MESAS.length)) ? (ROL=="caja" ? listaCaja(ps) : ROL!="repartidor" ? porMesa(ps.reverse()) : ps.reverse().map(tarjeta).join("")) : `<p class="vacio">Sin pedidos por ahora. Esta pantalla se actualiza sola.</p>`);
     if(ROL=="caja"){ const b=$("lista").querySelector("[data-reporte]"); if(b) b.onclick=()=>verReporte(); }
     if(ROL=="caja"){ const v=$("ver-esperan"); if(v) v.onclick=()=>{ VER_ESPERAN=!VER_ESPERAN; cargar(); }; }
-    $("lista").querySelectorAll("button[data-id]").forEach(b=>b.onclick=()=>cambiar(b));
+    $("lista").querySelectorAll("button[data-id]").forEach(b=>b.onclick=()=>cambiar(b)); $("lista").querySelectorAll("button[data-ed]").forEach(b=>b.onclick=()=>editarPedido(b.dataset.ed));
     if(ROL=="caja") activarDespacho();
     if(ROL!="repartidor") activarMesas();
     activarCierre();
@@ -750,3 +751,47 @@ try{ if(!localStorage.getItem("lc_corte_reset1")){ localStorage.removeItem("lc_c
   b.style.cssText="margin:6px 0;padding:8px 16px;border:0;border-radius:20px;background:#f5c542;color:#3a0a0a;font:700 15px Poppins,sans-serif;display:none";
   b.onclick=()=>{ localStorage.removeItem(CORTE_K); b.style.display="none"; try{ ocupado=false; cargar(); }catch(e){} toast&&toast("Mostrando todos los pedidos del día"); };
   v.insertAdjacentElement("afterend",b); setInterval(()=>{ b.style.display=corteCaja()?"inline-block":"none"; },1000); })();
+
+// ✏️ Caja edita los datos de un pedido (2026-12-23): nombre, teléfono, dirección y pago; platos y total solo si está «nuevo».
+function editarPedido(id){
+  const o=(window.LCPED||{})[id]; if(!o) return;
+  const P=partir(o.Nota), pago0=String(P.pago||""), ret=o.Mesa=="Kiosco";
+  const met0=/efectivo/i.test(pago0)?"Efectivo":/binance/i.test(pago0)?"Binance":/m[óo]vil/i.test(pago0)?"Pago Móvil":"";
+  const ref0=((pago0.match(/Ref\s*([^\s·(]+)/i)||[])[1]||""), vu0=((pago0.match(/paga con\s*([^·]+)/i)||[])[1]||"").trim();
+  const nuevo=o.Estado=="nuevo", dir0=String(P.dir||"");
+  const v=document.createElement("div"); v.id="ed-modal";
+  v.style.cssText="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:16px";
+  const F=(l,h)=>`<label style="display:block;font-weight:800;margin:10px 0 4px">${l}</label>${h}`;
+  const I="width:100%;padding:11px;border-radius:10px;border:1px solid #bbb;font:inherit;font-size:1rem;box-sizing:border-box";
+  v.innerHTML=`<div style="background:#fff;color:#222;border-radius:16px;max-width:480px;width:100%;padding:16px">
+   <div style="font-size:1.2rem;font-weight:900">✏️ Editar pedido N.º ${esc(o.Num||"")}</div>
+   ${F("Nombre y apellido",`<input id="ed-cli" style="${I}" value="${esc(o.Cliente||"")}">`)}
+   ${F("Teléfono",`<input id="ed-tel" style="${I}" inputmode="tel" value="${esc(o.Telefono||"")}">`)}
+   ${!o.Mesa?F("Dirección o ubicación",`<input id="ed-dir" style="${I}" value="${esc(dir0)}">`):""}
+   ${F("Forma de pago",`<select id="ed-met" style="${I}"><option value="">(sin cambiar)</option>${["Pago Móvil","Binance","Efectivo"].map(m=>`<option ${m==met0?"selected":""}>${m}</option>`).join("")}</select>`)}
+   <div id="ed-refw">${F("Referencia",`<input id="ed-ref" style="${I}" value="${esc(ref0)}">`)}</div>
+   <div id="ed-vuw">${F(ret?"Cobrado en caja":"¿Con cuánto paga?",ret?`<div style="font-size:.9rem">💵 El cliente paga en efectivo en el local.</div>`:`<input id="ed-vu" style="${I}" value="${esc(vu0)}">`)}</div>
+   ${nuevo?F("Platos (uno por línea, ej. 1 x Combo 2 · Personal)",`<textarea id="ed-ped" rows="4" style="${I}">${esc(o.Pedido||"")}</textarea>`)+F("Total $",`<input id="ed-tot" style="${I}" inputmode="decimal" value="${esc(o.Total||"")}">`):`<div style="margin-top:10px;font-size:.85rem;color:#666">Los platos y el total ya no se cambian porque el pedido pasó a cocina.</div>`}
+   <div style="display:flex;gap:8px;margin-top:14px"><button id="ed-no" style="flex:1;padding:12px;border-radius:12px;border:2px solid #999;background:#fff;font:inherit;font-weight:800">Cancelar</button><button id="ed-ok" style="flex:1;padding:12px;border-radius:12px;border:0;background:#2e7d4f;color:#fff;font:inherit;font-weight:900">Guardar</button></div>
+   <div id="ed-err" style="color:#c62828;font-weight:800;margin-top:8px"></div></div>`;
+  document.body.appendChild(v);
+  const g=i=>document.getElementById(i), vis=()=>{ const m=g("ed-met").value; g("ed-refw").style.display=(m&&m!="Efectivo")||(!m&&met0&&met0!="Efectivo")?"block":"none"; g("ed-vuw").style.display=(m||met0)=="Efectivo"?"block":"none"; };
+  g("ed-met").onchange=vis; vis();
+  g("ed-no").onclick=()=>v.remove();
+  g("ed-ok").onclick=()=>{
+    const q={accion:"editar",rol:ROL,pin:PIN,id:o.ID};
+    const cli=g("ed-cli").value.trim(), tel=g("ed-tel").value.trim();
+    if(cli!==(o.Cliente||"")) q.cliente=cli; if(tel!==(o.Telefono||"")) q.tel=tel;
+    if(g("ed-dir")&&g("ed-dir").value.trim()!==dir0) q.dir=g("ed-dir").value.trim();
+    const m=g("ed-met").value||met0, ref=g("ed-ref").value.trim(), vu=g("ed-vu")?g("ed-vu").value.trim():"";
+    if(m && (m!==met0 || (m!="Efectivo"&&ref!==ref0) || (m=="Efectivo"&&!ret&&vu!==vu0))){
+      if(m!="Efectivo" && ref.replace(/[^0-9A-Za-z]/g,"").length<4){ g("ed-err").textContent="Escribe la referencia del pago"; return; }
+      q.pago=m=="Efectivo"&&ret?"Efectivo en caja (cobrado)":m;
+      if(m!="Efectivo") q.ref=ref+(ret?" (pagado)":""); if(m=="Efectivo"&&!ret&&vu) q.vuelto=vu; }
+    if(nuevo){ const pd=g("ed-ped").value.trim(), tt=g("ed-tot").value.trim().replace(",","."); if(pd!==(o.Pedido||"")) q.pedido=pd; if(tt!==String(o.Total||"")) q.total=tt; }
+    if(Object.keys(q).length<=4){ v.remove(); return; }
+    g("ed-ok").disabled=true; g("ed-ok").textContent="Guardando…";
+    api(q).then(r=>{ if(!r.ok){ g("ed-ok").disabled=false; g("ed-ok").textContent="Guardar"; g("ed-err").textContent=r.error||"No se pudo guardar"; return; }
+      v.remove(); toast("✅ Pedido N.º "+(o.Num||"")+" actualizado"); cargar(); }).catch(()=>{ g("ed-ok").disabled=false; g("ed-ok").textContent="Guardar"; g("ed-err").textContent="Sin conexión, intenta de nuevo"; });
+  };
+}
