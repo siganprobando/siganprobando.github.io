@@ -602,11 +602,13 @@ function pintarPagos(){const L=(window.LC&&LC.PAGOS)||[];const box=$("pago-ops")
   pintarDatosPago();
   $("pago-vuelto").style.display=PAGO&&PAGO.vuelto&&!RETIRO?"block":"none";}
 function pintarDatosPago(){ const d=$("pago-datos"), r=$("pago-ref"); if(!PAGO){ d.innerHTML=""; r.style.display="none"; return; }
+  // Fix 2026-12-23: sin ubicación no hay delivery calculado; no mostrar monto ni datos de cobro hasta tenerla (clientes pagaban sin delivery)
+  if(!MESA&&!KIOSCO&&!RETIRO&&!ENV){ d.innerHTML=`<div class="sg-info"><b>📍 Primero toca «Marcar mi ubicación»</b><div style="margin-top:6px">Así calculamos el delivery y te mostramos el <b>total a pagar</b> con los datos de pago.</div></div>`; r.style.display="none"; return; }
   if(PAGO.efectivo){ d.innerHTML=`<div class="sg-info"><b style="font-size:1.2em">💵 ${"$"+ultimo.tot.toFixed(2).replace(/\.00$/,"")} en efectivo</b><div style="margin-top:6px">${RETIRO?"🏪 Pagas en caja al buscar tu pedido. La caja lo confirma y pasa a cocina.":"🛵 Le pagas al motorizado cuando recibas tu pedido. Escribe con cuánto pagas para llevarte el vuelto."}</div></div>`; r.style.display="none"; return; }
   const x=DPAGO[PAGO.id];
   const dat=x===undefined?"⏳":(x?`<div class="pd-txt">${esc(x).replace(/\s*[·\n]\s*/g,"<br>")}</div><button type="button" class="btn sec" id="pd-copia">📋 Copiar datos</button>`:"<small>Los datos aparecen al enviar el pedido.</small>");
-  d.innerHTML=`<div class="sg-info"><b style="font-size:1.2em">💵 ${montoTxt()}</b><div style="margin-top:6px">${dat}</div></div>`;
-  const c=$("pd-copia"); if(c) c.onclick=()=>{ const t=x+"\nMonto: "+montoTxt(); (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>aviso("📋 Datos copiados")).catch(()=>aviso("Mantén presionado para copiar")); };
+  d.innerHTML=`<div class="sg-info"><b style="font-size:1.2em">💵 ${montoTxt()}</b>${ENV?`<br><small>Total con delivery incluido ($${ENV.monto.toFixed(2)})</small>`:""}<div style="margin-top:6px">${dat}</div></div>`;
+  const c=$("pd-copia"); if(c) c.onclick=()=>{ const t=x+"\nMonto: "+montoTxt()+(ENV?" (incluye delivery $"+ENV.monto.toFixed(2)+")":""); (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>aviso("📋 Datos copiados")).catch(()=>aviso("Mantén presionado para copiar")); };
   r.placeholder="🔢 Referencia del pago (obligatoria)"; r.style.display="block"; }
 function verDatosPago(){ if(!PAGO||PAGO.efectivo||DPAGO[PAGO.id]!==undefined||!API) return; const id=PAGO.id;
   fetch(API+"?app=lochinito&accion=pagover&m="+encodeURIComponent(id)).then(r=>r.json()).then(r=>{ DPAGO[id]=(r&&r.ok&&r.datos)?String(r.datos):""; }).catch(()=>{ DPAGO[id]=""; }).then(()=>{ if(PAGO&&PAGO.id==id) pintarDatosPago(); }); }
@@ -758,6 +760,7 @@ $("enviar").onclick=()=>{
     if(!q.cliente||!q.tel){ aviso("Escribe tu nombre, apellido y teléfono"); return; }
     if(!nomApe(q.cliente)){ aviso("Escribe tu nombre y apellido (ej. María Pérez)"); $("cli-nombre").focus(); return; }
     if(!GPS){ aviso("Toca «Marcar mi ubicación» para saber dónde entregar"); return; }
+    if(!ENV){ aviso("Espera un momento: estamos calculando el delivery"); pintarCarro(); return; }
     const ref=$("cli-ref").value.trim().replace(/·/g,"-");
     if(!PAGO){ aviso("Elige cómo vas a pagar"); return; }
     const pref=$("pago-ref").value.trim(), vu=$("pago-vuelto").value.trim();
