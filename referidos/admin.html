@@ -3,6 +3,12 @@
 <title>Control de la red de afiliados</title><link rel="stylesheet" href="estilo.css?v1"></head>
 <body><div class="w">
 <h1>🧭 Control de la red</h1>
+<form class="card" id="crear" style="display:none">
+  <b>Primera vez: crea tu clave de administrador</b>
+  <label>Nueva clave (mínimo 8 caracteres)</label><input id="n1" type="password" required>
+  <label>Repite la clave</label><input id="n2" type="password" required>
+  <button class="btn">Crear mi clave</button><div class="err" id="err2"></div>
+</form>
 <form class="card" id="login">
   <label>Clave de administrador</label><input id="clave" type="password" required>
   <button class="btn">Entrar</button><div class="err" id="err"></div>
@@ -32,7 +38,8 @@ function cargar(){ return REF.rpc("ref_admin",{p_token:K}).then(r=>{
   $("deben").textContent=REF.$(s.empresas_deben); $("debes").textContent=REF.$(s.debes_afiliados); $("naf").textContent=s.afiliados;
   $("emps").innerHTML=r.empresas.map(e=>`<div class="card"><b>${REF.esc(e.nombre)}</b> ${e.activo?"":"(inactiva)"}<div class="mini">${REF.esc(e.combo)} · normal ${REF.$(e.precio_normal)} · con código ${REF.$(e.precio_codigo)} · comisión ${Number(e.comision_pct)}% · al afiliado ${Number(e.parte_afiliado_pct)}% de la comisión</div>
     <div>Esta semana: <b>${e.combos_semana}</b> combos · Te debe: <b>${REF.$(e.deben)}</b></div>
-    <div class="fila"><button class="btn sec" data-pe="${REF.esc(e.id)}" ${Number(e.deben)>0?"":"disabled"}>💰 Marcar que pagó</button><button class="btn sec" data-ed="${REF.esc(e.id)}">✏️ Combo y precios</button></div></div>`).join("");
+    <div class="fila"><button class="btn sec" data-pe="${REF.esc(e.id)}" ${Number(e.deben)>0?"":"disabled"}>💰 Marcar que pagó</button><button class="btn sec" data-ed="${REF.esc(e.id)}">✏️ Combo y precios</button></div>
+    <button class="btn sec" data-ck="${REF.esc(e.id)}">🔑 Clave del panel del restaurante</button><div class="mini">Panel del restaurante: <a href="empresa.html?e=${encodeURIComponent(e.id)}">siganprobando.github.io/referidos/empresa.html?e=${REF.esc(e.id)}</a></div></div>`).join("");
   $("afs").innerHTML=r.afiliados.length?r.afiliados.map(a=>`<tr><td><b>${REF.esc(a.codigo)}</b> ${a.activo?"":"🚫"}<br>${REF.esc(a.nombre)}<br><small>${REF.esc(a.pago_movil)}</small></td><td>${REF.$(a.semana)}</td><td><b>${REF.$(a.por_cobrar)}</b></td><td><button class="btn sec" style="padding:8px;margin:0 0 6px;font-size:.85rem" data-pa="${REF.esc(a.codigo)}" data-m="${a.por_cobrar}" ${Number(a.por_cobrar)>0?"":"disabled"}>💸 Pagué</button><button class="btn sec" style="padding:8px;margin:0;font-size:.85rem" data-act="${REF.esc(a.codigo)}" data-v="${a.activo?0:1}">${a.activo?"Bloquear":"Activar"}</button></td></tr>`).join(""):`<tr><td colspan="4">Sin afiliados todavía.</td></tr>`;
   const est={entregado:"✅",pendiente:"⏳",cancelado:"❌"};
   $("vtas").innerHTML=r.ventas.map(v=>`<tr class="est-${v.estado}"><td>${REF.esc(String(v.fecha).slice(5).split("-").reverse().join("/"))}</td><td>${est[v.estado]||""} ${REF.esc(v.empresa)} ${v.num?"N.º "+REF.esc(v.num):""}<br><small>${REF.esc(v.cliente||"")} · ${v.combos} combo(s)</small></td><td>${REF.esc(v.codigo)}</td><td>${REF.$(v.comision)} / ${REF.$(v.afiliado)}</td></tr>`).join("");
@@ -42,6 +49,8 @@ function cargar(){ return REF.rpc("ref_admin",{p_token:K}).then(r=>{
     REF.rpc("ref_admin_pagar",{p_token:K,p_tipo:"empresa",p_id:b.dataset.pe,p_ref:ref}).then(x=>{ if(!x.ok) alert(x.error); cargar(); }); });
   document.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>{ if(!confirm((b.dataset.v=="1"?"¿Activar":"¿Bloquear")+" el código "+b.dataset.act+"?")) return;
     REF.rpc("ref_admin_activo",{p_token:K,p_codigo:b.dataset.act,p_activo:b.dataset.v=="1"}).then(()=>cargar()); });
+  document.querySelectorAll("[data-ck]").forEach(b=>b.onclick=()=>{ const c=prompt("Escribe la clave que usará el restaurante para su panel (mínimo 6 caracteres):"); if(!c) return;
+    REF.rpc("ref_admin_clave_empresa",{p_token:K,p_empresa:b.dataset.ck,p_clave:c.trim()}).then(x=>{ alert(x.ok?"✅ Clave guardada. Dásela al restaurante junto con el enlace de su panel.":x.error); }); });
   document.querySelectorAll("[data-ed]").forEach(b=>b.onclick=()=>{ const e=r.empresas.find(x=>x.id==b.dataset.ed);
     const combo=prompt("Nombre exacto del combo (igual que en el menú):",e.combo); if(combo===null) return;
     const pn=prompt("Precio normal ($):",e.precio_normal); if(pn===null) return;
@@ -53,6 +62,9 @@ function cargar(){ return REF.rpc("ref_admin",{p_token:K}).then(r=>{
 $("login").onsubmit=e=>{ e.preventDefault(); $("err").textContent=""; K=$("clave").value.trim();
   cargar().then(()=>{ if($("panel").style.display=="block"){ try{localStorage.setItem("ref_adm",K)}catch(_){} clearInterval(T); T=setInterval(cargar,60000); } }); };
 $("salir").onclick=()=>{ try{localStorage.removeItem("ref_adm")}catch(_){} clearInterval(T); K=""; $("panel").style.display="none"; $("login").style.display="block"; };
+$("crear").onsubmit=e=>{ e.preventDefault(); $("err2").textContent=""; if($("n1").value!==$("n2").value){ $("err2").textContent="Las claves no coinciden"; return; }
+  REF.rpc("ref_admin_crear",{p_nueva:$("n1").value}).then(r=>{ if(!r.ok){ $("err2").textContent=r.error; return; } K=$("n1").value; try{localStorage.setItem("ref_adm",K)}catch(_){} $("crear").style.display="none"; cargar().then(()=>{ T=setInterval(cargar,60000); }); }); };
+REF.rpc("ref_admin_estado",{}).then(r=>{ if(r&&r.ok&&!r.tiene_clave){ $("crear").style.display="block"; $("login").style.display="none"; } }).catch(()=>{});
 try{ const k=localStorage.getItem("ref_adm"); if(k){ K=k; cargar().then(()=>{ T=setInterval(cargar,60000); }); } }catch(_){}
 </script>
 </body></html>
