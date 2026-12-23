@@ -7,6 +7,7 @@
   ["pointerdown", "keydown", "touchstart", "scroll"].forEach(function (e) { window.addEventListener(e, function () { toque = Date.now(); }, { passive: true, capture: true }); });
   function ocupado() {
     var a = document.activeElement;
+    if (document.visibilityState !== "visible") return true;   /* 2026-12-22: nunca recargar en segundo plano (un teléfono quedó en negro al volver) */
     try { if (window.LC_OCUPADO && window.LC_OCUPADO()) return true; } catch (e) {}
     if (document.visibilityState === "visible" && Date.now() - toque < 90000) return true;   /* alguien la está usando */
     if (a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.tagName === "SELECT" || a.isContentEditable)) return true;
@@ -26,7 +27,7 @@
   }
   mirar();
   setInterval(mirar, 60000);
-  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") mirar(); });
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") { toque = 0; mirar(); } });
   window.addEventListener("online", mirar);
   window.addEventListener("focus", mirar);
 })();

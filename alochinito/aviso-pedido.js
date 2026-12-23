@@ -1,4 +1,4 @@
-// ===== 🔔 Avisos del pedido al cliente (listo para retirar / en camino) =====
+// ===== 🔔 Avisos del pedido al cliente (listo para recoger / en camino) =====
 // App Android Aló Chinito (versión nueva): la propia app sigue el pedido cada 30 s con un aviso fijo pequeño y lanza
 //   una notificación con sonido aunque la app esté atrás o la pantalla apagada (sin servidores pagos). Se apaga sola al entregarse.
 // Navegador: notificación del teléfono mientras la página siga abierta (aunque esté atrás). En iPhone: solo con la página abierta.
@@ -46,7 +46,7 @@ function cerrar(){ const v=$("nt-v"); if(v) v.remove(); pintarBarra(); }
 function ventana(){
   cerrar(); const e=permiso(); if(e=="ok") return listo();
   const v=document.createElement("div"); v.id="nt-v"; let h=`<div class="c"><div class="ic">🔔</div><h3>Activa las notificaciones y el sonido para saber cuándo tu pedido está listo</h3>`;
-  if(e=="preguntar") h+=`<p>Te avisamos con sonido cuando tu pedido esté <b>listo para retirar</b> o <b>en camino</b>${NUEVA?", aunque tengas la pantalla apagada":""}.</p><button class="b" id="nt-si">🔔 Activar notificaciones</button>`;
+  if(e=="preguntar") h+=`<p>Te avisamos con sonido cuando tu pedido esté <b>listo para recoger</b> o <b>en camino</b>${NUEVA?", aunque tengas la pantalla apagada":""}.</p><button class="b" id="nt-si">🔔 Activar notificaciones</button>`;
   else if(e=="bloqueado") h+=NUEVA
     ? `<p>Las notificaciones de la app están apagadas. Actívalas así:</p><ol><li>Toca <b>Abrir ajustes</b>.</li><li>Entra en <b>Notificaciones</b>.</li><li>Actívalas y deja el <b>sonido</b> encendido.</li></ol><button class="b" id="nt-aj">⚙️ Abrir ajustes</button>`
     : `<p>Las notificaciones están bloqueadas en este navegador. Actívalas así:</p><ol><li>Toca el <b>candado 🔒</b> o <b>ⓘ</b> junto a la dirección de arriba.</li><li>Entra en <b>Permisos</b> o <b>Notificaciones</b>.</li><li>Elige <b>Permitir</b> y vuelve aquí.</li></ol>`;
@@ -84,7 +84,7 @@ function pintarBarra(){
 }
 
 // ---- Notificación en el navegador (la app Android la lanza ella misma) ----
-const TXT={listo:["✅ ¡Tu pedido está listo!","Pasa a retirarlo con tu código"],camino:["🛵 ¡Tu pedido va en camino!","El motorizado ya salió con tu pedido"],rechazado:["❌ Tu pedido no pudo ser aceptado","Abre Aló Chinito para ver más"]};
+const TXT={listo:["✅ ¡Tu pedido está listo!","Pasa a recogerlo con tu código"],camino:["🛵 ¡Tu pedido va en camino!","El motorizado ya salió con tu pedido"],rechazado:["❌ Tu pedido no pudo ser aceptado","Abre Aló Chinito para ver más"]};
 function notificarWeb(SG,k){
   if(ENAPP||!("Notification" in window)||Notification.permission!="granted") return;
   const t=TXT[k], body=t[1]+(SG.num?" · N.º "+SG.num:""), op={body,icon:"icono-192.png",badge:"icono-192.png",tag:"pedido-"+SG.id+"-"+k,renotify:true,requireInteraction:true,vibrate:[300,120,300,120,300],data:{url:location.href}};

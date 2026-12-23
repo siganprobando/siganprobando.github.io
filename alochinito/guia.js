@@ -9,7 +9,7 @@ if(Q.get("guia")=="1"){ try{localStorage.removeItem("guia_off");localStorage.rem
 let OFF=false; try{OFF=localStorage.getItem("guia_off")=="1"}catch(e){}
 if(OFF) return;
 const CARRO=()=>{ try{ return (typeof carro!="undefined"&&carro)||{}; }catch(e){ return {}; } };
-const V="?v14";
+const V="?v15";
 const st=document.createElement("style");
 st.textContent=`
 .sin-letra #pasos,.sin-letra .h-pasos{display:none!important}
@@ -112,10 +112,11 @@ function leer(){
   if(c&&c.classList.contains("open")){
     const pp=$("pago-pedido"), seg=$("seguimiento"), items=Object.keys(CARRO()).filter(k=>CARRO()[k]>0);
     if(vis(pp)&&$("pp-ref")) return $("pp-ref").value.trim().length>=4 ? "ppenv" : "pagar";
-    if(vis(seg)){ if(/no pudo ser aceptado/i.test(seg.textContent)) return "rech"; if(!items.length) return "seg"; }
+    if(vis(seg)){ if(/no pudo ser aceptado|fue cancelado/i.test(seg.textContent)) return "rech"; if(!items.length) return "seg"; }
     if(!items.length) return "vacio";
     if(!MESA_G&&vis($("datos"))){
-      return "nombre";   // una sola explicación completa del carrito (David 2026-12-15)
+      let ret=false; try{ ret=(typeof RETIRO!="undefined")&&RETIRO; }catch(e){}
+      return ret?"recoger":"nombre";   // explicación completa del carrito; con «Recoger en el local» su propia secuencia (2026-12-22)
     }
     return "enviar";
   }
