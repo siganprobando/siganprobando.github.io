@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Red de Afiliados Siganprobando · Gana dinero recomendando</title>
+<meta name="description" content="Regístrate gratis, recibe tu código y gana dinero cada vez que alguien compra el combo con tu código. Pago por Pago Móvil.">
+<link rel="stylesheet" href="estilo.css?v1"></head>
+<body><div class="w">
+<section class="hero">
+  <span class="tag">💸 Gana desde tu teléfono</span>
+  <h1>Recomienda comida rica y cobra por cada venta</h1>
+  <p>Regístrate gratis, recibe tu <b>código de afiliado</b> y compártelo. Cada vez que alguien compra el combo con tu código, ganas dinero. Te pagamos por <b>Pago Móvil</b>.</p>
+  <a class="btn" href="#registro">Quiero mi código</a>
+</section>
+
+<div class="card" id="gana" style="display:none"></div>
+
+<h2>¿Cómo funciona?</h2>
+<div class="card"><ol class="pasos">
+  <li><b>Te registras gratis</b> aquí abajo y recibes tu código al instante.</li>
+  <li><b>Compartes tu código</b> con familia, amigos, vecinos y en tus redes.</li>
+  <li><b>El cliente pide el combo</b> en la app del restaurante y escribe tu código. Solo con código obtiene el precio especial.</li>
+  <li><b>Cuando le entregan su pedido, ganas.</b> Lo ves en tu panel el mismo día.</li>
+  <li><b>Cobras cada semana</b> por Pago Móvil.</li>
+</ol></div>
+
+<div class="card"><b>✅ Sin pagar nada para entrar.</b><br>✅ Sin jefe ni horario.<br>✅ Cobras cada vez que tus clientes vuelvan a comprar con tu código.<br>✅ Ves tus ganancias del día y de la semana en tu panel.</div>
+
+<h2 id="registro">Regístrate</h2>
+<form class="card" id="f" autocomplete="on">
+  <label>Nombre y apellido</label><input id="nombre" autocomplete="name" required>
+  <label>Cédula</label><input id="cedula" inputmode="numeric" placeholder="V-12345678" required>
+  <label>Teléfono (WhatsApp)</label><input id="tel" inputmode="tel" placeholder="0412-1234567" required>
+  <h2 style="margin-top:18px">💳 Tus datos de Pago Móvil</h2>
+  <label>Banco</label><select id="banco" required><option value="">Elige tu banco</option>
+    <option>Banco de Venezuela</option><option>Banesco</option><option>Mercantil</option><option>Provincial (BBVA)</option><option>Bancamiga</option><option>Banco del Tesoro</option><option>Bicentenario</option><option>BNC</option><option>Banco Plaza</option><option>Bancaribe</option><option>Banco Exterior</option><option>Banco Activo</option><option>Banplus</option><option>Banco Caroní</option><option>Sofitasa</option><option>100% Banco</option><option>Banco Venezolano de Crédito</option><option>Mi Banco</option><option>Bancrecer</option><option>Otro</option></select>
+  <label>Teléfono del Pago Móvil</label><input id="pmtel" inputmode="tel" placeholder="0412-1234567" required>
+  <label>Cédula del Pago Móvil</label><input id="pmced" inputmode="numeric" placeholder="12345678" required>
+  <label>Crea una clave de 4 a 6 números (para entrar a tu panel)</label><input id="pin" inputmode="numeric" type="password" maxlength="6" required>
+  <label style="font-weight:400"><input type="checkbox" id="acepto" style="width:auto;margin-right:8px">Acepto que mis ganancias se calculan solo por combos entregados con mi código y se pagan por Pago Móvil.</label>
+  <button class="btn" id="enviar">Registrarme y obtener mi código</button>
+  <div class="err" id="err"></div>
+</form>
+
+<div class="card" id="listo" style="display:none">
+  <div class="ok">🎉 ¡Listo, ya eres afiliado!</div>
+  <p>Tu código es:</p><div class="cod" id="micod"></div>
+  <p>Guárdalo y compártelo. Para ver tus ganancias entra a tu panel con este código y tu clave.</p>
+  <button class="btn sec" id="copiar" type="button">📋 Copiar mensaje para compartir</button>
+  <a class="btn" id="irpanel" href="panel.html">Ir a mi panel</a>
+</div>
+
+<p class="mini" style="text-align:center;margin-top:30px">¿Ya tienes código? <a href="panel.html">Entra a tu panel</a></p>
+</div>
+<script src="comun.js?v1"></script>
+<script>
+const $=id=>document.getElementById(id);
+REF.rpc("ref_info",{p_empresa:"alochinito"}).then(r=>{ if(!r||!r.ok) return;
+  $("gana").style.display="block";
+  $("gana").innerHTML=`🥡 <b>${REF.esc(r.empresa)}</b> · ${REF.esc(r.combo)}<br>Con tu código el cliente lo paga <b>${REF.$(r.precio_codigo)}</b> en vez de ${REF.$(r.precio_normal)}.`;
+}).catch(()=>{});
+$("f").onsubmit=e=>{ e.preventDefault(); $("err").textContent="";
+  if(!$("acepto").checked){ $("err").textContent="Marca la casilla para continuar."; return; }
+  const b=$("enviar"); b.disabled=true; b.textContent="Registrando…";
+  REF.rpc("ref_registrar",{p_nombre:$("nombre").value,p_cedula:$("cedula").value,p_telefono:$("tel").value,p_banco:$("banco").value,p_pm_telefono:$("pmtel").value,p_pm_cedula:$("pmced").value,p_pin:$("pin").value})
+  .then(r=>{ b.disabled=false; b.textContent="Registrarme y obtener mi código";
+    if(!r||!r.ok){ $("err").textContent=(r&&(r.error||r.message))||"No se pudo registrar"; return; }
+    try{ localStorage.setItem("ref_cod",r.codigo); }catch(_){}
+    $("f").style.display="none"; $("listo").style.display="block"; $("micod").textContent=r.codigo; $("listo").scrollIntoView({behavior:"smooth"});
+    $("copiar").onclick=()=>{ const t="🥡 Pide el Combo Estrella de Aló Chinito con mi código "+r.codigo+" y págalo más barato. Descarga la app aquí: https://siganprobando.github.io/alochinito/menu-app/";
+      (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{ $("copiar").textContent="✅ Mensaje copiado"; }).catch(()=>prompt("Copia este mensaje:",t)); };
+  }).catch(()=>{ b.disabled=false; b.textContent="Registrarme y obtener mi código"; $("err").textContent="Sin conexión. Intenta de nuevo."; });
+};
+</script>
+</body></html>

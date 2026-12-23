@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Control de la red de afiliados</title><link rel="stylesheet" href="estilo.css?v1"></head>
+<body><div class="w">
+<h1>🧭 Control de la red</h1>
+<form class="card" id="login">
+  <label>Clave de administrador</label><input id="clave" type="password" required>
+  <button class="btn">Entrar</button><div class="err" id="err"></div>
+</form>
+<div id="panel" style="display:none">
+  <div class="grid">
+    <div class="k big"><small>Tu ganancia esta semana</small><b id="tuya"></b><small id="semres"></small></div>
+    <div class="k"><small>Te deben las empresas</small><b id="deben"></b></div>
+    <div class="k"><small>Debes a afiliados</small><b id="debes"></b></div>
+    <div class="k" style="grid-column:1/-1"><small>Afiliados registrados</small><b id="naf"></b></div>
+  </div>
+  <h2>Empresas</h2><div id="emps"></div>
+  <h2>Afiliados</h2>
+  <div class="card" style="padding:6px 10px"><table><thead><tr><th>Afiliado</th><th>Semana</th><th>Por pagar</th><th></th></tr></thead><tbody id="afs"></tbody></table></div>
+  <h2>Últimas ventas</h2>
+  <div class="card" style="padding:6px 10px"><table><thead><tr><th>Fecha</th><th>Pedido</th><th>Código</th><th>Comisión / afiliado</th></tr></thead><tbody id="vtas"></tbody></table></div>
+  <button class="btn sec" id="salir" type="button">Salir</button>
+</div>
+</div>
+<script src="comun.js?v1"></script>
+<script>
+const $=id=>document.getElementById(id); let K="",T=0;
+function cargar(){ return REF.rpc("ref_admin",{p_token:K}).then(r=>{
+  if(!r||!r.ok){ $("panel").style.display="none"; $("login").style.display="block"; $("err").textContent=(r&&r.error)||"Clave incorrecta"; clearInterval(T); try{localStorage.removeItem("ref_adm")}catch(_){} return; }
+  $("login").style.display="none"; $("panel").style.display="block";
+  const s=r.resumen; $("tuya").textContent=REF.$(s.tu_ganancia_semana); $("semres").textContent=s.combos_semana+" combos · comisión "+REF.$(s.comision_semana);
+  $("deben").textContent=REF.$(s.empresas_deben); $("debes").textContent=REF.$(s.debes_afiliados); $("naf").textContent=s.afiliados;
+  $("emps").innerHTML=r.empresas.map(e=>`<div class="card"><b>${REF.esc(e.nombre)}</b> ${e.activo?"":"(inactiva)"}<div class="mini">${REF.esc(e.combo)} · normal ${REF.$(e.precio_normal)} · con código ${REF.$(e.precio_codigo)} · comisión ${Number(e.comision_pct)}% · al afiliado ${Number(e.parte_afiliado_pct)}% de la comisión</div>
+    <div>Esta semana: <b>${e.combos_semana}</b> combos · Te debe: <b>${REF.$(e.deben)}</b></div>
+    <div class="fila"><button class="btn sec" data-pe="${REF.esc(e.id)}" ${Number(e.deben)>0?"":"disabled"}>💰 Marcar que pagó</button><button class="btn sec" data-ed="${REF.esc(e.id)}">✏️ Combo y precios</button></div></div>`).join("");
+  $("afs").innerHTML=r.afiliados.length?r.afiliados.map(a=>`<tr><td><b>${REF.esc(a.codigo)}</b> ${a.activo?"":"🚫"}<br>${REF.esc(a.nombre)}<br><small>${REF.esc(a.pago_movil)}</small></td><td>${REF.$(a.semana)}</td><td><b>${REF.$(a.por_cobrar)}</b></td><td><button class="btn sec" style="padding:8px;margin:0 0 6px;font-size:.85rem" data-pa="${REF.esc(a.codigo)}" data-m="${a.por_cobrar}" ${Number(a.por_cobrar)>0?"":"disabled"}>💸 Pagué</button><button class="btn sec" style="padding:8px;margin:0;font-size:.85rem" data-act="${REF.esc(a.codigo)}" data-v="${a.activo?0:1}">${a.activo?"Bloquear":"Activar"}</button></td></tr>`).join(""):`<tr><td colspan="4">Sin afiliados todavía.</td></tr>`;
+  const est={entregado:"✅",pendiente:"⏳",cancelado:"❌"};
+  $("vtas").innerHTML=r.ventas.map(v=>`<tr class="est-${v.estado}"><td>${REF.esc(String(v.fecha).slice(5).split("-").reverse().join("/"))}</td><td>${est[v.estado]||""} ${REF.esc(v.empresa)} ${v.num?"N.º "+REF.esc(v.num):""}<br><small>${REF.esc(v.cliente||"")} · ${v.combos} combo(s)</small></td><td>${REF.esc(v.codigo)}</td><td>${REF.$(v.comision)} / ${REF.$(v.afiliado)}</td></tr>`).join("");
+  document.querySelectorAll("[data-pa]").forEach(b=>b.onclick=()=>{ const ref=prompt("Pagaste "+REF.$(b.dataset.m)+" a "+b.dataset.pa+" por Pago Móvil.\nEscribe la referencia del pago:"); if(!ref) return;
+    REF.rpc("ref_admin_pagar",{p_token:K,p_tipo:"afiliado",p_id:b.dataset.pa,p_ref:ref}).then(x=>{ if(!x.ok) alert(x.error); cargar(); }); });
+  document.querySelectorAll("[data-pe]").forEach(b=>b.onclick=()=>{ const ref=prompt("¿La empresa te pagó la comisión pendiente? Escribe la referencia del pago:"); if(!ref) return;
+    REF.rpc("ref_admin_pagar",{p_token:K,p_tipo:"empresa",p_id:b.dataset.pe,p_ref:ref}).then(x=>{ if(!x.ok) alert(x.error); cargar(); }); });
+  document.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>{ if(!confirm((b.dataset.v=="1"?"¿Activar":"¿Bloquear")+" el código "+b.dataset.act+"?")) return;
+    REF.rpc("ref_admin_activo",{p_token:K,p_codigo:b.dataset.act,p_activo:b.dataset.v=="1"}).then(()=>cargar()); });
+  document.querySelectorAll("[data-ed]").forEach(b=>b.onclick=()=>{ const e=r.empresas.find(x=>x.id==b.dataset.ed);
+    const combo=prompt("Nombre exacto del combo (igual que en el menú):",e.combo); if(combo===null) return;
+    const pn=prompt("Precio normal ($):",e.precio_normal); if(pn===null) return;
+    const pc=prompt("Precio con código ($):",e.precio_codigo); if(pc===null) return;
+    const pct=prompt("Comisión que paga la empresa (% del combo):",e.comision_pct); if(pct===null) return;
+    const pa=prompt("Parte para el afiliado (% de esa comisión):",e.parte_afiliado_pct); if(pa===null) return;
+    REF.rpc("ref_admin_empresa",{p_token:K,p_id:e.id,p_nombre:e.nombre,p_combo:combo.trim(),p_normal:+String(pn).replace(",","."),p_codigo:+String(pc).replace(",","."),p_pct:+String(pct).replace(",","."),p_parte:+String(pa).replace(",",".")}).then(x=>{ if(!x.ok) alert(x.error); cargar(); }); });
+}).catch(()=>{}); }
+$("login").onsubmit=e=>{ e.preventDefault(); $("err").textContent=""; K=$("clave").value.trim();
+  cargar().then(()=>{ if($("panel").style.display=="block"){ try{localStorage.setItem("ref_adm",K)}catch(_){} clearInterval(T); T=setInterval(cargar,60000); } }); };
+$("salir").onclick=()=>{ try{localStorage.removeItem("ref_adm")}catch(_){} clearInterval(T); K=""; $("panel").style.display="none"; $("login").style.display="block"; };
+try{ const k=localStorage.getItem("ref_adm"); if(k){ K=k; cargar().then(()=>{ T=setInterval(cargar,60000); }); } }catch(_){}
+</script>
+</body></html>

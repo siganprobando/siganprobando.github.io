@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mi panel de afiliado</title><link rel="stylesheet" href="estilo.css?v1"></head>
+<body><div class="w">
+<h1>💸 Mi panel de afiliado</h1>
+
+<form class="card" id="login">
+  <label>Tu código</label><input id="cod" autocapitalize="characters" placeholder="Ej. MAR482" required>
+  <label>Tu clave</label><input id="pin" type="password" inputmode="numeric" maxlength="6" required>
+  <button class="btn">Entrar</button><div class="err" id="err"></div>
+  <p class="mini">¿No tienes código? <a href="./">Regístrate gratis</a></p>
+</form>
+
+<div id="panel" style="display:none">
+  <div class="card"><b id="nom"></b><div class="cod" id="micod" style="font-size:2rem"></div>
+    <button class="btn sec" id="copiar" type="button" style="margin-top:6px">📋 Copiar mensaje para compartir</button></div>
+  <div class="grid">
+    <div class="k big"><small>Te falta por cobrar</small><b id="porcobrar"></b><small id="pm"></small></div>
+    <div class="k"><small>Hoy</small><b id="hoy"></b><small id="hoyc"></small></div>
+    <div class="k"><small>Esta semana</small><b id="sem"></b><small id="semc"></small></div>
+    <div class="k"><small>Total ganado</small><b id="tot"></b><small id="totc"></small></div>
+    <div class="k"><small>Ya cobrado</small><b id="cob"></b><small id="cam"></small></div>
+  </div>
+  <h2>Tus ventas</h2>
+  <div class="card" style="padding:6px 10px"><table><thead><tr><th>Fecha</th><th>Cliente</th><th>Combos</th><th>Ganas</th></tr></thead><tbody id="vtas"></tbody></table></div>
+  <p class="mini">Se actualiza sola cada minuto. Una venta cuenta cuando el pedido se entrega; si se cancela, no cuenta.</p>
+  <button class="btn sec" id="salir" type="button">Salir</button>
+</div>
+</div>
+<script src="comun.js?v1"></script>
+<script>
+const $=id=>document.getElementById(id); let C="",P="",T=0;
+try{ $("cod").value=localStorage.getItem("ref_cod")||""; }catch(_){}
+function cargar(){ return REF.rpc("ref_mi_panel",{p_codigo:C,p_pin:P}).then(r=>{
+  if(!r||!r.ok){ $("panel").style.display="none"; $("login").style.display="block"; $("err").textContent=(r&&(r.error||r.message))||"No se pudo entrar"; clearInterval(T); try{localStorage.removeItem("ref_pin")}catch(_){} return; }
+  $("login").style.display="none"; $("panel").style.display="block";
+  $("nom").textContent="Hola, "+r.nombre.split(" ")[0]+(r.activo?"":" · ⚠️ Código desactivado");
+  $("micod").textContent=r.codigo;
+  const cb=n=>n+" combo"+(n==1?"":"s");
+  $("porcobrar").textContent=REF.$(r.por_cobrar); $("pm").textContent="Pago Móvil: "+r.pago_movil;
+  $("hoy").textContent=REF.$(r.hoy.gana); $("hoyc").textContent=cb(r.hoy.combos);
+  $("sem").textContent=REF.$(r.semana.gana); $("semc").textContent=cb(r.semana.combos);
+  $("tot").textContent=REF.$(r.total.gana); $("totc").textContent=cb(r.total.combos);
+  $("cob").textContent=REF.$(r.cobrado); $("cam").textContent=Number(r.en_camino)>0?"En camino: "+REF.$(r.en_camino):"";
+  const est={entregado:"✅",pendiente:"⏳",cancelado:"❌"};
+  $("vtas").innerHTML=r.ventas.length?r.ventas.map(v=>`<tr class="est-${v.estado}"><td>${REF.esc(String(v.fecha).slice(5).split("-").reverse().join("/"))}</td><td>${est[v.estado]||""} ${REF.esc(v.cliente||"Cliente")}</td><td>${v.combos}</td><td>${REF.$(v.gana)}${v.cobrado?" 💰":""}</td></tr>`).join(""):`<tr><td colspan="4">Todavía no tienes ventas. ¡Comparte tu código!</td></tr>`;
+  $("copiar").onclick=()=>{ const t="🥡 Pide el Combo Estrella de Aló Chinito con mi código "+r.codigo+" y págalo más barato. Descarga la app aquí: https://siganprobando.github.io/alochinito/menu-app/";
+    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{ $("copiar").textContent="✅ Mensaje copiado"; }).catch(()=>prompt("Copia este mensaje:",t)); };
+}).catch(()=>{}); }
+$("login").onsubmit=e=>{ e.preventDefault(); $("err").textContent=""; C=$("cod").value.trim().toUpperCase(); P=$("pin").value.trim();
+  cargar().then(()=>{ if($("panel").style.display=="block"){ try{localStorage.setItem("ref_cod",C); localStorage.setItem("ref_pin",P);}catch(_){} clearInterval(T); T=setInterval(cargar,60000); } }); };
+$("salir").onclick=()=>{ try{localStorage.removeItem("ref_pin")}catch(_){} clearInterval(T); P=""; $("pin").value=""; $("panel").style.display="none"; $("login").style.display="block"; };
+try{ const c=localStorage.getItem("ref_cod"), p=localStorage.getItem("ref_pin"); if(c&&p){ C=c; P=p; cargar().then(()=>{ T=setInterval(cargar,60000); }); } }catch(_){}
+</script>
+</body></html>
