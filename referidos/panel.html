@@ -13,7 +13,7 @@
 
 <div id="panel" style="display:none">
   <div class="card"><b id="nom"></b><div class="cod" id="micod" style="font-size:2rem"></div>
-    <button class="btn sec" id="copiar" type="button" style="margin-top:6px">📋 Copiar mensaje para compartir</button></div>
+    <button class="btn sec" id="copiar" type="button" style="margin-top:6px">📲 Compartir el menú con mi código</button></div>
   <div class="grid">
     <div class="k big"><small>Te falta por cobrar</small><b id="porcobrar"></b><small id="pm"></small></div>
     <div class="k"><small>Hoy</small><b id="hoy"></b><small id="hoyc"></small></div>
@@ -25,7 +25,7 @@
   <div class="mapa">
     <div class="centro">🔑 <span id="micod2">Tu código</span></div>
     <div class="ramas">
-      <div class="rama"><h3>Compartes</h3><ul><li>Copia el mensaje</li><li>Envíalo a tus contactos</li><li>Publícalo en tus redes</li></ul></div>
+      <div class="rama"><h3>Compartes</h3><ul><li>Toca "Compartir el menú"</li><li>Tu código ya va en el enlace</li><li>Publícalo en tus redes</li></ul></div>
       <div class="rama r"><h3>Tu cliente</h3><ul><li>Pide <span data-combo>el combo</span> en la app</li><li>Escribe tu código</li><li>Recibe <b data-desc>descuento especial</b></li></ul></div>
       <div class="rama v ancho"><h3>Tú ganas</h3><ul><li>Cuenta solo cuando el pedido se entrega ✅</li><li>Si se cancela, no cuenta ❌</li><li>Cobras por Pago Móvil 💰</li></ul></div>
     </div>
@@ -36,7 +36,7 @@
   <button class="btn sec" id="salir" type="button">Salir</button>
 </div>
 </div>
-<script src="comun.js?v2"></script>
+<script src="comun.js?v3"></script>
 <script>
 const $=id=>document.getElementById(id); let C="",P="",T=0; REF.pintaDesc();
 try{ $("cod").value=localStorage.getItem("ref_cod")||""; }catch(_){}
@@ -53,8 +53,7 @@ function cargar(){ return REF.rpc("ref_mi_panel",{p_codigo:C,p_pin:P}).then(r=>{
   $("cob").textContent=REF.$(r.cobrado); $("cam").textContent=Number(r.en_camino)>0?"En camino: "+REF.$(r.en_camino):"";
   const est={entregado:"✅",pendiente:"⏳",cancelado:"❌"};
   $("vtas").innerHTML=r.ventas.length?r.ventas.map(v=>`<tr class="est-${v.estado}"><td>${REF.esc(String(v.fecha).slice(5).split("-").reverse().join("/"))}</td><td>${est[v.estado]||""} ${REF.esc(v.cliente||"Cliente")}</td><td>${v.combos}</td><td>${REF.$(v.gana)}${v.cobrado?" 💰":""}</td></tr>`).join(""):`<tr><td colspan="4">Todavía no tienes ventas. ¡Comparte tu código!</td></tr>`;
-  $("copiar").onclick=()=>{ const t=REF.mensaje(r.codigo);
-    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{ $("copiar").textContent="✅ Mensaje copiado"; }).catch(()=>prompt("Copia este mensaje:",t)); };
+  $("copiar").onclick=()=>REF.compartir(r.codigo,$("copiar"));
 }).catch(()=>{}); }
 $("login").onsubmit=e=>{ e.preventDefault(); $("err").textContent=""; C=$("cod").value.trim().toUpperCase(); P=$("pin").value.trim();
   cargar().then(()=>{ if($("panel").style.display=="block"){ try{localStorage.setItem("ref_cod",C); localStorage.setItem("ref_pin",P);}catch(_){} clearInterval(T); T=setInterval(cargar,60000); } }); };

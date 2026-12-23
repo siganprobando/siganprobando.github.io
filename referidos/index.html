@@ -55,13 +55,13 @@
   <div class="ok">🎉 ¡Listo, ya eres afiliado!</div>
   <p>Tu código es:</p><div class="cod" id="micod"></div>
   <p>Guárdalo y compártelo. Para ver tus ganancias entra a tu panel con este código y tu clave.</p>
-  <button class="btn sec" id="copiar" type="button">📋 Copiar mensaje para compartir</button>
+  <button class="btn sec" id="copiar" type="button">📲 Compartir el menú con mi código</button>
   <a class="btn" id="irpanel" href="panel.html">Ir a mi panel</a>
 </div>
 
 <p class="mini" style="text-align:center;margin-top:30px">¿Ya tienes código? <a href="panel.html">Entra a tu panel</a></p>
 </div>
-<script src="comun.js?v2"></script>
+<script src="comun.js?v3"></script>
 <script>
 const $=id=>document.getElementById(id);
 REF.pintaDesc();
@@ -73,8 +73,7 @@ $("f").onsubmit=e=>{ e.preventDefault(); $("err").textContent="";
     if(!r||!r.ok){ $("err").textContent=(r&&(r.error||r.message))||"No se pudo registrar"; return; }
     try{ localStorage.setItem("ref_cod",r.codigo); }catch(_){}
     $("f").style.display="none"; $("listo").style.display="block"; $("micod").textContent=r.codigo; $("listo").scrollIntoView({behavior:"smooth"});
-    $("copiar").onclick=()=>{ const t=REF.mensaje(r.codigo);
-      (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{ $("copiar").textContent="✅ Mensaje copiado"; }).catch(()=>prompt("Copia este mensaje:",t)); };
+    $("copiar").onclick=()=>REF.compartir(r.codigo,$("copiar"));
   }).catch(()=>{ b.disabled=false; b.textContent="Registrarme y obtener mi código"; $("err").textContent="Sin conexión. Intenta de nuevo."; });
 };
 </script>

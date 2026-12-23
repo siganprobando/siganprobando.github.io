@@ -6,6 +6,7 @@
   var Q=new URLSearchParams(location.search);
   if(Q.get("caja")=="1"||Q.get("kiosco")=="1"||Q.get("mesa")) return;
   var EMP="alochinito", INFO=null, COD="", CHECK=0;
+  (function(){ var r=String(Q.get("ref")||"").trim().toUpperCase().replace(/[^A-Z0-9]/g,""); if(r.length>=4&&r.length<=12){ try{ localStorage.setItem("lc_ref",r); }catch(e){} } })();
   var $=function(id){return document.getElementById(id);};
   function rpc(fn,a){ return window.REF?REF.rpc(fn,a):Promise.reject(); }
   function prod(){ if(!INFO||typeof productos=="undefined") return null; var k=String(INFO.combo).trim().toLowerCase(); return productos.find(function(p){return String(p.nombre).trim().toLowerCase()==k;})||null; }
