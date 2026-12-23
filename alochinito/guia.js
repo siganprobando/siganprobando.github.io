@@ -72,7 +72,16 @@ function boca(){ let abierta=false;
   H.classList.toggle("boca",abierta&&!A.paused); raf=requestAnimationFrame(boca); }
 function cerrar(){ cancelAnimationFrame(raf); H.classList.remove("boca"); if(!H.classList.contains("on")) return;
   H.classList.remove("habla"); H.classList.add("cierra"); setTimeout(()=>{ H.classList.remove("on","cierra"); C.classList.remove("oculto"); },360); }
-A.onended=()=>setTimeout(cerrar,250); A.onerror=cerrar;
+// Cola de audios (negocio cerrado: saludo + día + hora + despedida, 2026-12-22)
+let COLA=[];
+function sigue(){ if(!COLA.length) return false; A.src="voz/"+COLA.shift()+".mp3"+V; A.currentTime=0; const p=A.play(); if(p&&p.catch) p.catch(()=>{}); return true; }
+A.onended=()=>{ if(!sigue()) setTimeout(cerrar,250); }; A.onerror=()=>{ if(!sigue()) cerrar(); };
+// "Abrimos mañana a las 9:00 am" → ["c-ini","d-manana","h-0900","c-fin"]
+function clipsCerrado(){ let f=""; try{ f=String((typeof NEG!="undefined"&&NEG&&NEG.abreFrase)||""); }catch(e){}
+  const d=/\bhoy\b/i.test(f)?"d-hoy":/mañana/i.test(f)?"d-manana":(f.match(/en (\d) días/)||[])[1]?"d-"+f.match(/en (\d) días/)[1]:"";
+  const m=f.match(/(\d{1,2}):(\d{2})\s*(am|pm)/i); let h="";
+  if(m){ let H=+m[1]%12+(/pm/i.test(m[3])?12:0), M=+m[2]; if(M===0||M===30) h="h-"+String(H).padStart(2,"0")+String(M).padStart(2,"0"); }
+  return d&&h ? ["c-ini",d,h,"c-fin"] : ["c-ini","c-gen","c-fin"]; }
 function holograma(clip){
   if(!clip) return; try{ A.pause(); }catch(e){}
   { const ho=document.querySelector("#ficha .fi-hoja")||document.querySelector("#carro.open .hoja"); H.style.bottom=H.style.height="";
@@ -84,7 +93,8 @@ function holograma(clip){
   H.classList.remove("cierra","habla"); H.classList.add("on"); setTimeout(()=>H.classList.add("habla"),450); C.classList.remove("llama");
   const f=H.querySelector(".fig"); f.style.animation="none"; void f.offsetWidth; f.style.animation="";
   conectar(); try{ AC&&AC.resume&&AC.resume(); }catch(e){}
-  A.src="voz/"+clip+".mp3"+V; A.currentTime=0;
+  COLA = clip=="cerrado" ? clipsCerrado() : [clip];
+  A.src="voz/"+COLA.shift()+".mp3"+V; A.currentTime=0;
   const p=A.play(); if(p&&p.catch) p.catch(()=>{ PEND=clip; C.classList.add("llama"); cerrar(); });
   cancelAnimationFrame(raf); boca();
   marcar(clip);
@@ -95,7 +105,7 @@ function pausar(){ try{A.pause()}catch(e){} H.classList.remove("habla","boca"); 
 function seguir(){ clearTimeout(TPAUSA); if(!H.classList.contains("on")){ H.classList.remove("cierra"); H.classList.add("on"); }
   H.classList.add("habla"); try{AC&&AC.resume()}catch(e){} const p=A.play(); if(p&&p.catch) p.catch(()=>{}); cancelAnimationFrame(raf); boca(); }
 // Tocar al chinito mientras habla: se calla y se guarda (David 2026-12-17)
-function guardar(){ clearTimeout(TPAUSA); try{A.pause(); A.currentTime=0;}catch(e){} cerrar(); }
+function guardar(){ clearTimeout(TPAUSA); COLA=[]; try{A.pause(); A.currentTime=0;}catch(e){} cerrar(); }
 H.addEventListener("click",e=>{ e.stopPropagation(); guardar(); });
 
 // Pasos ya escuchados (una vez por paso; luego solo al tocar al chinito)
@@ -106,6 +116,7 @@ function marcar(c){ OIDOS[c]=1; try{localStorage.setItem("guia_oidos",JSON.strin
 const $=id=>document.getElementById(id);
 const vis=el=>!!(el&&el.offsetParent!==null&&getComputedStyle(el).display!="none"&&getComputedStyle(el).visibility!="hidden");
 function leer(){
+  try{ if(typeof negCerrado=="function"&&negCerrado()) return "cerrado"; }catch(e){}   // negocio cerrado: avisa y dice cuándo abre
   if($("ficha")) return "ficha";
   if(vis($("extra"))) return "extra";
   const c=$("carro");
@@ -127,7 +138,7 @@ function leer(){
 let paso="", inicio=false, tecleo=0, tocado=false;
 document.addEventListener("input",()=>tecleo=Date.now(),true);
 C.addEventListener("click",e=>{ e.stopPropagation(); if(C._movido){ C._movido=false; return; } tocado=true;
-  const k=leer(); if(A.paused&&A.currentTime>0&&!A.ended&&A.src.indexOf("voz/"+k+".mp3")>=0){ seguir(); return; } holograma(k); });
+  const k=leer(); if(A.paused&&A.currentTime>0&&!A.ended&&(A.src.indexOf("voz/"+k+".mp3")>=0||(k=="cerrado"&&/voz\/(c-|d-|h-)/.test(A.src)))){ seguir(); return; } holograma(k); });
 // Mantener presionado al chinito y arrastrarlo a cualquier parte; se recuerda dónde quedó
 (function(){ let t=null, on=false, ox=0, oy=0;
   function pon(x,y){ const w=C.offsetWidth||42, h=C.offsetHeight||85; x=Math.max(0,Math.min(innerWidth-w,x)); y=Math.max(0,Math.min(innerHeight-h,y));
