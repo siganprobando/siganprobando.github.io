@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>Control de la red de afiliados</title><link rel="stylesheet" href="estilo.css?v1"></head>
+<title>Control de la red de afiliados</title><link rel="stylesheet" href="estilo.css?v2"></head>
 <body><div class="w">
 <h1>🧭 Control de la red</h1>
 <form class="card" id="crear" style="display:none">
@@ -20,6 +20,15 @@
     <div class="k"><small>Debes a afiliados</small><b id="debes"></b></div>
     <div class="k" style="grid-column:1/-1"><small>Afiliados registrados</small><b id="naf"></b></div>
   </div>
+  <h2>🧠 Mapa de tu red</h2>
+  <div class="mapa">
+    <div class="centro">🧭 Tu red de afiliados</div>
+    <div class="ramas">
+      <div class="rama"><h3>Empresas</h3><ul><li>Ponen su combo con descuento</li><li>Pagan la comisión % por combo entregado</li><li>Tú marcas cuando pagan</li></ul></div>
+      <div class="rama v"><h3>Afiliados</h3><ul><li>Se registran gratis</li><li>Reciben su parte de la comisión</li><li>Les pagas por Pago Móvil</li></ul></div>
+      <div class="rama r ancho"><h3>Clientes</h3><ul><li>Compran con código y reciben el % de descuento</li><li>Sin código: precio normal, sin comisión</li><li>Cancelado no cuenta</li></ul></div>
+    </div>
+  </div>
   <h2>Empresas</h2><div id="emps"></div>
   <h2>Afiliados</h2>
   <div class="card" style="padding:6px 10px"><table><thead><tr><th>Afiliado</th><th>Semana</th><th>Por pagar</th><th></th></tr></thead><tbody id="afs"></tbody></table></div>
@@ -28,7 +37,7 @@
   <button class="btn sec" id="salir" type="button">Salir</button>
 </div>
 </div>
-<script src="comun.js?v1"></script>
+<script src="comun.js?v2"></script>
 <script>
 const $=id=>document.getElementById(id); let K="",T=0;
 function cargar(){ return REF.rpc("ref_admin",{p_token:K}).then(r=>{
@@ -36,7 +45,7 @@ function cargar(){ return REF.rpc("ref_admin",{p_token:K}).then(r=>{
   $("login").style.display="none"; $("panel").style.display="block";
   const s=r.resumen; $("tuya").textContent=REF.$(s.tu_ganancia_semana); $("semres").textContent=s.combos_semana+" combos · comisión "+REF.$(s.comision_semana);
   $("deben").textContent=REF.$(s.empresas_deben); $("debes").textContent=REF.$(s.debes_afiliados); $("naf").textContent=s.afiliados;
-  $("emps").innerHTML=r.empresas.map(e=>`<div class="card"><b>${REF.esc(e.nombre)}</b> ${e.activo?"":"(inactiva)"}<div class="mini">${REF.esc(e.combo)} · normal ${REF.$(e.precio_normal)} · con código ${REF.$(e.precio_codigo)} · comisión ${Number(e.comision_pct)}% · al afiliado ${Number(e.parte_afiliado_pct)}% de la comisión</div>
+  $("emps").innerHTML=r.empresas.map(e=>`<div class="card"><b>${REF.esc(e.nombre)}</b> ${e.activo?"":"(inactiva)"}<div class="mini">${REF.esc(e.combo)} · normal ${REF.$(e.precio_normal)} · con código ${REF.$(e.precio_codigo)} (${REF.desc(e)}) · comisión ${Number(e.comision_pct)}% · al afiliado ${Number(e.parte_afiliado_pct)}% de la comisión</div>
     <div>Esta semana: <b>${e.combos_semana}</b> combos · Te debe: <b>${REF.$(e.deben)}</b></div>
     <div class="fila"><button class="btn sec" data-pe="${REF.esc(e.id)}" ${Number(e.deben)>0?"":"disabled"}>💰 Marcar que pagó</button><button class="btn sec" data-ed="${REF.esc(e.id)}">✏️ Combo y precios</button></div>
     <button class="btn sec" data-ck="${REF.esc(e.id)}">🔑 Clave del panel del restaurante</button><div class="mini">Panel del restaurante: <a href="empresa.html?e=${encodeURIComponent(e.id)}">siganprobando.github.io/referidos/empresa.html?e=${REF.esc(e.id)}</a></div></div>`).join("");

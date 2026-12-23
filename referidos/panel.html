@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mi panel de afiliado</title><link rel="stylesheet" href="estilo.css?v1"></head>
+<title>Mi panel de afiliado</title><link rel="stylesheet" href="estilo.css?v2"></head>
 <body><div class="w">
 <h1>💸 Mi panel de afiliado</h1>
 
@@ -21,21 +21,30 @@
     <div class="k"><small>Total ganado</small><b id="tot"></b><small id="totc"></small></div>
     <div class="k"><small>Ya cobrado</small><b id="cob"></b><small id="cam"></small></div>
   </div>
+  <h2>🧠 Recuerda cómo ganas</h2>
+  <div class="mapa">
+    <div class="centro">🔑 <span id="micod2">Tu código</span></div>
+    <div class="ramas">
+      <div class="rama"><h3>Compartes</h3><ul><li>Copia el mensaje</li><li>Envíalo a tus contactos</li><li>Publícalo en tus redes</li></ul></div>
+      <div class="rama r"><h3>Tu cliente</h3><ul><li>Pide <span data-combo>el combo</span> en la app</li><li>Escribe tu código</li><li>Recibe <b data-desc>descuento especial</b></li></ul></div>
+      <div class="rama v ancho"><h3>Tú ganas</h3><ul><li>Cuenta solo cuando el pedido se entrega ✅</li><li>Si se cancela, no cuenta ❌</li><li>Cobras por Pago Móvil 💰</li></ul></div>
+    </div>
+  </div>
   <h2>Tus ventas</h2>
   <div class="card" style="padding:6px 10px"><table><thead><tr><th>Fecha</th><th>Cliente</th><th>Combos</th><th>Ganas</th></tr></thead><tbody id="vtas"></tbody></table></div>
   <p class="mini">Se actualiza sola cada minuto. Una venta cuenta cuando el pedido se entrega; si se cancela, no cuenta.</p>
   <button class="btn sec" id="salir" type="button">Salir</button>
 </div>
 </div>
-<script src="comun.js?v1"></script>
+<script src="comun.js?v2"></script>
 <script>
-const $=id=>document.getElementById(id); let C="",P="",T=0;
+const $=id=>document.getElementById(id); let C="",P="",T=0; REF.pintaDesc();
 try{ $("cod").value=localStorage.getItem("ref_cod")||""; }catch(_){}
 function cargar(){ return REF.rpc("ref_mi_panel",{p_codigo:C,p_pin:P}).then(r=>{
   if(!r||!r.ok){ $("panel").style.display="none"; $("login").style.display="block"; $("err").textContent=(r&&(r.error||r.message))||"No se pudo entrar"; clearInterval(T); try{localStorage.removeItem("ref_pin")}catch(_){} return; }
   $("login").style.display="none"; $("panel").style.display="block";
   $("nom").textContent="Hola, "+r.nombre.split(" ")[0]+(r.activo?"":" · ⚠️ Código desactivado");
-  $("micod").textContent=r.codigo;
+  $("micod").textContent=r.codigo; $("micod2").textContent=r.codigo;
   const cb=n=>n+" combo"+(n==1?"":"s");
   $("porcobrar").textContent=REF.$(r.por_cobrar); $("pm").textContent="Pago Móvil: "+r.pago_movil;
   $("hoy").textContent=REF.$(r.hoy.gana); $("hoyc").textContent=cb(r.hoy.combos);
@@ -44,7 +53,7 @@ function cargar(){ return REF.rpc("ref_mi_panel",{p_codigo:C,p_pin:P}).then(r=>{
   $("cob").textContent=REF.$(r.cobrado); $("cam").textContent=Number(r.en_camino)>0?"En camino: "+REF.$(r.en_camino):"";
   const est={entregado:"✅",pendiente:"⏳",cancelado:"❌"};
   $("vtas").innerHTML=r.ventas.length?r.ventas.map(v=>`<tr class="est-${v.estado}"><td>${REF.esc(String(v.fecha).slice(5).split("-").reverse().join("/"))}</td><td>${est[v.estado]||""} ${REF.esc(v.cliente||"Cliente")}</td><td>${v.combos}</td><td>${REF.$(v.gana)}${v.cobrado?" 💰":""}</td></tr>`).join(""):`<tr><td colspan="4">Todavía no tienes ventas. ¡Comparte tu código!</td></tr>`;
-  $("copiar").onclick=()=>{ const t="🥡 Pide el Combo Estrella de Aló Chinito con mi código "+r.codigo+" y págalo más barato. Descarga la app aquí: https://siganprobando.github.io/alochinito/menu-app/";
+  $("copiar").onclick=()=>{ const t=REF.mensaje(r.codigo);
     (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{ $("copiar").textContent="✅ Mensaje copiado"; }).catch(()=>prompt("Copia este mensaje:",t)); };
 }).catch(()=>{}); }
 $("login").onsubmit=e=>{ e.preventDefault(); $("err").textContent=""; C=$("cod").value.trim().toUpperCase(); P=$("pin").value.trim();

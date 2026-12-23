@@ -3,3 +3,7 @@ window.REF={URL:"https://bqyznlqpengcsvniuybq.supabase.co",ANON:"eyJhbGciOiJIUzI
 REF.rpc=function(fn,args){return fetch(REF.URL+"/rest/v1/rpc/"+fn,{method:"POST",headers:{"apikey":REF.ANON,"Authorization":"Bearer "+REF.ANON,"Content-Type":"application/json"},body:JSON.stringify(args||{})}).then(function(r){return r.json();});};
 REF.$=function(n){return "$"+Number(n||0).toFixed(2);};
 REF.esc=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});};
+REF.pct=function(normal,cod){normal=Number(normal||0);cod=Number(cod||0);if(!(normal>0)||!(cod<normal))return 0;return Math.round((normal-cod)/normal*100);};
+REF.desc=function(r){var p=r?REF.pct(r.precio_normal,r.precio_codigo):0;return p>0?p+"% de descuento":"descuento especial";};
+REF.pintaDesc=function(){REF.rpc("ref_info",{p_empresa:"alochinito"}).then(function(r){if(!r||!r.ok)return;REF.info=r;var d=REF.desc(r);document.querySelectorAll("[data-desc]").forEach(function(el){el.textContent=d;});document.querySelectorAll("[data-combo]").forEach(function(el){el.textContent=r.combo;});document.querySelectorAll("[data-empresa]").forEach(function(el){el.textContent=r.empresa;});}).catch(function(){});};
+REF.mensaje=function(cod){var r=REF.info||{};return "🥡 Pide el "+(r.combo||"Combo Estrella")+" de "+(r.empresa||"Aló Chinito")+" con mi código "+cod+" y llévatelo con "+REF.desc(r)+". Descarga la app aquí: https://siganprobando.github.io/alochinito/menu-app/";};

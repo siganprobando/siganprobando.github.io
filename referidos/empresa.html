@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Panel de referidos del restaurante</title><link rel="stylesheet" href="estilo.css?v1"></head>
+<title>Panel de referidos del restaurante</title><link rel="stylesheet" href="estilo.css?v2"></head>
 <body><div class="w">
 <h1>📊 Ventas con código</h1>
 <form class="card" id="login">
@@ -9,6 +9,15 @@
 </form>
 <div id="panel" style="display:none">
   <div class="card"><b id="emp"></b><div class="mini" id="combo"></div></div>
+  <h2>🧠 Mapa: así te traen clientes</h2>
+  <div class="mapa">
+    <div class="centro">🥡 <span data-combo>Combo Estrella</span></div>
+    <div class="ramas">
+      <div class="rama"><h3>Recomiendan</h3><ul><li>Personas comparten su código</li><li>En redes, familia y vecinos</li></ul></div>
+      <div class="rama r"><h3>Cliente nuevo</h3><ul><li>Descarga tu app</li><li>Pide el combo con código</li><li>Recibe <b id="pctemp">descuento especial</b></li></ul></div>
+      <div class="rama v ancho"><h3>Tu negocio</h3><ul><li>Más pedidos y más seguidores</li><li>Solo cuentan los pedidos entregados ✅</li><li>Aquí ves cada venta y la comisión pendiente</li></ul></div>
+    </div>
+  </div>
   <div class="grid">
     <div class="k big"><small>Comisión pendiente por pagar</small><b id="porpagar"></b></div>
     <div class="k"><small>Hoy</small><b id="hoy"></b><small id="hoyv"></small></div>
@@ -23,13 +32,13 @@
   <button class="btn sec" id="salir" type="button">Salir</button>
 </div>
 </div>
-<script src="comun.js?v1"></script>
+<script src="comun.js?v2"></script>
 <script>
 const $=id=>document.getElementById(id), E=new URLSearchParams(location.search).get("e")||"alochinito"; let K="",T=0;
 function cargar(){ return REF.rpc("ref_empresa_panel",{p_empresa:E,p_clave:K}).then(r=>{
   if(!r||!r.ok){ $("panel").style.display="none"; $("login").style.display="block"; $("err").textContent=(r&&r.error)||"Clave incorrecta"; clearInterval(T); try{localStorage.removeItem("ref_emp_"+E)}catch(_){} return; }
   $("login").style.display="none"; $("panel").style.display="block";
-  $("emp").textContent=r.empresa; $("combo").textContent=r.combo+" · normal "+REF.$(r.precio_normal)+" · con código "+REF.$(r.precio_codigo)+" · comisión "+Number(r.comision_pct)+"%";
+  $("emp").textContent=r.empresa; document.querySelectorAll("[data-combo]").forEach(el=>el.textContent=r.combo); $("pctemp").textContent=REF.desc(r); $("combo").textContent=r.combo+" · normal "+REF.$(r.precio_normal)+" · con código "+REF.$(r.precio_codigo)+" · comisión "+Number(r.comision_pct)+"%";
   const cb=x=>x.combos+" combo"+(x.combos==1?"":"s")+" · ventas "+REF.$(x.ventas);
   $("porpagar").textContent=REF.$(r.por_pagar);
   $("hoy").textContent=REF.$(r.hoy.comision); $("hoyv").textContent=cb(r.hoy);

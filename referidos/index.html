@@ -2,7 +2,7 @@
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Red de Afiliados Siganprobando · Gana dinero recomendando</title>
 <meta name="description" content="Regístrate gratis, recibe tu código y gana dinero cada vez que alguien compra el combo con tu código. Pago por Pago Móvil.">
-<link rel="stylesheet" href="estilo.css?v1"></head>
+<link rel="stylesheet" href="estilo.css?v2"></head>
 <body><div class="w">
 <section class="hero">
   <span class="tag">💸 Gana desde tu teléfono</span>
@@ -11,13 +11,24 @@
   <a class="btn" href="#registro">Quiero mi código</a>
 </section>
 
-<div class="card" id="gana" style="display:none"></div>
+<div class="card" id="gana">🥡 <b data-empresa>Aló Chinito</b> · <span data-combo>Combo Estrella</span><br>Con tu código el cliente se lo lleva con <b data-desc>descuento especial</b>.</div>
+
+<h2>🧠 Mapa: así funciona</h2>
+<div class="mapa">
+  <div class="centro">🔑 Tu código</div>
+  <div class="ramas">
+    <div class="rama"><h3>1. Te unes</h3><ul><li>Registro gratis</li><li>Recibes tu código al instante</li><li>Nadie paga por entrar</li></ul></div>
+    <div class="rama"><h3>2. Compartes</h3><ul><li>Familia y amigos</li><li>Vecinos</li><li>Tus redes</li></ul></div>
+    <div class="rama r"><h3>3. Tu cliente</h3><ul><li>Pide el combo en la app</li><li>Escribe tu código</li><li>Recibe <b data-desc>descuento especial</b></li></ul></div>
+    <div class="rama v"><h3>4. Tú ganas</h3><ul><li>Cuando el pedido se entrega</li><li>Cada compra con tu código</li><li>Cobras por Pago Móvil</li></ul></div>
+  </div>
+</div>
 
 <h2>¿Cómo funciona?</h2>
 <div class="card"><ol class="pasos">
   <li><b>Te registras gratis</b> aquí abajo y recibes tu código al instante.</li>
   <li><b>Compartes tu código</b> con familia, amigos, vecinos y en tus redes.</li>
-  <li><b>El cliente pide el combo</b> en la app del restaurante y escribe tu código. Solo con código obtiene el precio especial.</li>
+  <li><b>El cliente pide el combo</b> en la app del restaurante y escribe tu código. Solo con código obtiene el <b data-desc>descuento especial</b>.</li>
   <li><b>Cuando le entregan su pedido, ganas.</b> Lo ves en tu panel el mismo día.</li>
   <li><b>Cobras cada semana</b> por Pago Móvil.</li>
 </ol></div>
@@ -50,13 +61,10 @@
 
 <p class="mini" style="text-align:center;margin-top:30px">¿Ya tienes código? <a href="panel.html">Entra a tu panel</a></p>
 </div>
-<script src="comun.js?v1"></script>
+<script src="comun.js?v2"></script>
 <script>
 const $=id=>document.getElementById(id);
-REF.rpc("ref_info",{p_empresa:"alochinito"}).then(r=>{ if(!r||!r.ok) return;
-  $("gana").style.display="block";
-  $("gana").innerHTML=`🥡 <b>${REF.esc(r.empresa)}</b> · ${REF.esc(r.combo)}<br>Con tu código el cliente lo paga <b>${REF.$(r.precio_codigo)}</b> en vez de ${REF.$(r.precio_normal)}.`;
-}).catch(()=>{});
+REF.pintaDesc();
 $("f").onsubmit=e=>{ e.preventDefault(); $("err").textContent="";
   if(!$("acepto").checked){ $("err").textContent="Marca la casilla para continuar."; return; }
   const b=$("enviar"); b.disabled=true; b.textContent="Registrando…";
@@ -65,7 +73,7 @@ $("f").onsubmit=e=>{ e.preventDefault(); $("err").textContent="";
     if(!r||!r.ok){ $("err").textContent=(r&&(r.error||r.message))||"No se pudo registrar"; return; }
     try{ localStorage.setItem("ref_cod",r.codigo); }catch(_){}
     $("f").style.display="none"; $("listo").style.display="block"; $("micod").textContent=r.codigo; $("listo").scrollIntoView({behavior:"smooth"});
-    $("copiar").onclick=()=>{ const t="🥡 Pide el Combo Estrella de Aló Chinito con mi código "+r.codigo+" y págalo más barato. Descarga la app aquí: https://siganprobando.github.io/alochinito/menu-app/";
+    $("copiar").onclick=()=>{ const t=REF.mensaje(r.codigo);
       (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{ $("copiar").textContent="✅ Mensaje copiado"; }).catch(()=>prompt("Copia este mensaje:",t)); };
   }).catch(()=>{ b.disabled=false; b.textContent="Registrarme y obtener mi código"; $("err").textContent="Sin conexión. Intenta de nuevo."; });
 };
