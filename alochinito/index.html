@@ -415,7 +415,7 @@ body.neg-cerrado .card .btn,body.neg-cerrado #fi-ok,body.neg-cerrado #enviar{bac
   <div id="carro-items"></div>
   <textarea id="nota" style="display:none"></textarea>
   <div class="tot" id="carro-tot"></div>
-  <div id="datos" style="display:none"><input id="cli-nombre" placeholder="Tu nombre y apellido" autocomplete="name" autocapitalize="words" class="campo"><input id="cli-tel" placeholder="Tu teléfono" inputmode="tel" class="campo"><button type="button" class="btn sec" id="gps-btn">📍 Presiona aquí para enviar tu ubicación<br><small>(obligatorio para el delivery)</small></button><div id="gps-ok" style="margin:6px 0 8px;font-size:.9rem"></div><input id="cli-ref" type="hidden"><div id="pago-box"><b class="pago-t">💳</b><div id="pago-oficial" style="margin:0 0 8px;padding:8px 10px;border-radius:10px;background:rgba(255,80,60,.18);border:1px solid rgba(255,120,100,.5);font-size:.88rem;line-height:1.35"></div><div id="pago-ops"></div><div id="pago-datos"></div><a id="pago-wa" class="btn wa-btn" target="_blank" rel="noopener" style="display:none">📲 Pedir datos de pago por WhatsApp</a><input id="pago-ref" class="campo" placeholder="N.º de referencia o ID de la transacción" inputmode="numeric" style="display:none"><input id="pago-vuelto" class="campo" placeholder="¿Con cuánto pagas? (ej: $20)" style="display:none"></div></div>
+  <div id="datos" style="display:none"><input id="cli-nombre" placeholder="Tu nombre y apellido" autocomplete="name" autocapitalize="words" class="campo"><input id="cli-tel" placeholder="Tu teléfono" inputmode="tel" class="campo"><button type="button" class="btn sec" id="gps-btn">📍 Presiona aquí para enviar tu ubicación<br><small>(obligatorio)</small></button><div id="gps-ok" style="margin:6px 0 8px;font-size:.9rem"></div><input id="cli-ref" type="hidden"><div id="pago-box"><b class="pago-t">💳</b><div id="pago-oficial" style="margin:0 0 8px;padding:8px 10px;border-radius:10px;background:rgba(255,80,60,.18);border:1px solid rgba(255,120,100,.5);font-size:.88rem;line-height:1.35"></div><div id="pago-ops"></div><div id="pago-datos"></div><a id="pago-wa" class="btn wa-btn" target="_blank" rel="noopener" style="display:none">📲 Pedir datos de pago por WhatsApp</a><input id="pago-ref" class="campo" placeholder="N.º de referencia o ID de la transacción" inputmode="numeric" style="display:none"><input id="pago-vuelto" class="campo" placeholder="¿Con cuánto pagas? (ej: $20)" style="display:none"></div></div>
   <button class="btn" id="enviar">✅ Enviar pedido</button>
   <div id="seguimiento" style="display:none"></div><div id="pago-pedido" style="display:none"></div>
   <div id="acum" style="display:none"></div>
@@ -644,7 +644,7 @@ function pintarPagoPedido(){
     }).catch(()=>{ b.disabled=false; b.textContent="📨 Enviar referencia"; aviso("⚠️ Sin conexión, intenta de nuevo"); });
   };
 }
-// ===== 🏪 RETIRO EN EL LOCAL (autopedido): el cliente pide sin GPS ni delivery, recibe su código y paga en el local al recoger.
+// ===== 🏪 RETIRO EN EL LOCAL (autopedido): el cliente pide sin delivery (ubicación GPS obligatoria desde 2026-12-23), recibe su código y paga en el local al recoger.
 // Entra al sistema como el kiosco (Mesa "Kiosco"), así Caja, Cocina y TV ya lo muestran; la Nota lleva "🏪 Recoger en el local · Clave: 123 · Pago: … al recoger".
 const ES_CAJA=new URLSearchParams(location.search).get("caja")=="1";
 if(!MESA&&!KIOSCO&&!ES_CAJA){
@@ -668,8 +668,8 @@ if(!MESA&&!KIOSCO&&!ES_CAJA){
   $("datos").classList.add("sin-modo");
   $("pago-box").insertAdjacentHTML("beforebegin",`<div id="ret-box" style="display:none"><div class="rt-i">🏪 <b>Pasas tú a buscarlo.</b> Sin delivery. Al enviar te damos tu <b>código para recoger</b> y te avisamos aquí cuando esté listo.</div>
    <div style="font-size:.9rem">💳 Elige abajo cómo pagas. Pago Móvil o Binance: pagas ahora y escribes la referencia. Efectivo: pagas en caja.</div></div>`);
-  const ponModo=r=>{ RETIRO=r; MODO_OK=true; $("datos").classList.remove("sin-modo"); $("gps-btn").classList.toggle("pulsa",!r&&!GPS); if(!r&&!GPS) setTimeout(()=>{try{$("gps-btn").scrollIntoView({behavior:"smooth",block:"center"})}catch(e){}},150); $("modo-ent").querySelectorAll("button").forEach(b=>b.classList.toggle("on",(b.dataset.m=="1")==r));
-    $("gps-btn").style.display=r?"none":""; $("gps-ok").style.display=r?"none":""; $("ret-box").style.display=r?"block":"none"; pintarPagos();
+  const ponModo=r=>{ RETIRO=r; MODO_OK=true; $("datos").classList.remove("sin-modo"); $("gps-btn").classList.toggle("pulsa",!GPS); if(!GPS) setTimeout(()=>{try{$("gps-btn").scrollIntoView({behavior:"smooth",block:"center"})}catch(e){}},150); $("modo-ent").querySelectorAll("button").forEach(b=>b.classList.toggle("on",(b.dataset.m=="1")==r));
+    $("gps-btn").style.display=""; $("gps-ok").style.display=""; $("ret-box").style.display=r?"block":"none"; pintarPagos();
     try{localStorage.setItem("lc_modo_ent",r?"retiro":"delivery")}catch(e){} pintarCarro(); };
   $("modo-ent").querySelectorAll("button").forEach(b=>b.onclick=()=>ponModo(b.dataset.m=="1"));
 }
@@ -687,11 +687,12 @@ function enviarRetiro(q,ks){
   q.cliente=$("cli-nombre").value.trim(); q.tel=$("cli-tel").value.trim();
   if(!q.cliente||!q.tel){ aviso("Escribe tu nombre, apellido y teléfono"); return; }
   if(!nomApe(q.cliente)){ aviso("Escribe tu nombre y apellido (ej. María Pérez)"); $("cli-nombre").focus(); return; }
+  if(!GPS){ aviso("📍 Presiona «Enviar tu ubicación»: sin ella no se envía el pedido"); $("gps-btn").classList.add("pulsa"); try{$("gps-btn").scrollIntoView({behavior:"smooth",block:"center"})}catch(e){} return; }
   if(!PAGO){ aviso("Elige cómo vas a pagar"); try{$("pago-box").scrollIntoView({behavior:"smooth",block:"center"});}catch(e){} return; }
   const pref=$("pago-ref").value.trim(); if(!refValida(pref)) return;
   RPAGO=PAGO.efectivo?"Efectivo en caja":PAGO.nombre+" · Ref "+pref;
   const clave=claveRetiro(), nota=q.nota;
-  q.mesa="Kiosco"; q.nota=("🏪 Recoger en el local · Clave: "+clave+" · Pago: "+(PAGO.efectivo?"Efectivo al recoger":PAGO.nombre+" · Ref "+pref+" (pagado)")+(nota?" · "+nota:"")).slice(0,290);
+  q.mesa="Kiosco"; q.nota=("🏪 Recoger en el local · Clave: "+clave+" · Ubicación: "+GPS+" · Pago: "+(PAGO.efectivo?"Efectivo al recoger":PAGO.nombre+" · Ref "+pref+" (pagado)")+(nota?" · "+nota:"")).slice(0,290);
   $("enviar").disabled=true; $("enviar").textContent="Enviando…";
   enviarSistema(q).then(r=>{
     carro={}; $("nota").value=""; $("seguimiento").style.display="block"; pintarCarro(); $("enviar").textContent="✅ Enviar pedido"; aviso("✅ Pedido enviado");
