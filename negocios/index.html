@@ -887,7 +887,7 @@ function enCarro(n){ return carro[n]||0; }
 
 const esExtra=p=>/adicional|extra/i.test(p.cat||"");
 function pintar(){
-  const g=document.getElementById("grid"), V=productos;
+  const g=document.getElementById("grid"), V=productos.filter(p=>!esExtra(p)); // adicionales solo dentro de la ficha (usuario 24-dic)
   g.innerHTML=V.filter(p=>filtro=="Todos"||p.cat==filtro).map(p=>`
     <div class="card ${p.ok?"":"agotado"}" data-ver="${esc(p.nombre)}">
       ${/^https?:|^data:image|\.(jpe?g|png|webp)(\?|$)/i.test(p.foto)?`<img src="${esc(p.foto)}" alt="${esc(p.nombre)}" loading="lazy">`:`<div class="emo" aria-hidden="true">${esc(p.foto||"🍚")}</div>`}
