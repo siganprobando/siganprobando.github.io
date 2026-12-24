@@ -1,5 +1,5 @@
-/* Menú de abajo (2026-12-24): los botones flotantes (Nuevo pedido, Personal, Actualizar, campanita de avisos)
-   y los de arriba (Cerrar caja, Mi nombre, Salir) se juntan en un solo botón de configuración ⚙️ abajo a la derecha.
+/* Menú de configuración (2026-12-24; engranaje arriba a la derecha desde las 14:00): los botones flotantes (Nuevo pedido, Personal, Actualizar, campanita de avisos)
+   y los de arriba (Cerrar caja, Mi nombre, Salir) se juntan en un solo botón de configuración ⚙️ arriba a la derecha.
    No cambia lo que hace cada botón: el menú solo toca el botón original, que queda escondido. */
 (function () {
   var SEL = ["#ptel-btn", "#pers-btn", "#btn-actualizar", ".tono-fab", "#cerrar-caja-top", "#perfil", "#salir"];
@@ -7,10 +7,10 @@
   var st = document.createElement("style");
   st.textContent =
     ".ma-oculto{display:none!important}" +
-    "body{padding-bottom:86px!important}#ma-btn{position:fixed;right:14px;bottom:14px;z-index:950;border:0;border-radius:50%;width:60px;height:60px;padding:0;font-size:1.9rem;line-height:60px;text-align:center;background:linear-gradient(180deg,#ffd23f,#f4b400);color:#3a0507;box-shadow:0 6px 18px rgba(0,0,0,.45);cursor:pointer}" +
+    "header{padding-right:72px!important}#ma-btn{position:fixed;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:950;border:0;border-radius:50%;width:50px;height:50px;padding:0;font-size:1.6rem;line-height:50px;text-align:center;background:linear-gradient(180deg,#ffd23f,#f4b400);color:#3a0507;box-shadow:0 6px 18px rgba(0,0,0,.45);cursor:pointer}" +
     "#ma-velo{position:fixed;inset:0;z-index:960;background:rgba(0,0,0,.5);display:none}#ma-velo.on{display:block}" +
-    "#ma-hoja{position:fixed;left:0;right:0;bottom:0;z-index:970;background:#1a1113;border-radius:22px 22px 0 0;padding:14px 14px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.5);transform:translateY(105%);transition:transform .22s ease}" +
-    "#ma-hoja.on{transform:none}#ma-hoja .ma-raya{width:44px;height:5px;border-radius:9px;background:rgba(255,255,255,.25);margin:0 auto 12px}" +
+    "#ma-hoja{position:fixed;left:0;right:0;top:0;z-index:970;background:#1a1113;border-radius:0 0 22px 22px;padding:calc(14px + env(safe-area-inset-top)) 14px 10px;box-shadow:0 8px 30px rgba(0,0,0,.5);transform:translateY(-105%);transition:transform .22s ease;max-height:90vh;overflow:auto}" +
+    "#ma-hoja.on{transform:none}#ma-hoja .ma-raya{display:none}" +
     "#ma-hoja button{display:block;width:100%;margin:0 0 8px;padding:15px 16px;border:0;border-radius:14px;background:rgba(255,255,255,.08);color:#fff;font:inherit;font-weight:800;font-size:1.05rem;text-align:left;cursor:pointer}" +
     "#ma-hoja button.ma-rojo{background:rgba(229,57,53,.25);color:#ffb4ab}#ma-hoja button.ma-x{background:transparent;text-align:center;opacity:.8;margin:4px 0 0}";
   document.head.appendChild(st);
