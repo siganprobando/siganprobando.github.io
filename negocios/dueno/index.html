@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PIN de dueño · Aló Chinito</title><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<link rel="icon" href="../icono-192.png" type="image/png"><meta name="theme-color" content="#7a0d0d">
+<link rel="preconnect" href="https://fonts.gstatic.com"><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../comun/panel.css?v6"><link rel="stylesheet" href="../comun/alo3d.css?v3">
+<style>main{max-width:420px;margin:0 auto;padding:28px 16px}.caja{padding:20px;border-radius:18px;text-align:center}
+.caja img{width:84px;margin-bottom:6px}input{width:100%;text-align:center;font-size:1.4rem;letter-spacing:6px;margin:6px 0 10px}
+label{display:block;text-align:left;font-weight:700;margin-top:6px}#msg{min-height:1.3em;margin:8px 0}</style>
+</head><body class="app">
+<main><div class="caja vidrio" id="c"><img src="../logo.png" alt=""><h2>🔐 PIN de dueño</h2><p id="msg">Revisando enlace…</p></div></main>
+<script src="../config.js?v14"></script><script src="../comun/version.js?v2"></script>
+<script>
+(function(){
+const API=(window.LC||{}).API||"", $=id=>document.getElementById(id);
+const tok=(location.hash.match(/t=([0-9a-f]{64})/)||[])[1]||"";
+history.replaceState(null,"",location.pathname); // el enlace no queda en la barra
+const api=q=>fetch(API+"?"+new URLSearchParams(Object.assign({app:"lochinito"},q))).then(r=>r.json());
+const fin=h=>$("c").innerHTML=`<img src="../logo.png" alt="">${h}`;
+const malo=()=>fin(`<h2>⏰ Enlace no válido</h2><p>Este enlace ya se usó o venció (dura 30 minutos). Pide otro desde <b>Panel de control › Pagos › ¿Olvidaste el PIN?</b></p>`);
+if(!tok){ malo(); return; }
+api({accion:"duenotoken",token:tok}).then(r=>{ if(!r.ok){ malo(); return; }
+  const crear=r.tipo=="crear";
+  fin(`<h2>🔐 ${crear?"Crea tu PIN de dueño":"Pon tu PIN nuevo"}</h2><p class="gris" style="font-size:.9rem">De 6 a 8 números. Protege los datos de cobro en Panel de control › Pagos. No lo compartas con el personal.</p>
+    <label>PIN nuevo</label><input id="p1" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password">
+    <label>Repite el PIN</label><input id="p2" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password">
+    <div id="msg"></div><button class="b3d verde" id="ok" style="width:100%">💾 Guardar PIN</button>`);
+  $("ok").onclick=()=>{ const a=$("p1").value.trim(), b=$("p2").value.trim();
+    if(!/^\d{6,8}$/.test(a)){ $("msg").textContent="El PIN debe tener de 6 a 8 números."; return; }
+    if(a!==b){ $("msg").textContent="Los dos PIN no son iguales."; return; }
+    const bt=$("ok"); bt.disabled=true; bt.textContent="Guardando…";
+    api({accion:"duenopin",token:tok,pinnuevo:a}).then(r=>{ bt.disabled=false; bt.textContent="💾 Guardar PIN";
+      if(r.ok){ fin(`<h2>✅ PIN ${crear?"creado":"cambiado"}</h2><p>Ya puedes abrir <b>Panel de control › Pagos</b> con tu PIN de dueño. Te enviamos un aviso al correo.</p>`); return; }
+      if(r.error=="ENLACE"){ malo(); return; } $("msg").textContent="⚠️ "+r.error; })
+    .catch(()=>{ bt.disabled=false; bt.textContent="💾 Guardar PIN"; $("msg").textContent="Sin conexión. Intenta de nuevo."; }); };
+}).catch(()=>{ $("msg").textContent="Sin conexión. Recarga la página."; });
+})();
+</script>
+</body></html>

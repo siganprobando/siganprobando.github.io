@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Mi negocio</title><link rel="stylesheet" href="../referidos/estilo.css?v2">
+<style>.lk{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #3a2214}.lk a{font-weight:800}.pin{font-family:ui-monospace,monospace;font-size:1.3rem;font-weight:900;color:#ffd23f}.chk{display:flex;gap:8px;align-items:center;margin:6px 0}.chk input{width:auto}</style></head>
+<body><div class="w">
+<h1>🏪 Mi negocio</h1>
+<form class="card" id="login">
+  <label>Código del negocio</label><input id="n" required autocapitalize="none">
+  <label>Correo</label><input id="email" type="email" required>
+  <label>Clave</label><input id="clave" type="password" required>
+  <button class="btn">Entrar</button><div class="err" id="err"></div>
+  <p class="mini">¿Todavía no tienes negocio? <a href="registro.html">Regístralo aquí</a></p>
+</form>
+<div id="panel" style="display:none">
+  <div class="card"><h2 id="tit" style="margin-top:0"></h2><div id="est"></div></div>
+  <div class="card" id="cardLinks"><h2 style="margin-top:0">🔗 Tus pantallas</h2><div id="links"></div>
+    <p class="mini">Abre cada enlace en el teléfono o TV que corresponda. Caja, cocina, motorizado y TV entran con el PIN de abajo (o con correo y clave si les asignas una).</p></div>
+  <div class="card"><h2 style="margin-top:0">🔑 PIN de cada pantalla</h2><div id="pines"></div></div>
+  <div class="card"><h2 style="margin-top:0">🛵 Motorizados <span id="nm" class="mini"></span></h2><div id="motos"></div>
+    <p class="mini">Los motorizados se registran desde su pantalla y la Caja los aprueba. Aquí les asignas su clave.</p></div>
+  <div class="card"><h2 style="margin-top:0">👥 Caja y cocina con correo</h2><div id="equipo"></div>
+    <p class="mini">Se agregan desde el Panel de control. Aquí les asignas su clave.</p></div>
+  <form class="card" id="aj"><h2 style="margin-top:0">⚙️ Ajustes</h2>
+    <label>Ubicación del local (latitud,longitud)</label><div class="fila"><input id="local" placeholder="8.597113,-71.151578"><button type="button" id="gps" class="btn sec" style="margin:0;flex:0 0 110px">📍 Aquí</button></div>
+    <label>Pago al motorizado por km ($)</label><input id="km" inputmode="decimal">
+    <label>WhatsApp del negocio (58412...)</label><input id="wa" inputmode="numeric">
+    <label>Formas de pago</label>
+    <label class="chk"><input type="checkbox" value="pagomovil">Pago Móvil</label>
+    <label class="chk"><input type="checkbox" value="binance">Binance</label>
+    <label class="chk"><input type="checkbox" value="efectivo">Efectivo</label>
+    <button class="btn">Guardar ajustes</button><div id="ajm"></div></form>
+  <div class="card"><h2 style="margin-top:0">🎟️ Combo con código de referido</h2><div id="combo"></div></div>
+  <button class="btn sec" id="salir">Salir</button>
+</div></div>
+<script src="../referidos/comun.js?v1"></script>
+<script>
+const $=id=>document.getElementById(id), esc=REF.esc;
+let C=null, D=null;
+try{ const g=JSON.parse(sessionStorage.getItem("mt_dueno")||"null"); if(g) C=g; }catch(e){}
+const q=new URLSearchParams(location.search); $("n").value=q.get("n")||localStorage.getItem("mt_n")||"";
+function base(){ return location.origin+location.pathname.replace(/mi\.html$/,""); }
+function entrar(){ return REF.rpc("mt_dueno",{p_id:C.n,p_email:C.email,p_clave:C.clave}).then(r=>{ if(!r||!r.ok) throw new Error((r&&r.error)||"Error"); D=r; pintar(); }); }
+$("login").onsubmit=e=>{ e.preventDefault(); $("err").textContent=""; C={n:$("n").value.trim().toLowerCase(),email:$("email").value.trim(),clave:$("clave").value};
+  entrar().then(()=>sessionStorage.setItem("mt_dueno",JSON.stringify(C))).catch(x=>{ $("err").textContent=x.message; C=null; }); };
+$("salir").onclick=()=>{ sessionStorage.removeItem("mt_dueno"); location.reload(); };
+function pintar(){
+  $("login").style.display="none"; $("panel").style.display="block";
+  $("tit").textContent=D.nombre;
+  const act=D.estado==="activo";
+  $("est").innerHTML=act?'<span class="ok">✅ Activo</span>':'<span class="err">⏳ '+(D.estado==="pendiente"?"Esperando aprobación":"No activo ("+esc(D.estado)+")")+'</span>';
+  [...document.querySelectorAll("#panel .card")].slice(1).forEach(c=>c.style.display=act?"block":"none");
+  if(!act) return;
+  const b=base(), n=encodeURIComponent(D.id);
+  const L=[["🛍️ Menú para clientes", b+"?n="+n],["💵 Caja", b+"caja/?n="+n],["👨‍🍳 Cocina", b+"cocina/?n="+n],["📺 TV de cocina", b+"tv/?n="+n],["🛵 Motorizado", b+"motorizado/?n="+n],["📊 Panel de control (dueño)", b+"panel/?n="+n]];
+  $("links").innerHTML=L.map(x=>`<div class="lk"><a href="${x[1]}" target="_blank">${x[0]}</a><button type="button" class="btn sec" style="margin:0;width:auto;padding:8px 12px" data-c="${esc(x[1])}">Copiar</button></div>`).join("");
+  $("links").querySelectorAll("[data-c]").forEach(bt=>bt.onclick=()=>{ (navigator.clipboard?navigator.clipboard.writeText(bt.dataset.c):Promise.reject()).then(()=>{bt.textContent="✅";setTimeout(()=>bt.textContent="Copiar",1500);}).catch(()=>prompt("Copia:",bt.dataset.c)); });
+  const P=D.pines||{}, nomb={caja:"Caja",cocina:"Cocina",repartidor:"Motorizado",mesero:"Mesero",encargado:"Encargado"};
+  $("pines").innerHTML=Object.keys(nomb).filter(k=>P[k]).map(k=>`<div class="lk"><span>${nomb[k]}</span><span class="pin">${esc(P[k])}</span></div>`).join("");
+  $("nm").textContent="("+D.motos.length+" de "+D.max_motos+")";
+  const fila=(t,x)=>`<div class="lk"><span>${esc(x.nombre||"")}<br><small class="mini">${esc(x.email)} · ${x.clave?"con clave":"sin clave"}</small></span><button type="button" class="btn sec" style="margin:0;width:auto;padding:8px 12px" data-t="${t}" data-e="${esc(x.email)}">Asignar clave</button></div>`;
+  $("motos").innerHTML=D.motos.length?D.motos.map(x=>fila("moto",x)).join(""):'<p class="mini">Todavía no hay motorizados aprobados.</p>';
+  $("equipo").innerHTML=D.equipo.length?D.equipo.map(x=>fila(x.rol,x).replace(esc(x.nombre||""),esc((x.nombre||"")+" · "+x.rol))).join(""):'<p class="mini">Nadie agregado con correo.</p>';
+  document.querySelectorAll("[data-t]").forEach(bt=>bt.onclick=()=>{ const nv=prompt("Nueva clave para "+bt.dataset.e+" (mínimo 6). Dísela en persona."); if(!nv) return;
+    REF.rpc("mt_dueno_clave_equipo",{p_id:C.n,p_email:C.email,p_clave:C.clave,p_tipo:bt.dataset.t,p_quien:bt.dataset.e,p_nueva:nv}).then(r=>{ alert(r&&r.ok?"✅ Clave asignada":"⚠️ "+((r&&r.error)||"Error")); entrar(); }); });
+  const a=D.ajustes||{}; $("local").value=a.local||""; $("km").value=a.km_moto!=null?a.km_moto:""; $("wa").value=a.wa||"";
+  document.querySelectorAll("#aj input[type=checkbox]").forEach(c=>c.checked=(a.pagos||[]).indexOf(c.value)>=0);
+  const k=D.combo;
+  $("combo").innerHTML=k?`<p><b>${esc(k.combo)}</b>: ${REF.desc(k)} con código.</p><p class="mini">El producto del menú debe llamarse exactamente «${esc(k.combo)}».</p>`:'<p class="mini">Todavía no tienes combo en la red de afiliados. Se activa cuando lo acuerdes con el administrador.</p>';
+}
+$("gps").onclick=()=>navigator.geolocation&&navigator.geolocation.getCurrentPosition(p=>{ $("local").value=p.coords.latitude.toFixed(6)+","+p.coords.longitude.toFixed(6); },()=>alert("No se pudo leer la ubicación"),{enableHighAccuracy:true});
+$("aj").onsubmit=e=>{ e.preventDefault(); const pagos=[...document.querySelectorAll("#aj input[type=checkbox]:checked")].map(c=>c.value);
+  if(!pagos.length){ $("ajm").innerHTML='<div class="err">Elige al menos una forma de pago</div>'; return; }
+  REF.rpc("mt_dueno_ajustes",{p_id:C.n,p_email:C.email,p_clave:C.clave,p_ajustes:{local:$("local").value.trim(),km_moto:$("km").value.trim().replace(",","."),wa:$("wa").value.replace(/\D/g,""),pagos}}).then(r=>{
+    $("ajm").innerHTML=r&&r.ok?'<div class="ok">✅ Guardado. Las pantallas lo toman al recargar.</div>':'<div class="err">'+esc((r&&r.error)||"Error")+'</div>'; if(r&&r.ok){ D.ajustes=r.ajustes; try{ Object.keys(sessionStorage).filter(x=>x.indexOf("mt_info_")==0).forEach(x=>sessionStorage.removeItem(x)); }catch(e){} } }); };
+if(C) entrar().catch(()=>{ sessionStorage.removeItem("mt_dueno"); C=null; });
+</script></body></html>

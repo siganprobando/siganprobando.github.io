@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Negocios · Control</title><link rel="stylesheet" href="../referidos/estilo.css?v2"></head>
+<body><div class="w">
+<h1>🏢 Negocios</h1>
+<form class="card" id="login"><label>Clave de administrador (la misma de la red de afiliados)</label><input id="clave" type="password" required>
+  <button class="btn">Entrar</button><div class="err" id="err"></div></form>
+<div id="panel" style="display:none">
+  <div class="grid"><div class="k"><small>Negocios activos</small><b id="nact"></b></div><div class="k"><small>Pendientes</small><b id="npen"></b></div>
+  <div class="k" style="grid-column:1/-1"><small>Base de datos usada (de 500 MB gratis)</small><b id="mb"></b></div></div>
+  <div id="lista"></div>
+  <a class="btn sec" href="../referidos/admin.html">Ir a la red de afiliados (combos y pagos)</a>
+</div></div>
+<script src="../referidos/comun.js?v1"></script>
+<script>
+const $=id=>document.getElementById(id), esc=REF.esc; let T=sessionStorage.getItem("mt_adm")||"";
+function cargar(){ return REF.rpc("mt_admin",{p_token:T}).then(r=>{ if(!r||!r.ok) throw new Error((r&&r.error)||"Error"); pintar(r); }); }
+$("login").onsubmit=e=>{ e.preventDefault(); T=$("clave").value; cargar().then(()=>sessionStorage.setItem("mt_adm",T)).catch(x=>$("err").textContent=x.message); };
+function pintar(r){
+  $("login").style.display="none"; $("panel").style.display="block";
+  const N=r.negocios; $("nact").textContent=N.filter(x=>x.estado=="activo").length; $("npen").textContent=N.filter(x=>x.estado=="pendiente").length; $("mb").textContent=r.tamano_mb+" MB";
+  const nom={pendiente:"⏳ Pendiente",activo:"✅ Activo",bloqueado:"⛔ Bloqueado",rechazado:"✖️ Rechazado"};
+  $("lista").innerHTML=N.length?N.slice().reverse().map(x=>`<div class="card"><b>${esc(x.nombre)}</b> <span class="mini">(${esc(x.id)})</span><br>
+    <span class="mini">${esc(x.email)} · ${esc(x.telefono)}</span><br>${nom[x.estado]||esc(x.estado)} · 🛵 ${x.motos||0}/${x.max_motos} · ${x.pedidos_semana} pedidos guardados
+    <div class="fila" style="margin-top:8px">${x.estado!="activo"?`<button class="btn" style="margin:0" data-a="activo" data-i="${esc(x.id)}">Aprobar</button>`:""}${x.estado=="activo"?`<button class="btn sec" style="margin:0" data-a="bloqueado" data-i="${esc(x.id)}">Bloquear</button>`:""}${x.estado=="pendiente"?`<button class="btn sec" style="margin:0" data-a="rechazado" data-i="${esc(x.id)}">Rechazar</button>`:""}
+    <button class="btn sec" style="margin:0" data-m="${esc(x.id)}" data-v="${x.max_motos}">Límite motos</button></div></div>`).join(""):'<p class="card mini">Todavía no hay negocios registrados.</p>';
+  document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{ if(!confirm("¿Seguro?")) return; b.disabled=true;
+    REF.rpc("mt_admin_estado",{p_token:T,p_id:b.dataset.i,p_estado:b.dataset.a}).then(x=>{ if(!x||!x.ok){ alert((x&&x.error)||"Error"); return cargar(); }
+      return (x.recalcular?fetch(REF.URL+"/functions/v1/mt/"+b.dataset.i+"?recalcular=1").catch(()=>{}):Promise.resolve()).then(cargar); }); });
+  document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{ const v=prompt("Máximo de motorizados para "+b.dataset.m,b.dataset.v); if(!v) return;
+    REF.rpc("mt_admin_motos",{p_token:T,p_id:b.dataset.m,p_max:parseInt(v,10)}).then(x=>{ if(!x||!x.ok) alert((x&&x.error)||"Error"); cargar(); }); });
+}
+if(T) cargar().catch(()=>{ T=""; sessionStorage.removeItem("mt_adm"); });
+</script></body></html>

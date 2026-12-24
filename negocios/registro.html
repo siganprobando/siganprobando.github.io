@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Registra tu negocio · Sistema de pedidos</title><link rel="stylesheet" href="../referidos/estilo.css?v2"></head>
+<body><div class="w">
+<div class="hero"><span class="tag">Prueba</span><h1>🛵 Tu propio sistema de pedidos</h1>
+<p>Menú para tus clientes, caja, cocina, TV y motorizados. Tus clientes piden desde la app y tú controlas todo.</p></div>
+<form class="card" id="f">
+  <label>Nombre del negocio</label><input id="nombre" required maxlength="60" placeholder="Ej.: Arepera La Esquina">
+  <label>Código del negocio (va en tu enlace)</label><input id="id" required maxlength="20" placeholder="Ej.: laesquina" autocapitalize="none">
+  <div class="mini">Solo letras y números, sin espacios. Tu menú quedará en: <b id="ej">…/negocios/?n=codigo</b></div>
+  <label>Tu correo</label><input id="email" type="email" required>
+  <label>Teléfono (WhatsApp)</label><input id="tel" required placeholder="04121234567">
+  <label>Crea tu clave (mínimo 6)</label><input id="c1" type="password" required minlength="6">
+  <label>Repite la clave</label><input id="c2" type="password" required minlength="6">
+  <button class="btn" id="b">Registrar mi negocio</button><div class="err" id="err"></div>
+</form>
+<div class="card" id="listo" style="display:none"><h2>✅ ¡Registro enviado!</h2>
+<p>Tu negocio queda <b>pendiente de aprobación</b>. Cuando lo aprueben, entra a <a href="mi.html">Mi negocio</a> con tu correo y clave para ver tus enlaces y claves de acceso.</p></div>
+</div>
+<script src="../referidos/comun.js?v1"></script>
+<script>
+const $=id=>document.getElementById(id);
+const limpia=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"").slice(0,20);
+$("nombre").oninput=()=>{ if(!$("id").dataset.t){ $("id").value=limpia($("nombre").value); pinta(); } };
+$("id").oninput=()=>{ $("id").dataset.t=1; $("id").value=limpia($("id").value); pinta(); };
+function pinta(){ $("ej").textContent=location.origin+location.pathname.replace(/registro\.html$/,"")+"?n="+($("id").value||"codigo"); }
+pinta();
+$("f").onsubmit=e=>{ e.preventDefault(); $("err").textContent="";
+  if($("c1").value!==$("c2").value){ $("err").textContent="Las claves no coinciden"; return; }
+  $("b").disabled=true;
+  REF.rpc("mt_registrar",{p_id:$("id").value,p_nombre:$("nombre").value,p_email:$("email").value,p_telefono:$("tel").value,p_clave:$("c1").value}).then(r=>{
+    $("b").disabled=false;
+    if(r&&r.ok){ $("f").style.display="none"; $("listo").style.display="block"; } else $("err").textContent=(r&&r.error)||"No se pudo registrar";
+  }).catch(()=>{ $("b").disabled=false; $("err").textContent="Sin conexión, intenta de nuevo"; });
+};
+</script></body></html>
