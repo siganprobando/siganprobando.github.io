@@ -453,6 +453,7 @@ function verReporte(alCerrar){
       ${info?`<div style="text-align:center"><span class="bs-info">💱 ${esc(info)}</span><br><small>Cada pedido va en Bs con la tasa del día en que se hizo.</small></div>`:""}
       ${r.rechazados?`<div class="rp-av2 falta">✕ ${r.rechazados} rechazado${r.rechazados==1?"":"s"}</div>`:""}
       ${r.sinMotorizado.length?`<div class="rp-av2 falta">⚠️ Sin motorizado todavía: ${r.sinMotorizado.map(x=>"N.º "+esc(x.num)+" ("+esc(x.estado)+")").join(", ")}</div>`:""}
+      ${(r.personal||[]).length?`<h4>👷 Comida del personal (no suma a las ventas)</h4><table><tr><th>N.º</th><th>Trabajador · pedido</th><th class="r">Valor</th></tr>${r.personal.map(x=>`<tr><td>${esc(x.num)}</td><td><b>${esc(x.cliente||"")}</b><br><small>${esc(String(x.pedido||"").replace(/\n/g," · "))} · ${esc(x.pago||"")}</small></td><td class="r">$${Number(x.total||0).toFixed(2)}</td></tr>`).join("")}<tr><td></td><td><b>Total personal</b></td><td class="r"><b>$${Number(r.personalTotal||0).toFixed(2)}</b></td></tr></table>`:""}
       <h4>🛵 Motorizados</h4>${motos||"<p class='rp-vacio'>Ningún motorizado tomó pedidos.</p>"}
       ${tks?`<h4>🧾 Tickets de clientes (mesas)</h4><small>Recibos que se le dieron a cada cliente al cobrar.</small><table><tr><th>Ticket</th><th class="r">Total</th><th class="r">PDF</th></tr>${tks}</table>`:""}
       <div class="rep-bts"><a target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(textoReporte(r))}">🟢 Enviar por WhatsApp</a>
@@ -696,7 +697,10 @@ function verCocineras(){ if(ROL!="cocina"||$("coc-btn")) return;
 function verPedTel(){ if(ROL!="caja"||$("ptel-btn")) return;
   const b=document.createElement("button"); b.id="ptel-btn"; b.type="button"; b.textContent="📞 Nuevo pedido"; document.body.appendChild(b);
   const st=document.createElement("style"); st.textContent="#ptel-btn{position:fixed;right:14px;bottom:14px;z-index:900;border:0;border-radius:999px;padding:15px 20px;font:inherit;font-weight:800;font-size:1.05rem;box-shadow:0 6px 18px rgba(0,0,0,.35);background:#2e7d4f;color:#fff}"; document.head.appendChild(st);
-  b.onclick=()=>{ if(!PIN) return pedirPin(); location.href="../?caja=1"; }; }
+  b.onclick=()=>{ if(!PIN) return pedirPin(); location.href="../?caja=1"; };
+  const b2=document.createElement("button"); b2.id="pers-btn"; b2.type="button"; b2.textContent="👷 Personal"; document.body.appendChild(b2);
+  b2.style.cssText="position:fixed;right:14px;bottom:76px;z-index:900;border:0;border-radius:999px;padding:13px 18px;font:inherit;font-weight:800;font-size:1rem;box-shadow:0 6px 18px rgba(0,0,0,.35);background:#5a3a22;color:#fff";
+  b2.onclick=()=>{ if(!PIN) return pedirPin(); location.href="../?caja=1&personal=1"; }; }
 function pintaTv(){ const b=$("tv-btn"); if(!b) return; b.classList.toggle("on",!!TV_ON); b.textContent=TV_ON?"📺 TV encendida · Apagar":"📺 Encender TV"; }
 if($("tickets")) $("tickets").onclick=()=>verTickets();
 function cerrarCaja(p){

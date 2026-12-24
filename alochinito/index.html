@@ -1004,18 +1004,20 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(
 (function(){
 if(new URLSearchParams(location.search).get("caja")!="1") return;
 if(!localStorage.getItem("es_caja")&&!localStorage.getItem("pin_caja")){ location.replace("caja/"); return; }
-let RETIRA=false;
+let RETIRA=false; const PERSONAL=new URLSearchParams(location.search).get("personal")=="1";
 const st=document.createElement("style"); st.textContent=`#bot-btn,#bot,#chin,#pago-wa,#pago-oficial{display:none!important}
 #cj-bar{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:10px;background:#2e7d4f;color:#fff;padding:10px 12px;font-weight:800}
 #cj-bar button{border:0;border-radius:10px;padding:9px 12px;font:inherit;font-weight:800;background:rgba(0,0,0,.25);color:#fff}
 #cj-modo{display:flex;gap:8px;margin:8px 0}#cj-modo button{flex:1;padding:12px;border-radius:12px;border:2px solid #2e7d4f;background:#fff;color:#2e7d4f;font:inherit;font-weight:800}
 #cj-modo button.on{background:#2e7d4f;color:#fff}`; document.head.appendChild(st);
-const bar=document.createElement("div"); bar.id="cj-bar"; bar.innerHTML=`<button id="cj-vol">‹ Caja</button><span>📞 Pedido por teléfono</span>`; document.body.prepend(bar);
+const bar=document.createElement("div"); bar.id="cj-bar"; bar.innerHTML=`<button id="cj-vol">‹ Caja</button><span>${PERSONAL?"👷 Personal de trabajo":"📞 Pedido por teléfono"}</span>`; document.body.prepend(bar); if(PERSONAL) bar.style.background="#5a3a22";
 $("cj-vol").onclick=()=>{ if(Object.values(carro).some(x=>x>0)&&!confirm("¿Salir sin enviar este pedido?")) return; location.href="caja/"; };
 $("cli-nombre").placeholder="Nombre y apellido del cliente"; $("cli-tel").placeholder="Teléfono del cliente";
 $("datos").insertAdjacentHTML("afterbegin",`<div id="cj-modo"><button type="button" data-m="0" class="on">🛵 Delivery</button><button type="button" data-m="1">🏪 Recoge en el local</button></div>`);
 $("gps-btn").insertAdjacentHTML("beforebegin",`<div id="cj-env"><input id="cj-ubi" class="campo" placeholder="📍 Pega la ubicación de WhatsApp o escribe la dirección"><input id="cj-del" class="campo" inputmode="decimal" placeholder="🛵 Delivery $ (si no hay ubicación)" style="display:none"></div>`);
 $("gps-btn").style.display="none";
+if(PERSONAL){ RETIRA=true; $("cj-modo").style.display="none"; $("cj-env").style.display="none"; $("cli-nombre").placeholder="Nombre y apellido del trabajador"; $("cli-tel").placeholder="Teléfono (opcional)";
+  $("datos").insertAdjacentHTML("afterbegin",`<div style="background:#fff4e5;border:2px solid #5a3a22;border-radius:12px;padding:10px;margin:8px 0;font-weight:700">👷 Comida del personal: sale aparte en el cierre y no suma a las ventas. Elige la forma de pago solo si el trabajador paga algo.</div>`); }
 const ubi=()=>{ const t=$("cj-ubi").value, mm=t.match(/(-?\d{1,2}\.\d{3,})\s*[, ]\s*(-?\d{1,3}\.\d{3,})/);
   GPS=mm?mm[1]+","+mm[2]:""; $("gps-ok").textContent=mm?"✅ Ubicación leída, delivery calculado":(t.trim()?"Sin coordenadas: escribe el delivery a mano":"");
   $("cj-del").style.display=(!mm&&t.trim())?"block":"none"; pintarCarro(); };
@@ -1027,12 +1029,13 @@ const nuevo=()=>{ carro={}; $("nota").value=""; ["cli-nombre","cli-tel","cj-ubi"
 $("enviar").onclick=()=>{
   const {ks}=ultimo; if(!ks.length) return aviso("Agrega los platos del pedido");
   const cli=$("cli-nombre").value.trim(), tel=$("cli-tel").value.trim(), nota=$("nota").value.trim();
-  if(!cli||!tel) return aviso("Escribe el nombre y el teléfono del cliente");
+  if(!cli||(!tel&&!PERSONAL)) return aviso("Escribe el nombre y el teléfono del cliente");
   if(!nomApe(cli)) return aviso("Escribe nombre y apellido del cliente");
   const sub=ks.reduce((a,k)=>a+carro[k]*n((productos.find(p=>p.nombre==k)||{}).precio),0);
   const q={tipo:"pedido",mesa:RETIRA?"Kiosco":"",pedido:ks.map(k=>carro[k]+" x "+k).join("\n"),cliente:cli,tel};
   const pref=$("pago-ref").value.trim(), vu=$("pago-vuelto").value.trim(), pg=PAGO?PAGO.nombre+(pref?" · Ref "+pref:"")+(vu?" · paga con "+vu:""):"";
-  if(RETIRA){ q.total=sub.toFixed(2); q.nota=("📞 Por teléfono · Recoge en el local · "+cli+" · "+tel+(pg?" · Pago: "+pg:"")+(nota?" · "+nota:"")).slice(0,290); }
+  if(PERSONAL){ q.total=sub.toFixed(2); q.tel=tel||"-"; q.nota=("👷 Personal de trabajo · Recoge en el local · "+cli+(tel?" · "+tel:"")+" · Pago: "+(pg||"Sin cobro")+(nota?" · "+nota:"")).slice(0,290); }
+  else if(RETIRA){ q.total=sub.toFixed(2); q.nota=("📞 Por teléfono · Recoge en el local · "+cli+" · "+tel+(pg?" · Pago: "+pg:"")+(nota?" · "+nota:"")).slice(0,290); }
   else {
     const dir=$("cj-ubi").value.trim().replace(/·/g,"-"); if(!dir) return aviso("Pega la ubicación o escribe la dirección");
     if(!PAGO) return aviso("Elige cómo va a pagar");
@@ -1042,7 +1045,7 @@ $("enviar").onclick=()=>{
   }
   $("enviar").disabled=true; $("enviar").textContent="Enviando…";
   enviarSistema(q).then(r=>{ $("enviar").disabled=false; $("enviar").textContent="✅ Enviar pedido";
-    alert("✅ Pedido N.º "+(r.num||"")+" cargado. Ya está en Caja para aprobarlo y pasarlo a Cocina."); nuevo();
+    alert((PERSONAL?"👷 ":"✅ ")+"Pedido N.º "+(r.num||"")+" cargado. Ya está en Caja para aprobarlo y pasarlo a Cocina."); nuevo();
   }).catch(e=>{ $("enviar").disabled=false; $("enviar").textContent="✅ Enviar pedido"; aviso("⚠️ "+e.message); });
 };
 setTimeout(()=>{ try{ localStorage.removeItem("sg_pedido"); clearInterval(seguir); SG=null; }catch(e){} $("seguimiento").style.display="none"; pintarCarro(); },50);
