@@ -10,7 +10,7 @@ button,a.b{display:block;width:100%;box-sizing:border-box;font-size:1.15rem;padd
 <div class="c"><img src="../logo.png" alt=""><h2>⚙️ Crea tu clave</h2>
 <div id="f"><input id="c1" type="password" autocomplete="new-password" placeholder="Clave nueva (mínimo 6)"><input id="c2" type="password" autocomplete="new-password" placeholder="Repite la clave"><div id="m"></div><button id="g">Guardar clave</button></div>
 <a class="b" id="ir" href="./" style="display:none">Ir al Panel de control</a></div>
-<script src="../config.js?v14"></script><script src="../comun/version.js?v2"></script><script>
+<script src="../config.js?v15"></script><script src="../comun/version.js?v2"></script><script>
 const t=new URLSearchParams(location.search).get("t")||"", $=i=>document.getElementById(i);
 if(!t){ $("m").textContent="Enlace incompleto. Pide otro desde el Panel de control."; $("g").disabled=true; }
 $("g").onclick=()=>{ const a=$("c1").value,b=$("c2").value;

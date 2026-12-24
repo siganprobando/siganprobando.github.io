@@ -20,7 +20,7 @@
       L.map(function (x) { return '<div class="neg-l"><a href="' + x[1] + '" target="_blank">' + x[0] + '</a><button type="button" data-cp="' + e(x[1]) + '">Copiar</button></div>'; }).join("") + '</div>' +
       '<div class="neg-c"><h3>🎨 Tu marca</h3>' +
       '<label>Logo</label><div class="neg-img"><img id="ng-lv" src="' + e(a.logo || "../logo.png") + '" alt=""><label class="neg-b">📷 Cambiar logo<input id="ng-l" type="file" accept="image/*" hidden></label></div>' +
-      '<label>Fondo de la portada del menú</label><div class="neg-img"><img id="ng-fv" src="' + e(a.fondo || "../portada.jpg") + '" alt="" style="width:120px;height:70px;border-radius:10px"><label class="neg-b">🖼️ Cambiar fondo<input id="ng-f" type="file" accept="image/*" hidden></label></div>' +
+      '<label>Fondo de la portada del menú</label><div class="neg-img"><img id="ng-fv" src="' + e(a.fondo || "data:image/gif;base64,R0lGODlhAQABAAAAACw=") + '" alt="" style="width:120px;height:70px;border-radius:10px"><label class="neg-b">🖼️ Cambiar fondo<input id="ng-f" type="file" accept="image/*" hidden></label></div>' +
       '<label>Color principal</label><div class="neg-img"><input id="ng-c" type="color" value="' + e(a.color || "#ffd23f") + '" style="width:70px;height:46px;padding:2px;border-radius:10px"><button type="button" id="ng-cq" class="neg-b">Quitar color</button></div></div>' +
       '<div class="neg-c"><h3>📍 Local y delivery</h3>' +
       '<label>Ubicación del local (desde aquí se mide el delivery)</label><div class="neg-img"><input id="ng-u" value="' + e(a.local || "") + '" placeholder="Toca el botón estando en el local"><button type="button" id="ng-g" class="neg-b">📍 Estoy aquí</button></div>' +
