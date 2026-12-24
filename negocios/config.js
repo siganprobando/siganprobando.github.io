@@ -35,6 +35,19 @@
       document.title = document.title.replace(/Al[oó] ?Chinito/gi, nom);
     } catch (e) {}
   }
+  // Marca propia del negocio: logo, fondo de portada y color (se ponen en Panel de control → Mi negocio).
+  var RE_LOGO = /(^|\/)(logo(-mesa)?\.png|icono-(192|512)\.png|chinito3d[^\/]*\.webp|apple-touch-icon\.png)(\?|$)/;
+  function logos(raiz) { if (!a.logo) return; try { (raiz.querySelectorAll ? raiz.querySelectorAll("img") : []).forEach(function (im) { if (RE_LOGO.test(im.getAttribute("src") || "")) im.src = a.logo; }); if (raiz.tagName === "IMG" && RE_LOGO.test(raiz.getAttribute("src") || "")) raiz.src = a.logo; } catch (e) {} }
+  function marca() {
+    var css = "";
+    if (a.color && /^#[0-9a-f]{6}$/i.test(a.color)) {
+      var c = a.color;
+      css += ":root{--oro:linear-gradient(110deg," + c + " 0%," + c + " 100%)!important;--dorado:" + c + "!important;--oro2:" + c + "!important;--borde-oro:" + c + "!important;--g-oro:linear-gradient(180deg," + c + "," + c + ")!important}";
+    }
+    if (a.fondo) css += ".hero-vid{display:none!important}.hero-fondo{display:block!important;filter:none!important;inset:0!important;background:url('" + String(a.fondo).replace(/'/g, "") + "') center/cover!important}";
+    if (css) { var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st); }
+    if (a.logo) { logos(document.body); try { var l = document.querySelector("link[rel~=icon]"); if (l) l.href = a.logo; } catch (e) {} }
+  }
   document.addEventListener("DOMContentLoaded", function () {
     if (!n || !info || !info.ok) {
       document.body.innerHTML = '<div style="font-family:system-ui;padding:40px 20px;text-align:center;max-width:420px;margin:auto"><h2>Negocio no encontrado</h2><p>Abre el enlace que te dio el negocio (termina en <b>?n=codigo</b>).</p><p><a href="' + new URL("registro.html", document.querySelector('script[src*="config.js"]').src).href + '">¿Tienes un negocio? Regístralo aquí</a></p></div>';
@@ -44,7 +57,7 @@
       document.body.innerHTML = '<div style="font-family:system-ui;padding:40px 20px;text-align:center;max-width:420px;margin:auto"><h2>' + nom.replace(/</g, "&lt;") + '</h2><p>' + (info.estado === "pendiente" ? "Este negocio está esperando aprobación. Vuelve a intentarlo más tarde." : "Este negocio no está disponible por ahora.") + '</p></div>';
       return;
     }
-    cambiar(document.body);
-    try { new MutationObserver(function (m) { m.forEach(function (r) { r.addedNodes.forEach(function (x) { if (x.nodeType === 1) cambiar(x); else if (x.nodeType === 3 && /Al[oó] ?Chinito/i.test(x.nodeValue)) x.nodeValue = x.nodeValue.replace(/Al[oó] ?Chinito/gi, nom); }); }); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+    cambiar(document.body); marca();
+    try { new MutationObserver(function (m) { m.forEach(function (r) { if (r.type === "attributes") { logos(r.target); return; } r.addedNodes.forEach(function (x) { if (x.nodeType === 1) { cambiar(x); logos(x); } else if (x.nodeType === 3 && /Al[oó] ?Chinito/i.test(x.nodeValue)) x.nodeValue = x.nodeValue.replace(/Al[oó] ?Chinito/gi, nom); }); }); }).observe(document.body, { childList: true, subtree: true, attributes: !!a.logo, attributeFilter: a.logo ? ["src"] : undefined }); } catch (e) {}
   });
 })();

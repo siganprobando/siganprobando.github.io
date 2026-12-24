@@ -426,8 +426,8 @@ function pintar(){
   document.querySelectorAll("#tabs>button").forEach(b=>b.classList.toggle("on",b.dataset.t==TAB));
   { const b=document.querySelector('#tabs>button[data-t="'+TAB+'"]'); if(b&&$("menu-act")) $("menu-act").textContent=b.textContent.replace(/\d+$/,"").trim(); }
   pintarSubAlm();
-  ["men","pag"].forEach(t=>$("v-"+t).style.display=t==TAB?"block":"none");
-  ({men:pintarMen,alm:pintarAlm,rec:pintarRec,pre:pintarPre,gan:pintarGan,tur:pintarTur,pag:pintarPag,cor:pintarCor})[TAB]();
+  ["men","pag","neg"].forEach(t=>{ if($("v-"+t)) $("v-"+t).style.display=t==TAB?"block":"none"; });
+  ({neg:()=>window.pintarNeg&&pintarNeg(),men:pintarMen,alm:pintarAlm,rec:pintarRec,pre:pintarPre,gan:pintarGan,tur:pintarTur,pag:pintarPag,cor:pintarCor})[TAB]();
 }
 
 /* ---------- costo por g / ml / unidad ---------- */
@@ -812,10 +812,11 @@ function verRolEquipo(rol){
   m.innerHTML=`<button class="eq-x" aria-label="Cerrar">✕</button>
    <div class="eq-card"><img src="../logo.png" alt=""><div class="eq-marca">Aló Chinito</div>
     <div class="eq-pre">Equipo de</div><div class="eq-t1">${esc(nom)}</div><div class="eq-t2" style="color:${C.c};filter:brightness(1.6)">Nuevo miembro</div>
-    <div class="eq-sub">Registra a la persona. Le llegará un correo para crear su clave y entrar con su correo.</div>
+    <div class="eq-sub">Registra a la persona y ponle una clave. Dale su correo y su clave en persona.</div>
     <div class="eq-sec">Datos de la persona</div>
     <label class="eq-l">Nombre y apellido</label><input id="eq-n" autocomplete="off">
     <label class="eq-l">Correo</label><input id="eq-e" type="email" autocomplete="off">
+    <label class="eq-l">Clave para entrar (mínimo 6)</label><input id="eq-k" autocomplete="new-password">
     ${esM?`<label class="eq-l">Teléfono (opcional)</label><input id="eq-t" inputmode="tel"><label class="eq-l">Cédula (opcional)</label><input id="eq-c" inputmode="numeric"><label class="eq-l">Placa de la moto (opcional)</label><input id="eq-p">
       <label for="eq-f" class="eq-foto">📷 Foto del motorizado (opcional)</label><input id="eq-f" type="file" accept="image/*" capture="environment" style="display:none"><div id="eq-fv"></div>`:""}
     <button id="eq-ok" class="eq-btn" style="background:${C.c}">Registrar</button></div>
@@ -827,15 +828,17 @@ function verRolEquipo(rol){
     if(!r.ok){ q("#eq-l").textContent=r.error; return; }
     q("#eq-cn").textContent=r.l.length;
     q("#eq-l").innerHTML=r.l.map(x=>`<div class="eq-p">${x.foto?`<img class="eq-av" src="${esc(x.foto)}" alt="">`:`<span class="eq-av" style="background:${C.c}">${esc((x.nombre||"?")[0].toUpperCase())}</span>`}<div class="d"><b>${esc(x.nombre)}</b><small>${esc(x.email)}${x.placa?" · "+esc(x.placa):""}</small><small>${x.activo?"✅ Con clave":"⏳ Falta crear su clave"}</small></div><button data-q="${esc(x.email)}">Quitar</button></div>`).join("")||'<p class="gris" style="text-align:center">Nadie todavía</p>';
+    m.querySelectorAll(".eq-p").forEach(p=>{ const qb=p.querySelector("[data-q]"); if(!qb) return; const kb=document.createElement("button"); kb.textContent="🔑 Clave"; kb.style.color="#333"; kb.onclick=()=>{ const nv=prompt("Nueva clave para "+qb.dataset.q+" (mínimo 6)"); if(!nv) return; api({accion:"mtclave",tipo:rol,quien:qb.dataset.q,nueva:nv}).then(y=>{ y.ok?toast("✓ Clave cambiada"):alert(y.error); pinta(); }).catch(()=>alert("Sin conexión")); }; qb.parentNode.insertBefore(kb,qb); });
     m.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{ if(!confirm("¿Quitar a esta persona? Ya no podrá entrar.")) return; b.disabled=true;
       api(esM?{accion:"motoquitar",email:b.dataset.q}:{accion:"equipoquitar",erol:rol,email:b.dataset.q}).then(x=>{ if(!x.ok) alert(x.error); pinta(); }).catch(()=>{ alert("Sin conexión"); b.disabled=false; }); });
   }).catch(()=>{ q("#eq-l").textContent="Sin conexión"; });
   q("#eq-ok").onclick=()=>{ const b=q("#eq-ok"), n=q("#eq-n").value.trim(), e=q("#eq-e").value.trim();
     if(n.length<2) return alert("Escribe el nombre"); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return alert("Escribe un correo válido");
+    const k=q("#eq-k").value; if(k.length<6) return alert("La clave debe tener al menos 6 caracteres");
     b.disabled=true; b.textContent="Registrando…";
     const p=esM?apiPost({accion:"motoagregar",rol:"encargado",nombre:n,email:e,tel:q("#eq-t").value.trim(),cedula:q("#eq-c").value.trim(),placa:q("#eq-p").value.trim(),foto:FOTO}):api({accion:"equipoagregar",erol:rol,nombre:n,email:e});
-    p.then(x=>{ b.disabled=false; b.textContent="Registrar"; if(!x.ok) return alert(x.error);
-      toast("✓ "+n+" registrado. Le llegó el correo para crear su clave."); m.querySelectorAll("input").forEach(i=>i.value=""); FOTO=""; if(esM) q("#eq-fv").innerHTML=""; pinta(); }).catch(()=>{ b.disabled=false; b.textContent="Registrar"; alert("Sin conexión"); }); };
+    p.then(x=>x.ok?api({accion:"mtclave",tipo:rol,quien:e,nueva:k}).then(y=>y.ok?x:{ok:false,error:"Quedó registrado, pero no se pudo poner la clave: "+y.error}):x).then(x=>{ b.disabled=false; b.textContent="Registrar"; if(!x.ok){ pinta(); return alert(x.error); }
+      toast("✓ "+n+" registrado. Entra con "+e+" y la clave que le pusiste."); m.querySelectorAll("input").forEach(i=>i.value=""); FOTO=""; if(esM) q("#eq-fv").innerHTML=""; pinta(); }).catch(()=>{ b.disabled=false; b.textContent="Registrar"; alert("Sin conexión"); }); };
   pinta();
 }
 if($("nuevo")) $("nuevo").onclick=()=>editar(null);
