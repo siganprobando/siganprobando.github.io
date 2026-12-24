@@ -42,7 +42,7 @@
       bt.disabled = true; bt.textContent = "Guardando…"; m.textContent = "";
       var d = { accion: "mtajustes", ajustes: { local: document.getElementById("ng-u").value.trim(), km_moto: document.getElementById("ng-k").value.trim().replace(",", "."), pagos: pagos, color: sinColor ? "" : document.getElementById("ng-c").value } };
       if (LOGO) d.logo = LOGO; if (FONDO) d.fondo = FONDO;
-      apiPost(d).then(function (r) {
+      window.LCP.apiPost(d).then(function (r) {
         bt.disabled = false; bt.textContent = "💾 Guardar cambios";
         if (!r.ok) { m.textContent = "⚠️ " + (r.error || "No se pudo guardar"); return; }
         AJ = r.ajustes; LOGO = FONDO = ""; try { sessionStorage.removeItem("mt_info_" + LC.N); } catch (x) {}
@@ -51,11 +51,11 @@
     };
   }
   window.pintarNeg = function () {
-    if (typeof kpis === "function") kpis([]);
+    try { window.LCP.kpis([]); } catch (x) {}
     var v = document.getElementById("v-neg"); if (!v) return;
     if (AJ) { pinta(); return; }
     v.innerHTML = '<div class="gris" style="padding:20px;text-align:center">Cargando…</div>';
-    api({ accion: "mtajustesver" }).then(function (r) { if (!r.ok) { v.innerHTML = '<div class="gris">⚠️ ' + e(r.error) + '</div>'; return; } AJ = r.ajustes || {}; pinta(); })
+    window.LCP.api({ accion: "mtajustesver" }).then(function (r) { if (!r.ok) { v.innerHTML = '<div class="gris">⚠️ ' + e(r.error) + '</div>'; return; } AJ = r.ajustes || {}; pinta(); })
       .catch(function () { v.innerHTML = '<div class="gris">Sin conexión</div>'; });
   };
   var st = document.createElement("style");

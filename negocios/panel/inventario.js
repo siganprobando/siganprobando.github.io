@@ -20,6 +20,7 @@ const api=q=>/^(compra|mover|preparar)$/.test(q.accion)?api1(q,60000):api1(q,250
 const apiPost=(d,ms)=>{ const ac=window.AbortController?new AbortController():null, t=ac?setTimeout(()=>ac.abort(),ms||120000):0;
   return fetch(API+"?app="+encodeURIComponent(LC.APP||"lochinito"),{method:"POST",body:JSON.stringify(Object.assign({ds:PIN,mesero:NOMBRE},d)),signal:ac?ac.signal:undefined})
     .then(r=>r.json()).then(sesMal).finally(()=>clearTimeout(t)); };
+window.LCP={api:q=>api(q),apiPost:(d,ms)=>apiPost(d,ms),kpis:x=>kpis(x)}; // para negocio.js (Mi negocio)
 function toast(t){let d=$("toast");if(!d){d=document.createElement("div");d.id="toast";document.body.appendChild(d);}d.textContent=t;d.className="on";clearTimeout(d._t);d._t=setTimeout(()=>d.className="",3500);}
 const estado=i=>i.cantidad<=0?"agotado":i.cantidad<i.minimo?"bajo":"ok";
 const ETQ={ok:"✓ En stock",bajo:"⚠ Bajo mínimo",agotado:"✕ Agotado"};
