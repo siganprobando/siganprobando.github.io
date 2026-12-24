@@ -8,8 +8,13 @@
 <div id="panel" style="display:none">
   <div class="grid"><div class="k"><small>Negocios activos</small><b id="nact"></b></div><div class="k"><small>Pendientes</small><b id="npen"></b></div>
   <div class="k" style="grid-column:1/-1"><small>Base de datos usada (de 500 MB gratis)</small><b id="mb"></b></div></div>
+  <div class="card"><b>📢 Banner del menú Sigan probando</b><p class="mini">Una barra a lo ancho de la pantalla (medida ideal 1200 × 200, GIF hasta 4 MB).</p>
+    <div id="banv" style="margin:8px 0;border-radius:10px;overflow:hidden;background:#140b06;aspect-ratio:6/1;display:flex;align-items:center;justify-content:center" class="mini">Sin banner</div>
+    <label>Archivo (GIF, PNG, JPG o WEBP)</label><input id="banf" type="file" accept="image/gif,image/png,image/jpeg,image/webp">
+    <label>Enlace al tocarlo (opcional)</label><input id="banl" placeholder="https://...">
+    <div class="fila"><button class="btn" id="bang">Guardar banner</button><button class="btn sec" id="banq">Quitar</button></div><div id="banm" class="mini"></div></div>
   <div id="lista"></div>
-  <a class="btn sec" href="general.html">Ver el menú general</a>
+  <a class="btn sec" href="general.html">Ver el menú Sigan probando</a>
   <a class="btn sec" href="../referidos/admin.html">Ir a la red de afiliados (combos y pagos)</a>
 </div></div>
 <script src="../referidos/comun.js?v1"></script>
@@ -31,5 +36,11 @@ function pintar(r){
   document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{ const v=prompt("Máximo de motorizados para "+b.dataset.m,b.dataset.v); if(!v) return;
     REF.rpc("mt_admin_motos",{p_token:T,p_id:b.dataset.m,p_max:parseInt(v,10)}).then(x=>{ if(!x||!x.ok) alert((x&&x.error)||"Error"); cargar(); }); });
 }
+function banVer(b){ const v=$("banv"); if(b&&b.url){ v.innerHTML=`<img src="${esc(b.url)}" style="width:100%;height:100%;object-fit:cover">`; $("banl").value=b.link||""; } else v.textContent="Sin banner"; }
+REF.rpc("mt_banner",{}).then(banVer).catch(()=>{});
+function banEnviar(d){ $("banm").textContent="Guardando…"; return fetch(REF.URL+"/functions/v1/mt/banner",{method:"POST",body:JSON.stringify(Object.assign({token:T,link:$("banl").value.trim()},d))}).then(r=>r.json()).then(r=>{ $("banm").textContent=r.ok?"✅ Listo":"⚠️ "+(r.error||"Error"); if(r.ok) banVer(r.banner); }).catch(()=>$("banm").textContent="Sin conexión"); }
+$("bang").onclick=()=>{ const f=$("banf").files[0]; if(!f) return banEnviar({url:($("banv").querySelector("img")||{}).src||""});
+  if(f.size>4000000){ $("banm").textContent="⚠️ Pesa más de 4 MB"; return; } const rd=new FileReader(); rd.onload=()=>banEnviar({archivo:rd.result}); rd.readAsDataURL(f); };
+$("banq").onclick=()=>{ if(confirm("¿Quitar el banner?")) banEnviar({quitar:1}); };
 if(T) cargar().catch(()=>{ T=""; sessionStorage.removeItem("mt_adm"); });
 </script></body></html>
