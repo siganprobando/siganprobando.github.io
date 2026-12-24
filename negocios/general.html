@@ -3,7 +3,7 @@
 <title>Sigan probando · Pide en todos los negocios</title><meta name="theme-color" content="#140b06">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#140b06;color:#fff7ea}
-header{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,#140b06 80%,rgba(20,11,6,0));padding:14px 14px 8px}
+header{position:sticky;top:0;z-index:5;background:#140b06;padding:0 0 10px;box-shadow:0 6px 14px rgba(0,0,0,.45)}
 h1{margin:0 0 2px;font-size:1.55rem}.sub{opacity:.8;font-size:.92rem;margin:0 0 10px}
 #q{width:100%;padding:13px 14px;border-radius:14px;border:1px solid #5a3a22;background:#24140b;color:#fff;font:inherit;font-size:1.05rem}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
@@ -17,14 +17,14 @@ main{padding:8px 14px 40px}
 .n .tx{padding:26px 10px 10px}.n b{display:block;font-size:.95rem;line-height:1.2}
 .n .pr{margin-top:5px;font-size:.8rem;opacity:.85;line-height:1.25;max-height:2.5em;overflow:hidden}.n .pr i{font-style:normal;font-weight:900;color:var(--c,#ffd23f)}
 .vacio{text-align:center;opacity:.8;padding:40px 10px}
-#ban{display:block;margin:10px -14px 0;width:calc(100% + 28px);aspect-ratio:6/1;max-height:140px;background:#24140b;overflow:hidden;border-top:1px solid #4a2a16;border-bottom:1px solid #4a2a16}
+#ban{position:relative;display:block;width:100%;height:clamp(96px,22vw,170px);background:#24140b;overflow:hidden}
 #ban img{width:100%;height:100%;object-fit:cover;display:block}
-#ban .ph{height:100%;display:flex;align-items:center;justify-content:center;color:#ffd23f;font-weight:800;opacity:.7;font-size:.95rem}
+#ban .tit{position:absolute;left:14px;top:10px;margin:0;font-size:clamp(1.35rem,5.5vw,2.2rem);font-weight:900;color:#fff;letter-spacing:.3px;text-shadow:0 2px 0 rgba(0,0,0,.35),0 4px 14px rgba(0,0,0,.6);pointer-events:none}
+#q{display:block;width:calc(100% - 28px);margin:10px 14px 0}
 </style></head>
 <body>
-<header><h1>🍽️ Sigan probando</h1><p class="sub">Toca un negocio para ver su menú y pedir. Tu pedido va directo al negocio.</p>
-<a id="ban"><div class="ph">📢 Tu publicidad aquí</div></a>
-<input id="q" style="margin-top:10px" type="search" placeholder="Buscar negocio o comida: arepa, pizza…" autocomplete="off"></header>
+<header><a id="ban"><img id="banimg" src="banner-ejemplo.gif" alt=""><h1 class="tit">Sigan probando</h1></a>
+<input id="q" type="search" placeholder="Buscar negocio o comida: arepa, pizza…" autocomplete="off"></header>
 <main id="m"><div class="vacio">Cargando…</div></main>
 <script src="../referidos/comun.js?v1"></script>
 <script>
@@ -45,7 +45,7 @@ function pintar(){
       <div class="tx"><b>${esc(g.nombre)}</b>${p?`<div class="pr">⭐ ${esc(p.nombre)} <i>${precio(p.precio)}</i></div>`:""}</div></a>`; }).join("")+`</div>`
     :`<div class="vacio">${N.length?"No encontramos eso. Prueba con otra palabra.":"Todavía no hay negocios activos."}</div>`;
 }
-REF.rpc("mt_banner",{}).then(b=>{ const a=$("ban"); if(b&&b.url){ a.innerHTML=`<img src="${esc(b.url)}" alt="Publicidad">`; if(b.link){ a.href=b.link; a.target="_blank"; a.rel="noopener"; } } }).catch(()=>{});
+REF.rpc("mt_banner",{}).then(b=>{ const a=$("ban"); if(b&&b.url){ $("banimg").src=b.url; if(b.link){ a.href=b.link; a.target="_blank"; a.rel="noopener"; } } }).catch(()=>{});
 $("q").oninput=e=>{ TXT=e.target.value; pintar(); };
 REF.rpc("mt_catalogo",{}).then(r=>{ N=Array.isArray(r)?r:[]; pintar();
   N.forEach(g=>REF.rpc("ref_info",{p_empresa:g.id}).then(x=>{ if(x&&x.ok&&x.combo){ PROMO[g.id]=x.combo; pintar(); } }).catch(()=>{})); }).catch(()=>{ $("m").innerHTML='<div class="vacio">Sin conexión. Recarga la página.</div>'; });
