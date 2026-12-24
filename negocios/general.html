@@ -10,10 +10,12 @@ h1{margin:0 0 2px;font-size:1.55rem}.sub{opacity:.8;font-size:.92rem;margin:0 0 
 .chip{flex:none;display:flex;align-items:center;gap:6px;border:1px solid #5a3a22;background:#24140b;color:#fff7ea;border-radius:99px;padding:7px 13px;font:inherit;font-weight:700;font-size:.9rem;cursor:pointer}
 .chip img{width:22px;height:22px;border-radius:50%;object-fit:cover}.chip.on{background:#ffd23f;color:#3a0507;border-color:#ffd23f}
 main{padding:8px 14px 40px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:16px 12px}
-.n{display:flex;flex-direction:column;align-items:center;gap:8px;text-decoration:none;color:inherit;text-align:center}
-.n .lg{width:92px;height:92px;border-radius:50%;background:#24140b center/cover no-repeat;border:3px solid var(--c,#ffd23f);display:flex;align-items:center;justify-content:center;font-size:2.4rem;box-shadow:0 6px 16px rgba(0,0,0,.4)}
-.n b{font-size:.92rem;line-height:1.2}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.n{display:flex;flex-direction:column;background:#24140b;border:1px solid #4a2a16;border-radius:16px;overflow:hidden;text-decoration:none;color:inherit}
+.n .f{position:relative;aspect-ratio:4/3;background:#3a2214 center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:2.4rem}
+.n .lg{position:absolute;left:8px;bottom:-22px;width:50px;height:50px;border-radius:50%;background:#24140b center/cover no-repeat;border:3px solid var(--c,#ffd23f);display:flex;align-items:center;justify-content:center;font-size:1.4rem;box-shadow:0 4px 10px rgba(0,0,0,.5)}
+.n .tx{padding:26px 10px 10px}.n b{display:block;font-size:.95rem;line-height:1.2}
+.n .pr{margin-top:5px;font-size:.8rem;opacity:.85;line-height:1.25;max-height:2.5em;overflow:hidden}.n .pr i{font-style:normal;font-weight:900;color:var(--c,#ffd23f)}
 .vacio{text-align:center;opacity:.8;padding:40px 10px}
 </style></head>
 <body>
@@ -27,13 +29,19 @@ const Q=new URLSearchParams(location.search), REFC=(Q.get("ref")||"").replace(/[
 let N=[], TXT="";
 const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 const enlace=(n,p)=>"./?n="+encodeURIComponent(n)+"&via=general"+(p?"&p="+encodeURIComponent(p):"")+(REFC?"&ref="+encodeURIComponent(REFC):"");
+const PROMO={};
+const precio=p=>{ const v=parseFloat(String(p||"").replace(",",".")); return v>0?"$"+v.toFixed(2):""; };
+function promo(g){ const P=(g.productos||[]).filter(p=>!p.agotado); const k=PROMO[g.id];
+  return (k&&P.find(p=>norm(p.nombre)==norm(k)))||P.find(p=>p.foto&&/combo|promo/i.test(p.cat+" "+p.nombre))||P.find(p=>p.foto)||P[0]||null; }
 function pintar(){
   const t=norm(TXT);
   const L=N.filter(g=>!t||norm(g.nombre+" "+(g.productos||[]).map(p=>p.nombre+" "+p.cat).join(" ")).includes(t));
-  $("m").innerHTML=L.length?`<div class="grid">`+L.map(g=>{ const c=/^#[0-9a-f]{6}$/i.test(g.color)?g.color:"#ffd23f";
-    return `<a class="n" style="--c:${c}" href="${enlace(g.id)}"><div class="lg" style="${g.logo?`background-image:url('${esc(g.logo).replace(/'/g,"")}')`:""}">${g.logo?"":"🍽️"}</div><b>${esc(g.nombre)}</b></a>`; }).join("")+`</div>`
+  $("m").innerHTML=L.length?`<div class="grid">`+L.map(g=>{ const c=/^#[0-9a-f]{6}$/i.test(g.color)?g.color:"#ffd23f", p=promo(g), u=x=>esc(x).replace(/'/g,"");
+    return `<a class="n" style="--c:${c}" href="${enlace(g.id)}"><div class="f" style="${p&&p.foto?`background-image:url('${u(p.foto)}')`:""}">${p&&p.foto?"":"🍽️"}<div class="lg" style="${g.logo?`background-image:url('${u(g.logo)}')`:""}">${g.logo?"":"🏪"}</div></div>
+      <div class="tx"><b>${esc(g.nombre)}</b>${p?`<div class="pr">⭐ ${esc(p.nombre)} <i>${precio(p.precio)}</i></div>`:""}</div></a>`; }).join("")+`</div>`
     :`<div class="vacio">${N.length?"No encontramos eso. Prueba con otra palabra.":"Todavía no hay negocios activos."}</div>`;
 }
 $("q").oninput=e=>{ TXT=e.target.value; pintar(); };
-REF.rpc("mt_catalogo",{}).then(r=>{ N=Array.isArray(r)?r:[]; pintar(); }).catch(()=>{ $("m").innerHTML='<div class="vacio">Sin conexión. Recarga la página.</div>'; });
+REF.rpc("mt_catalogo",{}).then(r=>{ N=Array.isArray(r)?r:[]; pintar();
+  N.forEach(g=>REF.rpc("ref_info",{p_empresa:g.id}).then(x=>{ if(x&&x.ok&&x.combo){ PROMO[g.id]=x.combo; pintar(); } }).catch(()=>{})); }).catch(()=>{ $("m").innerHTML='<div class="vacio">Sin conexión. Recarga la página.</div>'; });
 </script></body></html>
