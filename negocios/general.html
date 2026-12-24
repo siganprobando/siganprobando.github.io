@@ -34,7 +34,7 @@ const $=id=>document.getElementById(id), esc=REF.esc;
 const Q=new URLSearchParams(location.search), REFC=(Q.get("ref")||"").replace(/[^A-Za-z0-9]/g,"").slice(0,20);
 let N=[], TXT="";
 const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
-const enlace=(n,p)=>"./?n="+encodeURIComponent(n)+"&via=general"+(p?"&p="+encodeURIComponent(p):"")+(REFC?"&ref="+encodeURIComponent(REFC):"");
+const enlace=(n,p)=>"./?n="+encodeURIComponent(n)+"&via=general&v=8"+(p?"&p="+encodeURIComponent(p):"")+(REFC?"&ref="+encodeURIComponent(REFC):"");
 const PROMO={};
 const precio=p=>{ const v=parseFloat(String(p||"").replace(",",".")); return v>0?"$"+v.toFixed(2):""; };
 function promo(g){ const P=(g.productos||[]).filter(p=>!p.agotado); const k=PROMO[g.id];
