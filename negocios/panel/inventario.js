@@ -870,10 +870,15 @@ function pintarMen(){
      <div class="pr">$${esc(String(p.precio||"0").replace(".",","))} ✏️</div></button>`).join(""):`<div class="vacio vidrio">Todavía no hay productos. Toca «Agregar producto».</div>`;
   $("mn-lista").querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>editarProd((D.productos||[]).find(x=>x.nombre==b.dataset.p)));
 }
-$("mn-nuevo").onclick=()=>editarProd(null); if($("mn-extra")) $("mn-extra").onclick=()=>editarProd(null,"Adicionales");
+const TOPE_PROD=100; // límite por negocio (usuario 24-dic): base liviana
+function hayCupo(){ if((D.productos||[]).length>=TOPE_PROD){ toast("⚠️ Llegaste al máximo de "+TOPE_PROD+" productos. Borra uno para agregar otro."); return false; } return true; }
+$("mn-nuevo").onclick=()=>{ if(hayCupo()) editarProd(null); }; if($("mn-extra")) $("mn-extra").onclick=()=>{ if(hayCupo()) editarProd(null,"Adicionales"); };
 function achicar(file){ return new Promise((ok,no)=>{ const fr=new FileReader(); fr.onerror=no; fr.onload=()=>{ const im=new Image(); im.onerror=no; im.onload=()=>{
-  const M=800, k=Math.min(1,M/Math.max(im.width,im.height)), c=document.createElement("canvas"); c.width=Math.round(im.width*k); c.height=Math.round(im.height*k);
-  c.getContext("2d").drawImage(im,0,0,c.width,c.height); ok(c.toDataURL("image/jpeg",0.78)); }; im.src=fr.result; }; fr.readAsDataURL(file); }); }
+  // Se comprime al cargarla (usuario 24-dic): máx. 640 px y baja la calidad hasta quedar en ~60 KB o menos.
+  const M=640, k=Math.min(1,M/Math.max(im.width,im.height)), c=document.createElement("canvas"); c.width=Math.round(im.width*k); c.height=Math.round(im.height*k);
+  const x=c.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,c.width,c.height); x.drawImage(im,0,0,c.width,c.height);
+  let cal=0.75, d=c.toDataURL("image/jpeg",cal); while(d.length*0.75>60000 && cal>0.45){ cal-=0.1; d=c.toDataURL("image/jpeg",cal); }
+  ok(d); }; im.src=fr.result; }; fr.readAsDataURL(file); }); }
 function editarProd(p,catIni){
   const n=!p; p=p||{nombre:"",desc:"",precio:"",cat:catIni||(MNC!="Todos"?MNC:""),foto:"",disponible:true};
   const cats=[...new Set((D.productos||[]).map(x=>x.cat).filter(c=>c&&c!="PRUEBA"))];
