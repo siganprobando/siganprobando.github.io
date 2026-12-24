@@ -55,7 +55,7 @@
     var v = document.getElementById("v-neg"); if (!v) return;
     if (AJ) { pinta(); return; }
     v.innerHTML = '<div class="gris" style="padding:20px;text-align:center">Cargando…</div>';
-    window.LCP.api({ accion: "mtajustesver" }).then(function (r) { if (!r.ok) { v.innerHTML = '<div class="gris">⚠️ ' + e(r.error) + '</div>'; return; } AJ = r.ajustes || {}; pinta(); })
+    window.LCP.api({ accion: "mtajustesver" }).then(function (r) { if (!r.ok) { v.innerHTML = '<div class="gris">⚠️ ' + e(r.error) + '</div>'; return; } AJ = r.ajustes || {}; pinta(); verCierres(v, r.cierres || []); })
       .catch(function () { v.innerHTML = '<div class="gris">Sin conexión</div>'; });
   };
   var st = document.createElement("style");
@@ -66,4 +66,18 @@
     ".neg-ch{display:flex!important;align-items:center;gap:10px;text-transform:none!important;font-size:1rem!important;opacity:1!important}.neg-ch input{width:22px;height:22px}" +
     ".neg-ok{width:100%;padding:15px;border:0;border-radius:14px;background:linear-gradient(110deg,#f5a300,#ffd23f);color:#1a1200;font:inherit;font-weight:900;font-size:1.1rem}";
   document.head.appendChild(st);
+
+  // Cierres semanales (cada lunes 4:30 am se guarda el resumen de la semana y se borran esos pedidos)
+  function verCierres(v, L) {
+    var d = document.createElement("div"); d.style.marginTop = "18px";
+    var m = function (x) { return "$" + (+x || 0).toFixed(2); };
+    d.innerHTML = '<h3 style="margin:0 0 6px">📊 Cierres semanales</h3><div class="gris" style="margin-bottom:8px">Cada lunes a las 4:30 am se guarda el resumen de la semana anterior y esos pedidos se borran para no llenar el sistema.</div>'
+      + (L.length ? L.map(function (c) {
+          var mo = Object.keys(c.por_moto || {}).map(function (k) { var x = c.por_moto[k]; return e(k) + ": " + x.entregas + " entregas · " + m(x.delivery); }).join("<br>");
+          return '<div style="background:rgba(255,255,255,.06);border-radius:12px;padding:10px 12px;margin-bottom:8px"><b>' + e(c.desde) + ' al ' + e(c.hasta) + '</b><br>'
+            + c.entregados + ' entregados de ' + c.pedidos + ' pedidos · ' + c.cancelados + ' cancelados<br>Ventas: <b>' + m(c.total) + '</b> · Delivery: ' + m(c.delivery)
+            + (mo ? '<div class="gris" style="margin-top:4px">🛵 ' + mo + '</div>' : '') + '</div>';
+        }).join("") : '<div class="gris">Todavía no hay cierres. El primero sale el próximo lunes.</div>');
+    v.appendChild(d);
+  }
 })();
