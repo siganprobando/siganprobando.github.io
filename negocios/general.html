@@ -19,7 +19,9 @@ main{padding:8px 14px 40px}
 .vacio{text-align:center;opacity:.8;padding:40px 10px}
 #ban{position:relative;display:block;width:100%;height:clamp(96px,22vw,170px);background:#24140b;overflow:hidden}
 #ban img{width:100%;height:100%;object-fit:cover;display:block}
-#ban .tit{position:absolute;left:14px;top:10px;margin:0;font-size:clamp(1.35rem,5.5vw,2.2rem);font-weight:900;color:#fff;letter-spacing:.3px;text-shadow:0 2px 0 rgba(0,0,0,.35),0 4px 14px rgba(0,0,0,.6);pointer-events:none}
+#ban .tit{position:absolute;left:14px;top:10px;margin:0;font-size:clamp(1.35rem,5.5vw,2.2rem);font-weight:900;color:#fff;letter-spacing:.3px;text-shadow:0 2px 0 rgba(0,0,0,.35),0 4px 14px rgba(0,0,0,.6);pointer-events:none;animation:titLuz 4s ease-in-out infinite}
+@keyframes titLuz{0%,100%{opacity:0;transform:translateY(6px) scale(.96);filter:blur(2px)}18%,72%{opacity:1;transform:none;filter:none}86%{opacity:0;transform:translateY(-4px) scale(1.02);filter:blur(2px)}}
+@media (prefers-reduced-motion:reduce){#ban .tit{animation:none}}
 #q{display:block;width:calc(100% - 28px);margin:10px 14px 0}
 </style></head>
 <body>
