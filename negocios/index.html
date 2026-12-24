@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="icono-192.png" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png?v7"><link rel="manifest" href="app.webmanifest?v7"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Aló Chinito"><meta name="theme-color" content="#7a0d0d">
 <meta property="og:title" content="Alo Chinito · Delivery"><meta property="og:image" content="logo.png?v2">
-<script src="config.js?v14"></script><script src="comun/version.js?v2"></script><script src="comun/rt.js?v1"></script>
+<script src="config.js?v14"></script><script>try{ if(new URLSearchParams(location.search).get("via")=="general"&&window.LC&&LC.N) sessionStorage.setItem("mt_via_"+LC.N,"1"); }catch(e){}</script><script src="comun/version.js?v2"></script><script src="comun/rt.js?v1"></script>
 <title>Alo Chinito · Delivery de comida china en Mérida</title>
 <style>
 :root{--cafe:#5a3825;--crema:#fff8ef;--dorado:#d99a3d;--verde:#25d366}
@@ -456,7 +456,7 @@ function conTasa(n){ n=String(n||""); const t=TASA||TASA_FIJA; if(!t||/(^|·\s*)
   return (i>=0 ? n.slice(0,i)+" · "+seg+n.slice(i) : (n?seg+" · "+n:seg)).slice(0,290); }
 function enviarSistema(q){
   if(!API) return Promise.reject(new Error("El sistema de pedidos aún no está activo."));
-  if(q&&q.tipo=="pedido") q=Object.assign({},q,{nota:conTasa(q.nota)});
+  if(q&&q.tipo=="pedido"){ let via=""; try{ if(sessionStorage.getItem("mt_via_"+LC.N)) via=" · Vía: Menú general"; }catch(e){} q=Object.assign({},q,{nota:conTasa(String(q.nota||"")+via)}); }
   return fetch(API+"?app=lochinito&"+new URLSearchParams(Object.assign({accion:"pedir"},q))).then(r=>r.json()).then(r=>{if(!r.ok){ if(r.cerrado&&r.negocio&&typeof ponerNegocio=="function") ponerNegocio(r.negocio); throw new Error(r.error);} return r});
 }
 function topLinks(){}
@@ -963,6 +963,7 @@ API = (window.LC&&/^https:\/\/(script\.google\.com|[a-z0-9]+\.supabase\.co)\//.t
    if(c.WhatsApp){ const w=String(c.WhatsApp).replace(/\D/g,""); if(w){ window._waNeg=w; if($("hero-wa")) $("hero-wa").href="https://wa.me/"+w; if($("sobre-wa")){ $("sobre-wa").href="https://wa.me/"+w+"?text="+encodeURIComponent("Hola Aló Chinito 👋 necesito ayuda"); $("sobre-wa").style.display="flex"; } pintarPagos(); } }
    pintarTasa(); topLinks();
    productos=r.productos.filter(p=>!/^prueba$/i.test(p.cat||"")).map(p=>({nombre:p.nombre,desc:p.desc||"",precio:p.precio||"",cat:p.cat||"",foto:p.foto||"",ok:p.ok&&!p.agotado,agot:!!p.agotado}));
+   setTimeout(()=>{ try{ const pp=new URLSearchParams(location.search).get("p"); if(pp&&!window._pAbierto&&productos.find(x=>x.nombre==pp&&x.ok)){ window._pAbierto=1; abrirFicha(pp); } }catch(e){} },500);
    pintarCarro();
    document.getElementById("estado").remove();pintar();
    cargarDisp(); setInterval(cargarDisp,60000);

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Menú general · Pide en todos los negocios</title><meta name="theme-color" content="#140b06">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#140b06;color:#fff7ea}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,#140b06 80%,rgba(20,11,6,0));padding:14px 14px 8px}
+h1{margin:0 0 2px;font-size:1.55rem}.sub{opacity:.8;font-size:.92rem;margin:0 0 10px}
+#q{width:100%;padding:13px 14px;border-radius:14px;border:1px solid #5a3a22;background:#24140b;color:#fff;font:inherit;font-size:1.05rem}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;align-items:center;gap:6px;border:1px solid #5a3a22;background:#24140b;color:#fff7ea;border-radius:99px;padding:7px 13px;font:inherit;font-weight:700;font-size:.9rem;cursor:pointer}
+.chip img{width:22px;height:22px;border-radius:50%;object-fit:cover}.chip.on{background:#ffd23f;color:#3a0507;border-color:#ffd23f}
+main{padding:4px 14px 40px}.neg{margin:18px 0 6px;display:flex;align-items:center;gap:10px}.neg img{width:38px;height:38px;border-radius:50%;object-fit:cover;background:#333}
+.neg b{font-size:1.15rem}.neg a{margin-left:auto;color:#ffd23f;font-weight:800;font-size:.9rem;text-decoration:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px}
+.p{background:#24140b;border:1px solid #4a2a16;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;text-decoration:none;color:inherit}
+.p .f{aspect-ratio:4/3;background:#3a2214 center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:2.2rem}
+.p .t{padding:9px 10px 4px;font-weight:800;font-size:.95rem;line-height:1.2}.p .d{padding:0 10px;font-size:.78rem;opacity:.75;line-height:1.3;max-height:2.6em;overflow:hidden}
+.p .r{display:flex;justify-content:space-between;align-items:center;padding:8px 10px 10px;margin-top:auto}.p .pr{font-weight:900;font-size:1.05rem}
+.p .bt{background:var(--c,#ffd23f);color:#1a1200;border-radius:10px;padding:6px 10px;font-weight:900;font-size:.85rem}
+.p.ag{opacity:.5}.p.ag .bt{background:#555;color:#ddd}
+.vacio{text-align:center;opacity:.8;padding:40px 10px}
+</style></head>
+<body>
+<header><h1>🍽️ Menú general</h1><p class="sub">Elige tu comida en todos los negocios. Tu pedido va directo al negocio.</p>
+<input id="q" type="search" placeholder="Buscar: arepa, combo, pizza…" autocomplete="off"><div class="chips" id="chips"></div></header>
+<main id="m"><div class="vacio">Cargando…</div></main>
+<script src="../referidos/comun.js?v1"></script>
+<script>
+const $=id=>document.getElementById(id), esc=REF.esc;
+const Q=new URLSearchParams(location.search), REFC=(Q.get("ref")||"").replace(/[^A-Za-z0-9]/g,"").slice(0,20);
+let N=[], FN="", TXT="";
+const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const precio=p=>{ const v=parseFloat(String(p||"").replace(",",".")); return v>0?"$"+v.toFixed(2):""; };
+const enlace=(n,p)=>"./?n="+encodeURIComponent(n)+"&via=general"+(p?"&p="+encodeURIComponent(p):"")+(REFC?"&ref="+encodeURIComponent(REFC):"");
+function pintar(){
+  $("chips").innerHTML=`<button class="chip ${FN?"":"on"}" data-n="">Todos</button>`+N.map(g=>`<button class="chip ${FN==g.id?"on":""}" data-n="${esc(g.id)}">${g.logo?`<img src="${esc(g.logo)}" alt="">`:""}${esc(g.nombre)}</button>`).join("");
+  $("chips").querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{ FN=b.dataset.n; pintar(); window.scrollTo(0,0); });
+  const t=norm(TXT); let html="", total=0;
+  N.filter(g=>!FN||g.id==FN).forEach(g=>{
+    const ps=g.productos.filter(p=>!t||norm(p.nombre+" "+p.desc+" "+p.cat+" "+g.nombre).includes(t)); if(!ps.length) return; total+=ps.length;
+    const c=/^#[0-9a-f]{6}$/i.test(g.color)?g.color:"#ffd23f";
+    html+=`<div class="neg">${g.logo?`<img src="${esc(g.logo)}" alt="">`:""}<b>${esc(g.nombre)}</b><a href="${enlace(g.id)}">Ver menú ›</a></div><div class="grid">`+
+      ps.map(p=>`<a class="p ${p.agotado?"ag":""}" style="--c:${c}" href="${p.agotado?"javascript:void 0":enlace(g.id,p.nombre)}"><div class="f" style="${p.foto?`background-image:url('${esc(p.foto).replace(/'/g,"")}')`:""}">${p.foto?"":"🍽️"}</div>
+        <div class="t">${esc(p.nombre)}</div><div class="d">${esc(p.desc)}</div><div class="r"><span class="pr">${precio(p.precio)}</span><span class="bt">${p.agotado?"Agotado":"Pedir"}</span></div></a>`).join("")+`</div>`;
+  });
+  $("m").innerHTML=total?html:`<div class="vacio">${N.length?"No encontramos eso. Prueba con otra palabra.":"Todavía no hay negocios activos."}</div>`;
+}
+$("q").oninput=e=>{ TXT=e.target.value; pintar(); };
+REF.rpc("mt_catalogo",{}).then(r=>{ N=(Array.isArray(r)?r:[]).filter(g=>g.productos&&g.productos.length); pintar(); }).catch(()=>{ $("m").innerHTML='<div class="vacio">Sin conexión. Recarga la página.</div>'; });
+</script></body></html>
