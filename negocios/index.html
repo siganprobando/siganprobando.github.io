@@ -377,7 +377,7 @@ body.neg-cerrado .card .btn,body.neg-cerrado #fi-ok,body.neg-cerrado #enviar{bac
 </head>
 <body class="menu">
 <div id="tasa-bar" style="display:none"><span class="tb-dot"></span><span id="tasa-txt"></span></div>
-<header class="hero"><div class="hero-fondo" aria-hidden="true"></div><video class="hero-vid" src="portada.mp4?v2" poster="portada.jpg?v2" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video><img class="hero-logo" src="logo.png?v2" alt="Alo Chinito · Delivery"><div class="hero-in">
+<header class="hero"><div class="hero-fondo" aria-hidden="true"></div><video class="hero-vid" src="portada.mp4?v2" poster="portada.jpg?v2" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video><img class="hero-logo" src="logo.png?v2" alt="Logo"><div class="hero-in">
   <span class="tag" id="tag">🛵 Delivery en Mérida</span>
   <h1>Alo Chinito</h1>
   <p id="lema">Delivery de comida china en Mérida</p>
@@ -533,7 +533,7 @@ setInterval(revisarMesa,20000);
 // Menú interno (mesa o kiosco): nada de delivery ni WhatsApp; solo conecta con caja y mesero.
 function sinDelivery(){
   const w=$("hero-wa"); if(w) w.remove();
-  const lg=document.querySelector(".hero-logo"); if(lg){lg.src="logo-mesa.png";lg.alt="Alo Chinito";} document.title="Alo Chinito · Restaurante";
+  const lg=document.querySelector(".hero-logo"); if(lg){lg.src="logo-mesa.png";lg.alt="Logo";} document.title="Alo Chinito · Restaurante";
   document.querySelector(".info").innerHTML='<span id="horario">'+$("horario").innerHTML+'</span><br>📍 Alo Chinito · Mérida, Venezuela<br>📸 Instagram: <a href="https://instagram.com/Alochinitomerida" target="_blank" rel="noopener">@Alochinitomerida</a>';
   document.querySelector("footer").innerHTML='Alo Chinito · Mérida<small>Menú del local.</small>';
   document.querySelectorAll("h2").forEach(h=>{if(/contacto/i.test(h.textContent))h.textContent="Horario";});
@@ -1103,6 +1103,6 @@ $$("ap-sh").onclick=async()=>{
 })();
 </script>
 <script src="../referidos/comun.js?v3"></script><script src="referido.js?v2"></script>
-<script src="guia.js?v24"></script>
+
 </body>
 </html>
