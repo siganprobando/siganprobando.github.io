@@ -1,0 +1,31 @@
+name: APK Sigan probando Repartidor
+on:
+  push:
+    branches: [repartidor-app]
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - name: Dependencias y sincronizar Capacitor
+        run: |
+          npm ci
+          npx cap sync android
+      - name: Construir APK (sin firmar; se firma aparte con la llave de Sigan probando)
+        working-directory: android
+        env: { VCODE: '${{ github.run_number }}' }
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+          ls -la app/build/outputs/apk/release/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: repartidor-sin-firmar
+          path: android/app/build/outputs/apk/release/*.apk
+          retention-days: 30

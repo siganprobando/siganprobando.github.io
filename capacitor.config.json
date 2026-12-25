@@ -1,0 +1,17 @@
+{
+  "appId": "com.siganprobando.repartidor",
+  "appName": "Sigan probando Repartidor",
+  "webDir": "www",
+  "server": {
+    "url": "https://siganprobando.github.io/negocios/repartidor/?app=1",
+    "errorPath": "offline.html",
+    "androidScheme": "https"
+  },
+  "android": {
+    "useLegacyBridge": true,
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "CapacitorHttp": { "enabled": false }
+  }
+}
