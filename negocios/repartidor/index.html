@@ -23,7 +23,7 @@
 <form class="card" id="f-entrar"><b>Entrar</b>
   <label>Correo</label><input id="e-email" type="email" autocomplete="username" required>
   <label>Clave</label><input id="e-clave" type="password" autocomplete="current-password" required>
-  <button class="btn">Entrar</button><div class="err" id="e-err"></div>
+  <button type="button" class="btn" id="b-entrar">Entrar</button><div class="err" id="e-err"></div>
   <button type="button" class="btn sec" id="ir-reg">Quiero registrarme</button></form>
 
 <form class="card" id="f-reg" style="display:none"><b>Registro de repartidor</b>
@@ -56,7 +56,10 @@ const $=id=>document.getElementById(id), esc=s=>String(s==null?"":s).replace(/[&
 let T=localStorage.getItem("rep_t")||"", ON=localStorage.getItem("rep_on")==="1", POS=null, ULT=null, falla=0, mapa=null, capa=null, lock=null;
 // App Android (Capacitor): GPS en segundo plano con aviso fijo, aunque use Google Maps o apague la pantalla. En el navegador nada cambia.
 const APP=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
-const BG=APP?Capacitor.registerPlugin("BackgroundGeolocation"):null, NHTTP=APP?Capacitor.registerPlugin("CapacitorHttp"):null, NREP=APP?Capacitor.registerPlugin("Repartidor"):null;
+let BG=null, NHTTP=null, NREP=null;
+try{if(APP){BG=Capacitor.registerPlugin("BackgroundGeolocation");NHTTP=Capacitor.registerPlugin("CapacitorHttp");NREP=Capacitor.registerPlugin("Repartidor");}}catch(e){console.log(e);}
+// 2026-12-25: si algo falla en la app, mostrarlo en la barra en vez de recargar la página
+window.addEventListener("error",ev=>{try{barra("⚠️ "+(ev.message||"Error"),"mala");}catch(e){}});
 function barra(t,c){const b=$("barra"); b.textContent=t||""; b.className="barra "+(t?c:"");}
 function ver(x){["f-entrar","f-reg","panel"].forEach(i=>$(i).style.display=i==x?"block":"none");}
 $("ir-reg").onclick=()=>ver("f-reg"); $("ir-entrar").onclick=()=>ver("f-entrar");
@@ -69,9 +72,10 @@ $("f-reg").onsubmit=e=>{e.preventDefault();$("r-err").textContent="";
  REF.rpc("rep_registrar",{p_nombre:$("r-nombre").value,p_cedula:$("r-cedula").value.replace(/[\s.]/g,""),p_telefono:$("r-tel").value,p_email:$("r-email").value,p_clave:$("r-clave").value,p_placa:$("r-placa").value,p_pago_movil:$("r-pm").value,p_foto_cedula:FOT.fc,p_foto_licencia:FOT.fl})
  .then(r=>{if(!r||!r.ok){$("r-err").textContent=(r&&r.error)||"Error";return;} $("f-reg").innerHTML='<b>✅ Registro enviado</b><p>Revisaremos tus datos. Cuando estés aprobado podrás entrar con tu correo y tu clave.</p><button type="button" class="btn" onclick="location.reload()">Ir a entrar</button>';})
  .catch(()=>$("r-err").textContent="Sin conexión, intenta de nuevo");};
-$("f-entrar").onsubmit=e=>{e.preventDefault();$("e-err").textContent="";
- REF.rpc("rep_entrar",{p_email:$("e-email").value,p_clave:$("e-clave").value}).then(r=>{if(!r||!r.ok){$("e-err").textContent=(r&&r.error)||"Error";return;} T=r.token;localStorage.setItem("rep_t",T);empezar();})
- .catch(()=>$("e-err").textContent="Sin conexión, intenta de nuevo");};
+function entrar(e){if(e)e.preventDefault();$("e-err").textContent="";if(!$("e-email").value||!$("e-clave").value){$("e-err").textContent="Escribe tu correo y tu clave";return;}$("e-err").textContent="Entrando…";
+ REF.rpc("rep_entrar",{p_email:$("e-email").value,p_clave:$("e-clave").value}).then(r=>{if(!r||!r.ok){$("e-err").textContent=(r&&r.error)||"Error";return;} $("e-err").textContent="";T=r.token;localStorage.setItem("rep_t",T);try{empezar();}catch(x){barra("⚠️ "+x.message,"mala");ver("panel");}})
+ .catch(()=>$("e-err").textContent="Sin conexión, intenta de nuevo");}
+$("f-entrar").onsubmit=entrar; $("b-entrar").onclick=entrar; $("e-clave").addEventListener("keydown",ev=>{if(ev.key==="Enter")entrar(ev);});
 $("salir").onclick=()=>{if(!confirm("¿Salir?"))return;localStorage.removeItem("rep_t");T="";bgParar();location.reload();};
 function ponerOn(v){ON=v;localStorage.setItem("rep_on",ON?"1":"0");pintarTg();if(ON)gps();bgSync();ciclo();}
 $("tg").onclick=()=>{if(!ON&&!APP){alert("Para trabajar necesitas la app Sigan probando Repartidor (con huella y GPS en segundo plano). Te la abro para descargar.");location.href="SiganProbando-Repartidor.apk";return;}if(!ON&&APP){const b=$("tg");b.disabled=true;verificarDueno("Confirma que eres tú para conectarte").then(ok=>{b.disabled=false;if(ok)ponerOn(true);});return;}ponerOn(!ON);};
