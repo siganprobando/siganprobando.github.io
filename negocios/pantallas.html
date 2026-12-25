@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Pantallas · Sigan probando</title>
+<link rel="stylesheet" href="../referidos/estilo.css?v2">
+<style>
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:8px 0 20px}
+@media(min-width:600px){.g{grid-template-columns:repeat(4,1fr)}}
+.t{display:flex;flex-direction:column;align-items:center;gap:8px;text-decoration:none;color:#fff7ea;background:#24150c;border:1px solid rgba(255,210,63,.25);border-radius:18px;padding:12px 6px;text-align:center;font-weight:700;font-size:.9rem;line-height:1.15}
+.t:active{transform:scale(.96)}
+.i{width:64px;height:64px;border-radius:16px;background:#fff7ea12;display:flex;align-items:center;justify-content:center;font-size:2.2rem;overflow:hidden}
+.i img{width:100%;height:100%;object-fit:contain}
+.h{display:flex;align-items:center;gap:10px;margin:1.2em 0 .4em}.h img,.h .ini{width:34px;height:34px;border-radius:10px;object-fit:contain;background:#fff7ea12}
+.h .ini{display:flex;align-items:center;justify-content:center;font-weight:900}
+.h b{font-size:1.15rem}
+</style></head>
+<body><div class="w">
+<h1>📱 Pantallas</h1><p class="mini">Toca una imagen para abrir la pantalla. Las del equipo piden su clave al abrir.</p>
+<div class="h"><b>General</b></div>
+<div class="g">
+  <a class="t" href="general.html"><span class="i"><img src="comun/i3d/bento_box.png" alt=""></span>Menú Sigan probando</a>
+  <a class="t" href="registro.html"><span class="i"><img src="comun/i3d/writing_hand.png" alt=""></span>Registrar negocio</a>
+  <a class="t" href="admin.html"><span class="i"><img src="comun/i3d/bookmark_tabs.png" alt=""></span>Mi administración</a>
+</div>
+<div class="h"><b>Afiliados</b></div>
+<div class="g">
+  <a class="t" href="../referidos/"><span class="i"><img src="comun/i3d/money_bag.png" alt=""></span>Registro de afiliados</a>
+  <a class="t" href="../referidos/panel.html"><span class="i"><img src="comun/i3d/credit_card.png" alt=""></span>Panel del afiliado</a>
+  <a class="t" href="../referidos/admin.html"><span class="i"><img src="comun/i3d/bookmark_tabs.png" alt=""></span>Combos y pagos</a>
+</div>
+<div id="negs"><p class="mini">Cargando negocios…</p></div>
+</div>
+<script src="../referidos/comun.js?v4"></script>
+<script>
+const e=REF.esc, P=[["","Menú clientes",null],["panel/","Panel de control","clipboard"],["caja/","Caja","receipt"],["cocina/","Cocina","cook"],["tv/","Cocina TV","📺"],["motorizado/","Motorizado","moto"]];
+function ico(k,logo){ if(k===null) return logo?`<img src="${e(logo)}" alt="">`:"🍽️"; if(k=="📺") return "📺"; if(k=="moto") return `<img src="ico-delivery.webp" alt="">`; return `<img src="comun/i3d/${k}.png" alt="">`; }
+REF.rpc("mt_catalogo",{}).then(l=>{ l=Array.isArray(l)?l:[];
+  document.getElementById("negs").innerHTML=l.length?l.map(n=>`<div class="h">${n.logo?`<img src="${e(n.logo)}" alt="">`:`<span class="ini" style="background:${e(n.color||"#c4161c")}">${e((n.nombre||"?")[0])}</span>`}<b>${e(n.nombre)}</b> <span class="mini">(${e(n.id)})</span></div>
+  <div class="g">${P.map(p=>`<a class="t" href="${p[0]}?n=${encodeURIComponent(n.id)}"><span class="i">${ico(p[2],n.logo)}</span>${p[1]}</a>`).join("")}</div>`).join(""):'<p class="mini">Todavía no hay negocios activos.</p>';
+}).catch(()=>{ document.getElementById("negs").innerHTML='<p class="mini">Sin conexión. Recarga la página.</p>'; });
+</script></body></html>
