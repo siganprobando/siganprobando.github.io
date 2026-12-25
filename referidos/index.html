@@ -11,7 +11,8 @@
   <a class="btn" href="#registro">Quiero mi código</a>
 </section>
 
-<div class="card" id="gana">🥡 <b data-empresa>Aló Chinito</b> · <span data-combo>Combo Estrella</span><br>Con tu código el cliente se lo lleva con <b data-desc>descuento especial</b>.</div>
+<h2>🍽️ Negocios donde ganas</h2>
+<div id="gana" data-negocios><div class="card">Cargando negocios…</div></div>
 
 <h2>🧠 Mapa: así funciona</h2>
 <div class="mapa">
@@ -61,7 +62,7 @@
 
 <p class="mini" style="text-align:center;margin-top:30px">¿Ya tienes código? <a href="panel.html">Entra a tu panel</a></p>
 </div>
-<script src="comun.js?v3"></script>
+<script src="comun.js?v4"></script>
 <script>
 const $=id=>document.getElementById(id);
 REF.pintaDesc();
@@ -73,7 +74,7 @@ $("f").onsubmit=e=>{ e.preventDefault(); $("err").textContent="";
     if(!r||!r.ok){ $("err").textContent=(r&&(r.error||r.message))||"No se pudo registrar"; return; }
     try{ localStorage.setItem("ref_cod",r.codigo); }catch(_){}
     $("f").style.display="none"; $("listo").style.display="block"; $("micod").textContent=r.codigo; $("listo").scrollIntoView({behavior:"smooth"});
-    $("copiar").onclick=()=>REF.compartir(r.codigo,$("copiar"));
+    $("copiar").onclick=()=>REF.compartir(r.codigo,$("copiar")); REF.ponCodigo(r.codigo);
   }).catch(()=>{ b.disabled=false; b.textContent="Registrarme y obtener mi código"; $("err").textContent="Sin conexión. Intenta de nuevo."; });
 };
 </script>

@@ -13,7 +13,9 @@
 
 <div id="panel" style="display:none">
   <div class="card"><b id="nom"></b><div class="cod" id="micod" style="font-size:2rem"></div>
-    <button class="btn sec" id="copiar" type="button" style="margin-top:6px">📲 Compartir el menú con mi código</button></div>
+    <button class="btn sec" id="copiar" type="button" style="margin-top:6px">📲 Compartir todos los menús con mi código</button></div>
+  <h2>🍽️ Comparte cada negocio</h2>
+  <div data-negocios></div>
   <div class="grid">
     <div class="k big"><small>Te falta por cobrar</small><b id="porcobrar"></b><small id="pm"></small></div>
     <div class="k"><small>Hoy</small><b id="hoy"></b><small id="hoyc"></small></div>
@@ -36,7 +38,7 @@
   <button class="btn sec" id="salir" type="button">Salir</button>
 </div>
 </div>
-<script src="comun.js?v3"></script>
+<script src="comun.js?v4"></script>
 <script>
 const $=id=>document.getElementById(id); let C="",P="",T=0; REF.pintaDesc();
 try{ $("cod").value=localStorage.getItem("ref_cod")||""; }catch(_){}
@@ -53,7 +55,7 @@ function cargar(){ return REF.rpc("ref_mi_panel",{p_codigo:C,p_pin:P}).then(r=>{
   $("cob").textContent=REF.$(r.cobrado); $("cam").textContent=Number(r.en_camino)>0?"En camino: "+REF.$(r.en_camino):"";
   const est={entregado:"✅",pendiente:"⏳",cancelado:"❌"};
   $("vtas").innerHTML=r.ventas.length?r.ventas.map(v=>`<tr class="est-${v.estado}"><td>${REF.esc(String(v.fecha).slice(5).split("-").reverse().join("/"))}</td><td>${est[v.estado]||""} ${REF.esc(v.cliente||"Cliente")}</td><td>${v.combos}</td><td>${REF.$(v.gana)}${v.cobrado?" 💰":""}</td></tr>`).join(""):`<tr><td colspan="4">Todavía no tienes ventas. ¡Comparte tu código!</td></tr>`;
-  $("copiar").onclick=()=>REF.compartir(r.codigo,$("copiar"));
+  $("copiar").onclick=()=>REF.compartir(r.codigo,$("copiar")); REF.ponCodigo(r.codigo);
 }).catch(()=>{}); }
 $("login").onsubmit=e=>{ e.preventDefault(); $("err").textContent=""; C=$("cod").value.trim().toUpperCase(); P=$("pin").value.trim();
   cargar().then(()=>{ if($("panel").style.display=="block"){ try{localStorage.setItem("ref_cod",C); localStorage.setItem("ref_pin",P);}catch(_){} clearInterval(T); T=setInterval(cargar,60000); } }); };
