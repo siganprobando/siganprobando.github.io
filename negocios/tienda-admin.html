@@ -50,7 +50,7 @@ function pintarCola(){const P=D.pedidos||[],pend=P.filter(p=>p.estado=="por veri
   <div>${p.pago=="pagomovil"?"📱 Pago Móvil":"🟡 Binance"} · Ref <b>${esc(p.referencia)}</b></div>
   <div class="mini">👤 ${esc(p.cliente)} · ${esc(p.telefono)} · <a target="_blank" href="https://maps.google.com/?q=${esc(p.gps)}">📍 ubicación</a>${p.dir_ref?" ("+esc(p.dir_ref)+")":""}${p.nota?" · 📝 "+esc(p.nota):""}</div>
   ${negs.map(n=>{const it=p.items.filter(i=>i.negocio==n),pt=(p.partes||[]).find(x=>x.negocio==n);
-    return `<div style="margin-top:8px"><b>🏪 ${esc(nomNeg(n))}</b>${pt?` · N.º ${esc(pt.num)} · ${esc(EST[pt.estado]||pt.estado||"")}`:""}${it.map(i=>`<div class="li"><span>${i.cant} × ${esc(i.nombre)}${i.nombre!=i.producto?` <span class="mini">(${esc(i.producto)})</span>`:""}</span><span>tienda ${usd(i.cant*i.precio)} · negocio ${usd(i.cant*i.precio_negocio)}</span></div>`).join("")}</div>`;}).join("")}
+    return `<div style="margin-top:8px"><b>🏪 ${esc(nomNeg(n))}</b>${pt?` · N.º ${esc(pt.num)} · ${esc(EST[pt.estado]||pt.estado||"")} · comisión ${Number(pt.comision_pct)} %`:""}${it.map(i=>`<div class="li"><span>${i.cant} × ${esc(i.nombre)}${i.nombre!=i.producto?` <span class="mini">(${esc(i.producto)})</span>`:""}</span><span>${usd(i.cant*i.precio)}${Number(i.precio)!=Number(i.precio_negocio)?` <span class="mini">(negocio ${usd(i.cant*i.precio_negocio)})</span>`:""}</span></div>`).join("")}</div>`;}).join("")}
   <div class="li"><span>Delivery cobrado</span><span>${usd(p.delivery)}</span></div>
   ${p.motivo?`<div class="mini">Motivo: ${esc(p.motivo)}</div>`:""}
   ${p.estado=="por verificar"?`<div class="fila"><button class="btn" data-ap="${p.id}" data-c="${esc(p.codigo)}" data-m="${usd(p.total)}">✅ Aprobar (el dinero llegó)</button><button class="btn sec" data-re="${p.id}">❌ Rechazar</button></div>`:""}
@@ -74,24 +74,30 @@ const copiarFoto=url=>fetch(url).then(r=>{if(!r.ok)throw 0;return r.blob();}).th
 
 // ===== Productos =====
 function pintarProd(){const L=D.tienda||[];
- $("t-prod").innerHTML=`<div class="card mini">Elige productos de cada negocio y ponles <b>tu precio</b> (y si quieres tu nombre y tu foto). El cliente nunca ve de qué negocio es. Máximo 100 por negocio.<br>Si el producto tiene foto del negocio, al agregarlo se guarda una copia como foto de la tienda (así no se ve el enlace del negocio).</div>`+
+ $("t-prod").innerHTML=`<div class="card mini">Elige productos de cada negocio (y si quieres tu nombre y tu foto). Se venden <b>al precio del negocio</b> y se actualizan solos si el negocio lo cambia. Tu ganancia es la <b>comisión</b> que le cobras a cada negocio en el cuadre (solo sobre productos, no sobre el delivery). El cliente nunca ve de qué negocio es. Máximo 100 por negocio.<br>Si el producto tiene foto del negocio, al agregarlo se guarda una copia como foto de la tienda (así no se ve el enlace del negocio).</div>`+
  (D.negocios||[]).map(g=>{const mios=L.filter(t=>t.negocio==g.id);
-  return `<div class="card"><h3>🏪 ${esc(g.nombre)} <span class="mini">· ${mios.length}/100 en la tienda</span></h3>`+
+  return `<div class="card"><h3>🏪 ${esc(g.nombre)} <span class="mini">· ${mios.length}/100 en la tienda</span></h3>
+  <div class="fila" style="align-items:flex-end"><div style="flex:1"><label>Comisión que le cobras (%)</label><input id="com-${esc(g.id)}" inputmode="decimal" value="${g.comision_propia!=null?Number(g.comision_propia):""}" placeholder="${Number(D.comision_def)} (por defecto)"></div>
+  <button class="btn sec" style="flex:none" data-com="${esc(g.id)}">Guardar %</button></div><div class="mini" id="comm-${esc(g.id)}">Ahora: <b>${Number(g.comision)} %</b>${g.comision_propia!=null?"":" (la de por defecto)"}. Vacío = la de por defecto. Los pedidos ya aprobados conservan el % que tenían.</div>`+
   g.productos.map(p=>{const t=mios.find(x=>x.producto==p.nombre),k=g.id+"|"+p.nombre;
    return `<div class="pr">${t&&t.foto_propia?`<div class="sf" data-fp="${t.id}">🖼️</div>`:p.foto?`<img src="${esc(p.foto)}" alt="">`:`<div class="sf">🍽️</div>`}
     <div class="tx"><b>${esc(p.nombre)}</b><span class="mini">Negocio ${usd(p.precio)}${p.disp?"":" · <span class='warn'>no disponible</span>"}</span>
-    ${t?`<div>${t.activo?"🟢":"⏸️"} Tienda: <b>${usd(t.precio)}</b> ${t.nombre?"· «"+esc(t.nombre)+"»":""} ${t.precio<=p.precio?`<span class="warn">· ¡igual o menor que el negocio!</span>`:`<span class="ok">· ganas ${usd(t.precio-p.precio)}</span>`}</div>`:""}</div>
+    ${t?`<div>${t.activo?"🟢":"⏸️"} Tienda: <b>${usd(t.precio)}</b> <span class="mini">${t.precio_propio!=null?"(precio propio)":"(= precio del negocio)"}</span> ${t.nombre?"· «"+esc(t.nombre)+"»":""}</div>`:""}</div>
     <button class="btn ${t?"sec":""}" data-ed="${esc(k)}">${t?"Editar":"Agregar"}</button></div><div id="ed-${esc(k)}"></div>`;}).join("")+
   mios.filter(t=>!t.existe).map(t=>`<div class="pr"><div class="sf">⚠️</div><div class="tx"><b>${esc(t.producto)}</b><span class="warn">El negocio ya no tiene este producto (no se muestra).</span></div><button class="btn sec" data-q="${t.id}">Quitar</button></div>`).join("")+`</div>`;}).join("");
  document.querySelectorAll("#t-prod [data-fp]").forEach(el=>REF.rpc("tienda_foto",{p_id:+el.dataset.fp}).then(u=>{if(typeof u=="string")el.outerHTML=`<img src="${u}" alt="">`;}));
  document.querySelectorAll("[data-ed]").forEach(b=>b.onclick=()=>editar(b.dataset.ed));
+ document.querySelectorAll("[data-com]").forEach(b=>b.onclick=()=>{const n=b.dataset.com,v=String($("com-"+n).value).trim().replace(",","."),pct=v===""?null:Number(v);
+  if(pct!==null&&!(pct>=0&&pct<=100)){$("comm-"+n).innerHTML='<span class="err">Pon un % de 0 a 100</span>';return;}b.disabled=true;
+  REF.rpc("tienda_admin_comision",{p_token:T,p_negocio:n,p_pct:pct}).then(r=>{if(!r||!r.ok)throw new Error((r&&(r.error||r.message))||"Error");return cargar();}).then(pintarProd).catch(e=>{$("comm-"+n).innerHTML='<span class="err">'+esc(e.message)+'</span>';b.disabled=false;});});
  document.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{if(confirm("¿Quitar de la tienda?"))REF.rpc("tienda_admin_quitar",{p_token:T,p_id:+b.dataset.q}).then(cargar).then(pintarProd);});
 }
 function editar(k){const [n,prod]=[k.slice(0,k.indexOf("|")),k.slice(k.indexOf("|")+1)],g=D.negocios.find(x=>x.id==n),p=g.productos.find(x=>x.nombre==prod),t=(D.tienda||[]).find(x=>x.negocio==n&&x.producto==prod);
  document.querySelectorAll("#t-prod .ed").forEach(e=>e.remove());const box=$("ed-"+k);if(!box)return;
- const sug=t?t.precio:Math.ceil((p.precio||0)*1.25);let FOTO=null;
+ const propio=t&&t.precio_propio!=null?t.precio_propio:"";let FOTO=null;
  box.innerHTML=`<div class="ed"><b>${esc(prod)}</b> <span class="mini">(precio del negocio ${usd(p.precio)})</span>
-  <label>Precio en la tienda ($)</label><input id="e-pre" inputmode="decimal" value="${sug||""}">
+  <label>Precio en la tienda: <b>${usd(p.precio)}</b> (el del negocio, se actualiza solo)</label>
+  <label class="mini">Precio propio ($, opcional; vacío = el del negocio, recomendado)</label><input id="e-pre" inputmode="decimal" value="${esc(propio)}" placeholder="${p.precio!=null?Number(p.precio).toFixed(2):""}">
   <label>Nombre en la tienda (vacío = el del negocio)</label><input id="e-nom" value="${esc(t?t.nombre:"")}" placeholder="${esc(prod)}">
   <label>Descripción (vacío = la del negocio)</label><input id="e-des" value="${esc(t?t.descripcion:"")}">
   <label>Categoría (vacío = la del negocio: ${esc(p.cat||"Otros")})</label><input id="e-cat" value="${esc(t?t.categoria:"")}">
@@ -104,8 +110,7 @@ function editar(k){const [n,prod]=[k.slice(0,k.indexOf("|")),k.slice(k.indexOf("
  if($("e-qf"))$("e-qf").onclick=()=>{FOTO="";$("e-fmsg").textContent="Se quitará al guardar.";};
  $("e-x").onclick=()=>box.innerHTML="";
  if($("e-quitar"))$("e-quitar").onclick=()=>{if(confirm("¿Quitar de la tienda?"))REF.rpc("tienda_admin_quitar",{p_token:T,p_id:t.id}).then(cargar).then(pintarProd);};
- $("e-ok").onclick=async()=>{const pre=Number(String($("e-pre").value).replace(",","."));if(!(pre>0)){$("e-err").textContent="Pon el precio";return;}
-  if(pre<=p.precio&&!confirm("El precio de la tienda es igual o menor que el del negocio. ¿Guardar igual?"))return;
+ $("e-ok").onclick=async()=>{const pv=String($("e-pre").value).trim().replace(",","."),pre=pv===""?null:Number(pv);if(pre!==null&&!(pre>0)){$("e-err").textContent="Precio propio no válido (o déjalo vacío)";return;}
   $("e-ok").disabled=true;$("e-err").textContent="";
   if(FOTO===null&&!t&&p.foto){try{FOTO=await copiarFoto(p.foto);}catch(e){FOTO=null;}}
   REF.rpc("tienda_admin_producto",{p_token:T,p_negocio:n,p_producto:prod,p_precio:pre,p_nombre:$("e-nom").value,p_descripcion:$("e-des").value,p_categoria:$("e-cat").value,p_foto:FOTO,p_activo:$("e-act").checked,p_orden:0})
@@ -117,12 +122,14 @@ $("ch").value=hoyVE();{const d=new Date(Date.now()-13*864e5);$("cd").value=d.toL
 $("cver").onclick=verCuadre;
 function verCuadre(){REF.rpc("tienda_cuadre",{p_token:T,p_desde:$("cd").value||null,p_hasta:$("ch").value||null}).then(r=>{if(!r||!r.ok)throw new Error((r&&r.error)||"Error");
  const L=r.dias||[],f=[...new Set(L.map(x=>x.fecha))];
- const deb=L.filter(x=>!x.pagado).reduce((s,x)=>s+Number(x.total),0),gan=L.reduce((s,x)=>s+Number(x.cobrado_productos)-Number(x.productos),0);
- $("cuadre").innerHTML=`<div class="grid"><div class="k"><small>Por pagar a negocios</small><b>${usd(deb)}</b></div><div class="k"><small>Tu ganancia en productos</small><b>${usd(gan)}</b></div></div>`+
-  (f.length?f.map(d=>`<div class="card"><h3>📅 ${esc(d)}</h3><table><tr><th>Negocio</th><th class="r">Pedidos</th><th class="r">Productos</th><th class="r">Delivery</th><th class="r">Le debes</th><th></th></tr>`+
-   L.filter(x=>x.fecha==d).map(x=>`<tr><td>${esc(x.nombre)}${x.cancelados?`<br><span class="mini">${x.cancelados} cancelado(s)</span>`:""}</td><td class="r">${x.pedidos}</td><td class="r">${usd(x.productos)}</td><td class="r">${usd(x.delivery)}</td><td class="r"><b>${usd(x.total)}</b></td>
-   <td>${x.pagado?`<span class="ok">Pagado</span><br><span class="mini">${esc(x.pagado)}${x.pagado_ref?" · "+esc(x.pagado_ref):""}${Number(x.pagado_monto)!=Number(x.total)?` · <span class="warn">pagaste ${usd(x.pagado_monto)}</span>`:""}</span><br><a href="#" class="mini" data-dq="${esc(x.negocio)}|${esc(d)}">desmarcar</a>`
-   :Number(x.total)>0?`<button class="btn" style="margin:0;padding:8px 10px;font-size:.85rem" data-pg="${esc(x.negocio)}|${esc(d)}" data-m="${usd(x.total)}" data-n="${esc(x.nombre)}">Marcar pagado</button>`:""}</td></tr>`).join("")+`</table></div>`).join("")
+ const deb=L.filter(x=>!x.pagado).reduce((s,x)=>s+Number(x.neto),0),gan=L.reduce((s,x)=>s+Number(x.ganancia),0),GD={};(r.ganancia_dia||[]).forEach(g=>GD[g.fecha]=g);
+ const pct=x=>x.pct_min==null?"—":Number(x.pct_min)==Number(x.pct_max)?Number(x.pct_min)+" %":Number(x.pct_min)+"–"+Number(x.pct_max)+" %";
+ $("cuadre").innerHTML=`<div class="grid"><div class="k"><small>Por pagar a negocios</small><b>${usd(deb)}</b></div><div class="k"><small>Tu ganancia (comisiones)</small><b>${usd(gan)}</b></div></div>
+  <div class="card mini">Neto a pagar = ventas (precio del negocio) − tu comisión + delivery (el negocio hace su propio delivery). La comisión es solo sobre productos.</div>`+
+  (f.length?f.map(d=>`<div class="card"><h3>📅 ${esc(d)} <span class="mini">· tu ganancia del día: <b class="ok">${usd(GD[d]&&GD[d].ganancia)}</b></span></h3><div style="overflow-x:auto"><table><tr><th>Negocio</th><th class="r">Pedidos</th><th class="r">Ventas</th><th class="r">Comisión</th><th class="r">Delivery</th><th class="r">Neto a pagar</th><th></th></tr>`+
+   L.filter(x=>x.fecha==d).map(x=>`<tr><td>${esc(x.nombre)}${x.cancelados?`<br><span class="mini">${x.cancelados} cancelado(s)</span>`:""}</td><td class="r">${x.pedidos}</td><td class="r">${usd(x.ventas)}</td><td class="r">−${usd(x.comision)}<br><span class="mini">${pct(x)}</span></td><td class="r">+${usd(x.delivery)}</td><td class="r"><b>${usd(x.neto)}</b></td>
+   <td>${x.pagado?`<span class="ok">Pagado</span><br><span class="mini">${esc(x.pagado)}${x.pagado_ref?" · "+esc(x.pagado_ref):""}${Number(x.pagado_monto)!=Number(x.neto)?` · <span class="warn">pagaste ${usd(x.pagado_monto)}</span>`:""}</span><br><a href="#" class="mini" data-dq="${esc(x.negocio)}|${esc(d)}">desmarcar</a>`
+   :Number(x.neto)>0?`<button class="btn" style="margin:0;padding:8px 10px;font-size:.85rem" data-pg="${esc(x.negocio)}|${esc(d)}" data-m="${usd(x.neto)}" data-n="${esc(x.nombre)}">Marcar pagado</button>`:""}</td></tr>`).join("")+`</table></div></div>`).join("")
   :'<div class="card mini">Sin pedidos aprobados en esas fechas.</div>');
  document.querySelectorAll("[data-pg]").forEach(b=>b.onclick=()=>{const [n,d]=b.dataset.pg.split("|");const ref=prompt("¿Ya le pagaste "+b.dataset.m+" a "+b.dataset.n+" por el "+d+"?\nReferencia del pago (opcional):","");if(ref==null)return;
   REF.rpc("tienda_admin_pagar",{p_token:T,p_negocio:n,p_fecha:d,p_referencia:ref,p_quitar:false}).then(r=>{if(!r||!r.ok)alert((r&&r.error)||"Error");}).then(verCuadre);});
@@ -149,6 +156,8 @@ function pintarCfg(){const c=D.config||{},v=k=>esc(c[k]==null?"":c[k]);let LOGO=
   <label>Correo de Binance (opcional)</label><input id="g-bn_correo" value="${v("bn_correo")}">
   <label>Titular (opcional)</label><input id="g-bn_titular" value="${v("bn_titular")}">
   <div class="mini">Deja Pay ID y correo vacíos para no ofrecer Binance.</div></div>
+ <div class="card"><h3>💰 Comisión</h3><div class="mini">Lo que le cobras a cada negocio sobre sus ventas en la tienda (no sobre el delivery). Puedes poner otro % a un negocio en «Productos».</div>
+  <label>Comisión por defecto (%)</label><input id="g-comision" inputmode="decimal" value="${c.comision==null?15:esc(c.comision)}"></div>
  <div class="card"><h3>🛵 Delivery</h3><div class="mini">Lo cobras al cliente y se lo debes a cada negocio (cada negocio hace su propio delivery). Si el carrito trae productos de 2 negocios, se cobran 2 deliveries.</div>
   <label>Cómo se calcula</label><select id="g-delivery_modo"><option value="fijo">Monto fijo por negocio</option><option value="km" ${c.delivery_modo=="km"?"selected":""}>Por km, con la tarifa de cada negocio</option></select>
   <label>Monto fijo ($)</label><input id="g-delivery_fijo" inputmode="decimal" value="${v("delivery_fijo")}">
@@ -158,6 +167,7 @@ function pintarCfg(){const c=D.config||{},v=k=>esc(c[k]==null?"":c[k]);let LOGO=
  $("g-ok").onclick=()=>{const o={abierta:$("g-abierta").checked,color:$("g-color").value};
   ["nombre","lema","aviso","pm_banco","pm_telefono","pm_cedula","pm_titular","bn_id","bn_correo","bn_titular","delivery_modo"].forEach(k=>o[k]=$("g-"+k).value.trim());
   o.delivery_fijo=Number(String($("g-delivery_fijo").value).replace(",","."))||0;o.delivery_tope=Number(String($("g-delivery_tope").value).replace(",","."))||3;
+  {const cv=Number(String($("g-comision").value).replace(",","."));if(!(cv>=0&&cv<=100)){$("g-err").textContent="Comisión de 0 a 100 %";return;}o.comision=cv;}
   if(LOGO)o.logo=LOGO;$("g-err").textContent="";$("g-bien").textContent="";
   REF.rpc("tienda_admin_config",{p_token:T,p_config:o}).then(r=>{if(!r||!r.ok)throw new Error((r&&(r.error||r.message))||"Error");$("g-bien").textContent="✅ Guardado";return cargar();}).then(pintarCfg).catch(e=>$("g-err").textContent=e.message);};
 }
