@@ -953,7 +953,7 @@ let MENU=null;
 API = (window.LC&&/^https:\/\/(script\.google\.com|[a-z0-9]+\.supabase\.co)\//.test(window.LC.API)) ? window.LC.API : "";
 (API?((window.LCAPI&&LCAPI.activo())?LCAPI({app:"lochinito",accion:"menu",t:Date.now()}):fetch(API+"?app=lochinito&accion=menu&t="+Date.now()).then(r=>r.json())):Promise.reject()).then(r=>{
    if(!r.ok) throw new Error(r.error);
-   MENU=r; const c=r.config||{}; ponerNegocio(r.negocio);
+   MENU=r; const c=r.config||{}; ponerNegocio(r.negocio); revisarNegocio(); /* 2026-12-25: confirma abierto/cerrado con el servidor (la copia guardada puede estar vieja) */
    if(c.Tasa){ const v=parseFloat(String(c.Tasa).replace(",",".")); if(v>0) TASA_FIJA=v; }
    if(c.Lema&&!MESA&&!KIOSCO) $("lema").textContent=c.Lema;
    if(c.Zona&&!MESA&&!KIOSCO) $("tag").textContent=c.Zona;
