@@ -1,4 +1,4 @@
-name: APK Sigan probando Repartidor
+name: APK Burda de hambre Repartidor
 on:
   push:
     branches: [repartidor-app]
@@ -17,7 +17,7 @@ jobs:
         run: |
           npm ci
           npx cap sync android
-      - name: Construir APK (sin firmar; se firma aparte con la llave de Sigan probando)
+      - name: Construir APK (sin firmar; se firma aparte con la llave de Burda de hambre)
         working-directory: android
         env: { VCODE: '${{ github.run_number }}' }
         run: |

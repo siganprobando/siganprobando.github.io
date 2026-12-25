@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Sigan probando Repartidor</string>
-    <string name="title_activity_main">Sigan probando Repartidor</string>
-    <string name="package_name">com.siganprobando.repartidor</string>
-    <string name="custom_url_scheme">com.siganprobando.repartidor</string>
+    <string name="app_name">Burda de hambre Repartidor</string>
+    <string name="title_activity_main">Burda de hambre Repartidor</string>
+    <string name="package_name">com.burdadehambre.repartidor</string>
+    <string name="custom_url_scheme">com.burdadehambre.repartidor</string>
     <string name="capacitor_background_geolocation_notification_channel_name">Ubicación del repartidor</string>
     <string name="capacitor_background_geolocation_notification_icon">drawable/ic_notif</string>
     <string name="capacitor_background_geolocation_notification_color">#FFD23F</string>

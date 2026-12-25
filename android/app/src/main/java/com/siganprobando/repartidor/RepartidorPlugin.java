@@ -153,7 +153,7 @@ public class RepartidorPlugin extends Plugin {
                     // onAuthenticationFailed = huella no reconocida; el diálogo sigue abierto para reintentar.
                 });
                 BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
-                    .setTitle("Sigan probando")
+                    .setTitle("Burda de hambre")
                     .setSubtitle(motivo)
                     .setDescription("Usa tu huella (o el PIN/patrón de tu teléfono). Solo el dueño de la cuenta puede repartir.")
                     .setAllowedAuthenticators(AUT)

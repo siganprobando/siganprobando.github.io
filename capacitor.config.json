@@ -1,9 +1,9 @@
 {
-  "appId": "com.siganprobando.repartidor",
-  "appName": "Sigan probando Repartidor",
+  "appId": "com.burdadehambre.repartidor",
+  "appName": "Burda de hambre Repartidor",
   "webDir": "www",
   "server": {
-    "url": "https://siganprobando.github.io/negocios/repartidor/?app=1",
+    "url": "https://burdadehambre.github.io/repartidor/?app=1",
     "errorPath": "offline.html",
     "androidScheme": "https"
   },

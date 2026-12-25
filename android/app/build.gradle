@@ -11,7 +11,7 @@ android {
     namespace = "com.siganprobando.repartidor"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.siganprobando.repartidor"
+        applicationId "com.burdadehambre.repartidor"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode((System.getenv("VCODE") ?: "1").toInteger())
         versionName "1.0"
