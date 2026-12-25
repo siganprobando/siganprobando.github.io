@@ -40,7 +40,8 @@ function ver(){if(fin)return;
     <div style="margin-top:10px">Tu código de entrega. Dáselo al motorizado <b>solo cuando tengas tu pedido en la mano</b>:</div><div class="cdg">${esc(r.codigo||"")}</div>`;
    if(p){if(!moto)moto=L.marker(p,{icon:L.divIcon({className:"moto-ico",html:"🛵",iconSize:[30,30]})}).addTo(mapa);else moto.setLatLng(p);
     if(!centrado){mapa.fitBounds(L.latLngBounds([p,casa.getLatLng()]).pad(.3),{maxZoom:17});centrado=true;}}
-   if(m.hace!=null&&m.hace>30)barra("📶 El motorizado está sin señal ("+hace(m.hace)+"). Tu pedido sigue en camino: el mapa se actualizará cuando vuelva.","esp");else barra("");
+   if(m.hace!=null&&m.hace>120)barra("📶 El motorizado está sin señal · última ubicación "+hace(m.hace)+". Tu pedido sigue en camino: el mapa se actualizará cuando vuelva.","esp");
+   else if(m.hace!=null&&m.hace>30)barra("🕒 Última ubicación "+hace(m.hace)+". El mapa se actualiza solo.","esp");else barra("");
   }
   $("rec").style.display=(m&&m.retirado)||r.entregado?"block":"none";
   if(r.reclamo){$("rec-msg").textContent="✅ Reclamo enviado. Lo estamos revisando.";$("rec").querySelectorAll("button").forEach(b=>b.disabled=true);}
