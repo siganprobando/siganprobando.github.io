@@ -73,7 +73,14 @@ $("f-entrar").onsubmit=e=>{e.preventDefault();$("e-err").textContent="";
  REF.rpc("rep_entrar",{p_email:$("e-email").value,p_clave:$("e-clave").value}).then(r=>{if(!r||!r.ok){$("e-err").textContent=(r&&r.error)||"Error";return;} T=r.token;localStorage.setItem("rep_t",T);empezar();})
  .catch(()=>$("e-err").textContent="Sin conexión, intenta de nuevo");};
 $("salir").onclick=()=>{if(!confirm("¿Salir?"))return;localStorage.removeItem("rep_t");T="";bgParar();location.reload();};
-$("tg").onclick=()=>{ON=!ON;localStorage.setItem("rep_on",ON?"1":"0");pintarTg();if(ON)gps();bgSync();ciclo();};
+function ponerOn(v){ON=v;localStorage.setItem("rep_on",ON?"1":"0");pintarTg();if(ON)gps();bgSync();ciclo();}
+$("tg").onclick=()=>{if(!ON&&APP){const b=$("tg");b.disabled=true;verificarDueno("Confirma que eres tú para conectarte").then(ok=>{b.disabled=false;if(ok)ponerOn(true);});return;}ponerOn(!ON);};
+// App: huella (o PIN/patrón del teléfono) para conectarse y para tomar pedidos. La app solo recibe sí/no; nunca guarda la huella.
+function verificarDueno(motivo){if(!APP)return Promise.resolve(true);
+ return NREP.verificar({motivo}).then(()=>true).catch(e=>{const c=(e&&e.code)||"";
+  if(c=="SIN_BLOQUEO"){if(confirm("Para repartir con la app tu teléfono debe tener huella o bloqueo de pantalla (PIN o patrón). ¿Abrir los ajustes de seguridad?"))NREP.ajustesSeguridad().catch(()=>{});}
+  else barra("🔒 No se confirmó tu huella. Solo el dueño de la cuenta puede repartir.","mala"),setTimeout(()=>barra(""),5000);
+  return false;});}
 function pintarTg(){$("tg").classList.toggle("on",ON);$("p-est").textContent=ON?"🟢 Conectado: recibiendo pedidos":"⚪ Desconectado";despierto();}
 function despierto(){try{if(!APP&&ON&&navigator.wakeLock&&!lock)navigator.wakeLock.request("screen").then(l=>{lock=l;l.addEventListener("release",()=>lock=null);});}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){despierto();ciclo();if(APP)revisarPermisos();}});
@@ -114,7 +121,7 @@ function pintar(r){$("p-nom").textContent=r.nombre;$("p-ent").textContent=r.por_
  $("disp").innerHTML=!a&&ON?(r.disponibles.length?r.disponibles.map(d=>`<div class="card ped"><h3>${esc(d.nombre)} · N.º ${esc(d.num)}</h3>
    <div class="dato mini">${esc(d.detalle)}</div><div class="dato">Ganas <b>$${Number(d.monto).toFixed(2)}</b> · ${d.km_hasta!=null?d.km_hasta+" km hasta el negocio · ":""}${d.km_entrega} km de entrega · ${d.estado=="listo"?"✅ listo":"👨‍🍳 en cocina"}</div>
    <button class="btn" data-n="${esc(d.negocio)}" data-i="${esc(d.pedido)}">Tomar pedido</button></div>`).join(""):'<div class="card mini">No hay pedidos por ahora. Te sonará cuando llegue uno.</div>'):"";
- $("disp").querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{b.disabled=true;REF.rpc("rep_tomar",{p_token:T,p_negocio:b.dataset.n,p_pedido:b.dataset.i}).then(x=>{if(!x||!x.ok)alert((x&&x.error)||"Error");firma="";ciclo();}).catch(()=>{b.disabled=false;alert("Sin señal, intenta de nuevo");});});
+ $("disp").querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{b.disabled=true;verificarDueno("Confirma que eres tú para tomar el pedido").then(ok=>{if(!ok){b.disabled=false;return;}REF.rpc("rep_tomar",{p_token:T,p_negocio:b.dataset.n,p_pedido:b.dataset.i}).then(x=>{if(!x||!x.ok)alert((x&&x.error)||"Error");firma="";ciclo();}).catch(()=>{b.disabled=false;alert("Sin señal, intenta de nuevo");});});});
  if(!a&&ON&&r.disponibles.length&&window._nPrev!==r.disponibles.length&&(window._nPrev||0)<r.disponibles.length)sonar(); window._nPrev=r.disponibles.length;
 }
 function sonar(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.frequency.value=880;o.connect(g);g.connect(c.destination);g.gain.value=.2;o.start();setTimeout(()=>o.stop(),400);}catch(e){} try{navigator.vibrate&&navigator.vibrate([300,100,300]);}catch(e){}}
@@ -133,7 +140,7 @@ function paso(a,p,b){if(p=="soltar"&&!confirm("¿Soltar el pedido? Otro motoriza
   fetch(REF.URL+"/functions/v1/mt/"+encodeURIComponent(x.negocio)+"?recalcular=1").catch(()=>{});
   if(p=="entregue")alert("✅ ¡Entrega lista! Ganancia sumada.");firma="";ciclo();})
  .catch(()=>{b.disabled=false;$("a-err").textContent="📶 Sin señal. Intenta de nuevo cuando vuelva.";});}
-function empezar(){ver("panel");pintarTg();gps();ciclo();if(APP){$("nota-pantalla").textContent="📲 Con la app puedes usar Google Maps o apagar la pantalla: tu ubicación se sigue enviando mientras estés Conectado o tengas un pedido (verás el aviso «Sigan probando · enviando ubicación»).";revisarPermisos();bgSync();}}
+function empezar(){const seguir=APP&&ON;if(seguir){ON=false;}ver("panel");pintarTg();gps();ciclo();if(seguir)verificarDueno("Confirma que eres tú para seguir Conectado").then(ok=>{if(ok)ponerOn(true);else localStorage.setItem("rep_on","0");});if(APP){$("nota-pantalla").textContent="📲 Con la app puedes usar Google Maps o apagar la pantalla: tu ubicación se sigue enviando mientras estés Conectado o tengas un pedido (verás el aviso «Sigan probando · enviando ubicación»).";revisarPermisos();bgSync();}}
 // ---- Solo app Android ----
 let bgId=null, bgPend=false, bgUlt=0, bgEnv=false;
 function bgDebe(){return !!T&&(ON||!!(ULT&&ULT.activas&&ULT.activas.length));}
