@@ -8,6 +8,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.PowerManager;
 import android.provider.Settings;
+import androidx.biometric.BiometricManager;
+import androidx.biometric.BiometricPrompt;
 import androidx.core.app.ActivityCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
@@ -16,6 +18,7 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.util.concurrent.Executor;
 
 /** Permisos que necesita el repartidor: ubicación todo el tiempo, avisos y batería sin restricción. */
 @CapacitorPlugin(name = "Repartidor")
@@ -112,6 +115,62 @@ public class RepartidorPlugin extends Plugin {
             Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/dir/?api=1&destination=" + q + "&travelmode=driving"));
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             c.startActivity(i);
+        }
+        call.resolve();
+    }
+
+    private static final int AUT = BiometricManager.Authenticators.BIOMETRIC_WEAK | BiometricManager.Authenticators.DEVICE_CREDENTIAL;
+
+    /** ¿El teléfono puede verificar al dueño? (huella/cara o, si no hay, PIN/patrón/contraseña del teléfono) */
+    @PluginMethod
+    public void puedeVerificar(PluginCall call) {
+        int r = BiometricManager.from(getContext()).canAuthenticate(AUT);
+        JSObject o = new JSObject();
+        o.put("ok", r == BiometricManager.BIOMETRIC_SUCCESS);
+        o.put("codigo", r);
+        call.resolve(o);
+    }
+
+    /** Pide la huella (o el bloqueo del teléfono). La app nunca ve ni guarda la huella: solo recibe sí o no. */
+    @PluginMethod
+    public void verificar(PluginCall call) {
+        int r = BiometricManager.from(getContext()).canAuthenticate(AUT);
+        if (r != BiometricManager.BIOMETRIC_SUCCESS) {
+            call.reject("Este teléfono no tiene huella ni bloqueo de pantalla", "SIN_BLOQUEO");
+            return;
+        }
+        String motivo = call.getString("motivo", "Confirma que eres tú");
+        getActivity().runOnUiThread(() -> {
+            try {
+                Executor ex = ContextCompat.getMainExecutor(getContext());
+                BiometricPrompt bp = new BiometricPrompt(getActivity(), ex, new BiometricPrompt.AuthenticationCallback() {
+                    @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult res) {
+                        JSObject o = new JSObject(); o.put("ok", true); call.resolve(o);
+                    }
+                    @Override public void onAuthenticationError(int code, CharSequence msg) {
+                        call.reject(String.valueOf(msg), "ERROR_" + code);
+                    }
+                    // onAuthenticationFailed = huella no reconocida; el diálogo sigue abierto para reintentar.
+                });
+                BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
+                    .setTitle("Sigan probando")
+                    .setSubtitle(motivo)
+                    .setDescription("Usa tu huella (o el PIN/patrón de tu teléfono). Solo el dueño de la cuenta puede repartir.")
+                    .setAllowedAuthenticators(AUT)
+                    .build();
+                bp.authenticate(info);
+            } catch (Exception e) {
+                call.reject("No se pudo pedir la huella: " + e.getMessage(), "FALLO");
+            }
+        });
+    }
+
+    @PluginMethod
+    public void ajustesSeguridad(PluginCall call) {
+        Intent i = new Intent(Settings.ACTION_SECURITY_SETTINGS);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try { getContext().startActivity(i); } catch (Exception e) {
+            Intent j = new Intent(Settings.ACTION_SETTINGS); j.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); getContext().startActivity(j);
         }
         call.resolve();
     }
