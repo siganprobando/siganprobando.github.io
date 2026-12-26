@@ -1,13 +1,3 @@
-<!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>Entrar a mi negocio</title><link rel="stylesheet" href="../referidos/estilo.css?v2"></head>
-<body><div class="w">
-<h1>🏪 Entrar a mi negocio</h1>
-<form class="card" id="f"><label>Código de tu negocio</label><input id="n" required autocapitalize="none" placeholder="El que pusiste al registrarte">
-<button class="btn">Ir a mi Panel de control</button>
-<p class="mini">Ahí entras con tu correo y clave y manejas todo: menú, pagos, equipo, logo, colores y delivery.<br>¿Todavía no tienes negocio? <a href="registro.html">Regístralo aquí</a></p></form>
-</div>
-<script>
-var n=document.getElementById("n"); try{ n.value=new URLSearchParams(location.search).get("n")||localStorage.getItem("mt_n")||""; }catch(e){}
-document.getElementById("f").onsubmit=function(e){ e.preventDefault(); var c=n.value.trim().toLowerCase().replace(/[^a-z0-9]/g,""); if(c) location.href="panel/?n="+encodeURIComponent(c); };
-</script></body></html>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Burda de hambre</title>
+<script>location.replace("https://burdadehambre.github.io/negocios/mi.html".replace(/index\.html$/,"")+location.search+location.hash);</script></head>
+<body style="background:#140b06;color:#fff;font-family:sans-serif;text-align:center;padding:40px">Ahora somos <b>Burda de hambre</b>. Si no te lleva solo, toca <a style="color:#ffd23f" href="https://burdadehambre.github.io/negocios/mi.html">aquí</a>.</body></html>
