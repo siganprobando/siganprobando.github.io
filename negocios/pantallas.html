@@ -32,7 +32,7 @@
 </div>
 <script src="../referidos/comun.js?v4"></script>
 <script>
-const e=REF.esc, OCULTAR_MOTO_NEGOCIO=true /* 2026-12-25: sin motorizados propios del negocio (solo repartidores generales). false = volver a mostrar */, P=[["","Menú clientes",null],["panel/","Panel de control","clipboard"],["caja/","Caja","receipt"],["cocina/","Cocina","cook"],["tv/","Cocina TV","📺"],["motorizado/","Motorizado","moto"]].filter(p=>!(OCULTAR_MOTO_NEGOCIO&&p[0]=="motorizado/"));
+const e=REF.esc, OCULTAR_MOTO_NEGOCIO=false /* 2026-12-25 23:43: el negocio vuelve a manejar SUS motorizados (true = ocultarlos otra vez) */, P=[["","Menú clientes",null],["panel/","Panel de control","clipboard"],["caja/","Caja","receipt"],["cocina/","Cocina","cook"],["tv/","Cocina TV","📺"],["motorizado/","Motorizado","moto"]].filter(p=>!(OCULTAR_MOTO_NEGOCIO&&p[0]=="motorizado/"));
 function ico(k,logo){ if(k===null) return logo?`<img src="${e(logo)}" alt="">`:"🍽️"; if(k=="📺") return "📺"; if(k=="moto") return `<img src="ico-delivery.webp" alt="">`; return `<img src="comun/i3d/${k}.png" alt="">`; }
 REF.rpc("mt_catalogo",{}).then(l=>{ l=Array.isArray(l)?l:[];
   document.getElementById("negs").innerHTML=l.length?l.map(n=>`<div class="h">${n.logo?`<img src="${e(n.logo)}" alt="">`:`<span class="ini" style="background:${e(n.color||"#c4161c")}">${e((n.nombre||"?")[0])}</span>`}<b>${e(n.nombre)}</b> <span class="mini">(${e(n.id)})</span></div>

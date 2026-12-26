@@ -1,7 +1,7 @@
 // Alo Chinito · Inventario NUEVO (prueba). Pestañas: Almacén · Recetas · Preparar · Ganancias · Turnos.
 // Reutiliza login, api()/apiPost(), escaneo de tickets (OCR) y ventanas de la app de inventario actual.
 (function(){
-const OCULTAR_MOTO_NEGOCIO = true;   // 2026-12-25: oculta los motorizados propios del negocio (solo repartidores generales de Burda de hambre). Poner false para volver a mostrarlos.
+const OCULTAR_MOTO_NEGOCIO = false;  // 2026-12-25 23:43: el negocio vuelve a manejar SUS motorizados (máx. 15). true = ocultarlos otra vez.
 const LC=window.LC||{}, API=LC.API||"";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));

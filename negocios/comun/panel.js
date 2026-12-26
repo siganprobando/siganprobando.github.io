@@ -3,7 +3,7 @@
 (function(){
 const LC = window.LC || {};
 const ROL = window.ROL;
-const OCULTAR_MOTO_NEGOCIO = true;   // 2026-12-25: Caja no asigna a motorizados propios; el delivery lo toman los repartidores generales de Burda de hambre. Poner false para volver.
+const OCULTAR_MOTO_NEGOCIO = false;  // 2026-12-25 23:43: el delivery vuelve a ser del negocio: Caja asigna a SUS motorizados. true = ocultarlos (repartidores generales).
 const NOMBRES = {caja:"Caja", cocina:"Cocina", mesero:"Mesero", repartidor:"Motorizado"};
 const CON_NOMBRE = true;                     // todos entran con su nombre: cada paso queda firmado con hora y responsable
 const CLAVE_NOMBRE = ROL+"_nombre";
