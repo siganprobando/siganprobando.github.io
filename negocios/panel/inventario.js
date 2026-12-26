@@ -1,6 +1,7 @@
 // Alo Chinito · Inventario NUEVO (prueba). Pestañas: Almacén · Recetas · Preparar · Ganancias · Turnos.
 // Reutiliza login, api()/apiPost(), escaneo de tickets (OCR) y ventanas de la app de inventario actual.
 (function(){
+const OCULTAR_MOTO_NEGOCIO = true;   // 2026-12-25: oculta los motorizados propios del negocio (solo repartidores generales de Burda de hambre). Poner false para volver a mostrarlos.
 const LC=window.LC||{}, API=LC.API||"";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -395,7 +396,7 @@ const cargarCompras=()=>api({accion:"compras"}).then(r=>{ if(r.ok){ CMP=r.compra
 const cargarGanancias=()=>GDIAS=="q"?cargarQuincenas():api({accion:"ganancias",dias:GDIAS}).then(r=>{ if(r.ok){ GAN=r; if(TAB=="gan") pintar(); } }).catch(()=>{});
 // Motorizados que Caja pidió registrar: el encargado (dueño) los aprueba aquí (David 2026-12-15).
 let MPEND=[];
-function cargarMotosPend(){ return api({accion:"motopend"}).then(r=>{ if(!r.ok) return; MPEND=r.pendientes||[];
+function cargarMotosPend(){ if(OCULTAR_MOTO_NEGOCIO){ MPEND=[]; const mp=$("moto-pend"); if(mp) mp.innerHTML=""; return Promise.resolve(); } return api({accion:"motopend"}).then(r=>{ if(!r.ok) return; MPEND=r.pendientes||[];
   $("moto-pend").innerHTML=MPEND.length?`<button class="mp-btn" id="mp-abrir">🛵 Aprobar nuevo motorizado (${MPEND.length})</button>`:"";
   const b=$("mp-abrir"); if(b) b.onclick=verMotosPend; }).catch(()=>{}); }
 function verMotosPend(){
@@ -778,10 +779,10 @@ const fondoEq=C=>{ const p=[[18,26],[70,20],[122,34],[40,78],[96,86],[150,72],[2
   return `${C.f} url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`; };
 function verEquipo(){
   const m=modal(`<h3>👥 Equipo</h3><p>Toca un grupo para ver quiénes están y agregar.</p>
-    ${Object.keys(EQ).map(k=>`<button data-g="${k}" style="display:block;width:100%;margin-top:10px;padding:18px;font-size:1.15em;font-weight:700;color:#fff;background:${EQ[k].c};border:0;border-radius:14px">${EQ[k].t} <span data-n="${k}" style="opacity:.85;font-weight:400"></span></button>`).join("")}
+    ${Object.keys(EQ).filter(k=>!(OCULTAR_MOTO_NEGOCIO&&k=="moto")).map(k=>`<button data-g="${k}" style="display:block;width:100%;margin-top:10px;padding:18px;font-size:1.15em;font-weight:700;color:#fff;background:${EQ[k].c};border:0;border-radius:14px">${EQ[k].t} <span data-n="${k}" style="opacity:.85;font-weight:400"></span></button>`).join("")}
     <button data-x style="width:100%;margin-top:14px">Cerrar</button>`);
   m.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>verRolEquipo(b.dataset.g));
-  Promise.all([api({accion:"equipolista"}),api({accion:"motos"})]).then(([r,mo])=>{ const n={caja:r.ok?(r.equipo.caja||[]).length:"",cocina:r.ok?(r.equipo.cocina||[]).length:"",moto:mo&&mo.ok?mo.motos.length:""};
+  Promise.all([api({accion:"equipolista"}),OCULTAR_MOTO_NEGOCIO?Promise.resolve(null):api({accion:"motos"})]).then(([r,mo])=>{ const n={caja:r.ok?(r.equipo.caja||[]).length:"",cocina:r.ok?(r.equipo.cocina||[]).length:"",moto:mo&&mo.ok?mo.motos.length:""};
     Object.keys(n).forEach(k=>{ const e=m.querySelector(`[data-n="${k}"]`); if(e&&n[k]!=="") e.textContent="· "+n[k]; }); }).catch(()=>{});
 }
 function cssEq(){ if($("eq-css")) return; const st=document.createElement("style"); st.id="eq-css"; st.textContent=`

@@ -3,6 +3,7 @@
 (function(){
 const LC = window.LC || {};
 const ROL = window.ROL;
+const OCULTAR_MOTO_NEGOCIO = true;   // 2026-12-25: Caja no asigna a motorizados propios; el delivery lo toman los repartidores generales de Burda de hambre. Poner false para volver.
 const NOMBRES = {caja:"Caja", cocina:"Cocina", mesero:"Mesero", repartidor:"Motorizado"};
 const CON_NOMBRE = true;                     // todos entran con su nombre: cada paso queda firmado con hora y responsable
 const CLAVE_NOMBRE = ROL+"_nombre";
@@ -108,7 +109,7 @@ function tarjeta(o){
     titulo="🍽️ "+lugar;
     if(ROL=="caja" && o.Estado=="nuevo") botones=`<button data-id="${o.ID}" data-n="en cocina">✓ Confirmar y enviar a cocina</button><button class="no" data-id="${o.ID}" data-n="rechazado">✕ Rechazar</button>`;
     if(ROL=="cocina" && o.Estado=="en cocina") botones=`<button data-id="${o.ID}" data-n="listo">${ret?"✓ Listo para recoger":"✓ Listo para enviar"}</button>`;
-    if(ROL=="caja" && o.Estado=="listo" && !o.Mesa){ clase="alerta"; titulo="✅ Listo para despachar · "+esc(o.Cliente||""); botones=`<label class="asig"><input type="checkbox" data-asig="${o.ID}" ${MARCADOS.has(String(o.ID))?"checked":""}> 🛵 Marcar para entregar a un motorizado</label>`; }
+    if(ROL=="caja" && o.Estado=="listo" && !o.Mesa){ clase="alerta"; titulo="✅ Listo para despachar · "+esc(o.Cliente||""); botones=OCULTAR_MOTO_NEGOCIO?`<div class="sub">🛵 Esperando que un repartidor de Burda de hambre lo retire</div>`:`<label class="asig"><input type="checkbox" data-asig="${o.ID}" ${MARCADOS.has(String(o.ID))?"checked":""}> 🛵 Marcar para entregar a un motorizado</label>`; }
     if(ROL=="repartidor" && o.Estado=="en camino"){ clase="alerta"; titulo="🛵 "+lugar+" · tu entrega"; botones=esEfectivo(o)?`<button data-id="${o.ID}" data-n="entregado" data-efe="${esc(o.Total)}" data-efebs="${esc(BSTo(o.Total,o))}">✓ Entregado y cobré $${esc(o.Total)}${BSPo(o.Total,o)} en efectivo</button>`:`<button data-id="${o.ID}" data-n="entregado">✓ Entregado al cliente</button>`; }
     if(ROL=="caja" && o.Estado=="en camino" && o.Mesero) titulo+=" · 🛵 "+esc(o.Mesero);
     if(ROL=="caja" && o.Estado=="listo" && ret){ clase="alerta"; titulo="✅ N.º "+esc(o.Num)+" listo · 🏪 RECOGER · "+esc(o.Cliente||"")+` · <span class="ret-clave" style="background:#ffd23f;color:#1a1200;border-radius:8px;padding:1px 8px;font-weight:900;white-space:nowrap">🔑 Clave ${esc(verClave(clave))}</span>`; botones=`<button data-id="${o.ID}" data-n="entregado" data-clave="${esc(clave)}">✓ Recogido por el cliente (cobrado)</button>`; }
@@ -489,6 +490,7 @@ function zonasListos(listos){
 const MARCADOS=new Set(); let ZONAS=[], MOTOS=[], MOTOS_PEND=[], MOTOS_T=0, MOTO_SEL=localStorage.getItem("despacho_moto")||"";
 function leerMotos(f){ if(!PIN) return; api({accion:"motos",pin:PIN}).then(r=>{ if(r.ok){ MOTOS=r.motos||[]; MOTOS_PEND=r.pendientes||[]; MOTOS_T=Date.now(); if(f) f(); } }).catch(()=>{}); }
 function barraDespacho(ps){
+  if(OCULTAR_MOTO_NEGOCIO){ const lis=ps.filter(o=>o.Estado=="listo"&&!o.Mesa).map(o=>"N.º "+esc(o.Num)); return `<div class="despacho"><b>🛵 Delivery</b> · lo toman los repartidores de Burda de hambre.${lis.length?` Listos: ${lis.join(", ")}.`:""}</div>`; }
   const listos=ps.filter(o=>o.Estado=="listo"&&!o.Mesa); [...MARCADOS].forEach(id=>{ if(!listos.some(o=>String(o.ID)==id)) MARCADOS.delete(id); });
   if(Date.now()-MOTOS_T>60000) leerMotos(()=>{ if(listos.length) cargar(); });
   const pend=MOTOS_PEND.length?`<div class="desp-pend">⏳ Esperando aprobación del Panel de control: <b>${MOTOS_PEND.map(m=>esc(m.nombre)).join(", ")}</b></div>`:"";

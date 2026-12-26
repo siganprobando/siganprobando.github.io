@@ -1,6 +1,7 @@
 /* Pestaña «Mi negocio» del Panel de control (multinegocio, 2026-12-24): enlaces de pantallas, logo, fondo, color,
    ubicación del local, pago por km al motorizado y formas de pago. Solo el dueño (sesión del Panel). */
 (function () {
+  const OCULTAR_MOTO_NEGOCIO = true;   // 2026-12-25: oculta los motorizados propios del negocio (solo repartidores generales de Burda de hambre). Poner false para volver a mostrarlos.
   var AJ = null, LOGO = "", FONDO = "";
   function e(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function base() { return location.origin + location.pathname.replace(/panel\/.*$/, ""); }
@@ -14,9 +15,10 @@
   function pinta() {
     var v = document.getElementById("v-neg"), a = AJ || {}, n = encodeURIComponent(LC.N), b = base();
     var L = [["🛍️ Menú para clientes", b + "?n=" + n], ["💵 Caja", b + "caja/?n=" + n], ["👨‍🍳 Cocina", b + "cocina/?n=" + n], ["📺 TV de cocina", b + "tv/?n=" + n], ["🛵 Motorizado", b + "motorizado/?n=" + n]];
+    if (OCULTAR_MOTO_NEGOCIO) L = L.filter(function (x) { return x[1].indexOf("motorizado/") < 0; });
     var pg = a.pagos || ["pagomovil", "binance", "efectivo"];
     v.innerHTML =
-      '<div class="neg-c"><h3>🔗 Tus pantallas</h3><p class="gris">Abre cada una en su teléfono o TV. Caja, cocina y motorizados entran con el correo y la clave que les pones en 👥 Equipo.</p>' +
+      '<div class="neg-c"><h3>🔗 Tus pantallas</h3><p class="gris">Abre cada una en su teléfono o TV. Caja y cocina entran con el correo y la clave que les pones en 👥 Equipo.</p>' +
       L.map(function (x) { return '<div class="neg-l"><a href="' + x[1] + '" target="_blank">' + x[0] + '</a><button type="button" data-cp="' + e(x[1]) + '">Copiar</button></div>'; }).join("") + '</div>' +
       '<div class="neg-c"><h3>🎨 Tu marca</h3>' +
       '<label>Logo</label><div class="neg-img"><img id="ng-lv" src="' + e(a.logo || "../logo.png") + '" alt=""><label class="neg-b">📷 Cambiar logo<input id="ng-l" type="file" accept="image/*" hidden></label></div>' +
