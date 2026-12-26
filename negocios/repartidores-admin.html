@@ -3,7 +3,9 @@
 <title>🛵 Repartidores · Control</title><link rel="stylesheet" href="../referidos/estilo.css?v2">
 <style>.r{border-left:5px solid #5a3a22}.r.pendiente{border-color:#ffd23f}.r.activo{border-color:#2e9b3a}.r.bloqueado{border-color:#b3261e;opacity:.75}
 .fila{display:flex;gap:8px;flex-wrap:wrap}.fila .btn{width:auto;flex:1;margin-top:8px;padding:11px;font-size:.95rem}.rec{color:#ff8a80;font-weight:800}
-img.doc{max-width:48%;border-radius:8px;margin:6px 1% 0 0}</style></head>
+img.doc{max-width:48%;border-radius:8px;margin:6px 1% 0 0}
+.sel{display:flex;gap:8px;margin:6px 0}.sel button{flex:1;padding:10px;border-radius:12px;border:1px solid #5a3a22;background:#24140b;color:#fff7ea;font:inherit;font-weight:800;cursor:pointer}.sel button.on{background:#ffd23f;color:#3a0507;border-color:#ffd23f}
+table.t{width:100%;border-collapse:collapse;font-size:.9rem}table.t td,table.t th{padding:6px 4px;border-bottom:1px solid #3a2214;text-align:left}table.t .n{text-align:right;white-space:nowrap}.ojo{color:#ffb74d;font-weight:800}</style></head>
 <body><div class="w">
 <h1>🛵 Repartidores</h1>
 <form class="card" id="login"><label>Clave de administrador</label><input id="clave" type="password" required><button class="btn">Entrar</button><div class="err" id="err"></div></form>
@@ -11,6 +13,12 @@ img.doc{max-width:48%;border-radius:8px;margin:6px 1% 0 0}</style></head>
   <div class="grid"><div class="k"><small>Conectados ahora</small><b id="ncon">0</b></div><div class="k"><small>Por aprobar</small><b id="npen">0</b></div>
    <div class="k big"><small>Total a pagar a repartidores</small><b id="tot">$0</b></div></div>
   <p class="mini">Enlace para que se registren: <a href="repartidor/" id="enl">repartidor/</a></p>
+  <h2>📅 Semana por repartidor</h2>
+  <div class="sel"><button type="button" data-w="0" class="on">Esta semana</button><button type="button" data-w="1">Semana pasada</button></div>
+  <p class="mini" id="w-rango"></p>
+  <div class="card"><table class="t" id="w-reps"></table></div>
+  <div class="card" id="w-cuadre"></div>
+  <p class="mini" id="w-tarifa"></p>
   <h2>Repartidores</h2><div id="reps"></div>
   <h2>Entregas sin pagar</h2><p class="mini">Arriba las que tienen reclamo del cliente. Pon un descuento si hubo falla.</p><div id="ents"></div>
 </div></div>
@@ -21,9 +29,22 @@ let T=sessionStorage.getItem("adm_t")||"";
 const REC={tarde:"⏰ Llegó tarde",no_llego:"❌ No le llegó",incompleto:"📦 Incompleto"};
 $("enl").href=new URL("repartidor/",location.href).href;$("enl").textContent=$("enl").href;
 $("login").onsubmit=e=>{e.preventDefault();T=$("clave").value;cargar().catch(x=>$("err").textContent=x.message);};
-function cargar(){return REF.rpc("rep_admin",{p_token:T}).then(r=>{if(!r||!r.ok)throw new Error((r&&r.error)||"Error");sessionStorage.setItem("adm_t",T);$("login").style.display="none";$("panel").style.display="block";pintar(r);});}
+function cargar(){return REF.rpc("rep_admin",{p_token:T}).then(r=>{if(!r||!r.ok)throw new Error((r&&r.error)||"Error");sessionStorage.setItem("adm_t",T);$("login").style.display="none";$("panel").style.display="block";pintar(r);semana(W);});}
+// 2026-12-25: semana (lunes–domingo, hora de Venezuela) por repartidor: deliverys, km extra (lo que pasa de los km incluidos en cada entrega) y su ganancia.
+// Cuadre: delivery que cobró cada negocio (lo debe entregar), lo de los repartidores y tu ganancia por día. Solo totales; nada se paga solo.
+let W=0; const $$=x=>"$"+Number(x||0).toFixed(2), km=x=>(Math.round(Number(x||0)*10)/10).toFixed(1);
+document.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{W=+b.dataset.w;document.querySelectorAll("[data-w]").forEach(x=>x.classList.toggle("on",x===b));semana(W);});
+function semana(w){return REF.rpc("rep_admin_semana",{p_token:T,p_semana:w}).then(s=>{if(!s||!s.ok||w!==W)return;
+ $("w-rango").textContent="Del lunes "+s.desde+" al domingo "+s.hasta+" · "+s.total.entregas+" deliverys · "+km(s.total.km_extra)+" km extra ("+km(s.total.km)+" km en total)";
+ $("w-reps").innerHTML=s.reps.length?`<tr><th>Repartidor</th><th class="n">Deliverys</th><th class="n">Km extra</th><th class="n">Ganancia</th></tr>`+s.reps.map(x=>`<tr><td><b>${esc(x.nombre)}</b><br><small>${km(x.km)} km en total</small></td><td class="n">${x.entregas}</td><td class="n"><b>${km(x.km_extra)}</b></td><td class="n">${$$(x.ganancia)}</td></tr>`).join(""):`<tr><td class="mini">Ninguna entrega esta semana.</td></tr>`;
+ const D=["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"];
+ $("w-cuadre").innerHTML=`<b>🧮 Cuadre de la semana</b><table class="t"><tr><td>Delivery cobrado a clientes</td><td class="n">${$$(s.total.cobrado)}</td></tr><tr><td>Para los repartidores</td><td class="n">${$$(s.total.repartidores)}</td></tr><tr><td><b>Tu ganancia</b></td><td class="n"><b>${$$(s.total.plataforma)}</b></td></tr></table>
+  ${s.negocios.length?`<p class="mini" style="margin:10px 0 2px">Cada negocio recibió el pago del cliente con el delivery incluido y debe entregarte este delivery:</p><table class="t">${s.negocios.map(n=>`<tr><td>${esc(n.nombre)} <small>(${n.entregas})</small></td><td class="n">${$$(n.delivery_cobrado)}</td></tr>`).join("")}</table>`:""}
+  <p class="mini" style="margin:10px 0 2px">Por día (tu ganancia):</p><table class="t">${s.dias.map((d,i)=>`<tr><td>${D[i]} ${esc(String(d.dia).slice(5))}</td><td class="n">${d.entregas} · cobrado ${$$(d.cobrado)}</td><td class="n"><b>${$$(d.ganancia_dia)}</b></td></tr>`).join("")}</table>`;
+}).catch(()=>{});}
 function acc(o){return REF.rpc("rep_admin_accion",Object.assign({p_token:T},o)).then(x=>{if(!x||!x.ok)alert((x&&x.error)||"Error");return cargar();});}
 function pintar(r){
+ if(r.tarifa){const t=r.tarifa;$("w-tarifa").textContent="Tarifa vigente: $"+Number(t.base).toFixed(2)+" hasta "+t.km_incluidos+" km + $"+Number(t.por_km).toFixed(2)+" por km extra iniciado · repartidor "+t.pct_repartidor+" % / tú "+(100-t.pct_repartidor)+" % (se cambia en mt.config 'tarifa_general').";}
  $("ncon").textContent=r.reps.filter(x=>x.conectado).length;$("npen").textContent=r.reps.filter(x=>x.estado=="pendiente").length;
  $("tot").textContent="$"+r.reps.reduce((s,x)=>s+Number(x.debe),0).toFixed(2);
  $("reps").innerHTML=r.reps.length?r.reps.map(x=>`<div class="card r ${x.estado}"><b>${esc(x.nombre)}</b> ${x.conectado?"🟢":""} <span class="mini">· ${esc(x.estado)}</span>
@@ -35,9 +56,9 @@ function pintar(r){
  $("ents").innerHTML=r.entregas.length?r.entregas.map(e=>`<div class="card"><b>${esc(e.negocio)} · N.º ${esc(e.num)}</b> · ${esc(e.rep||"")} · <span class="mini">${esc(e.estado)}</span>
   ${e.reclamo?`<div class="rec">Reclamo: ${esc(REC[e.reclamo.split(":")[0]]||e.reclamo)}${e.reclamo.includes(":")?esc(e.reclamo.slice(e.reclamo.indexOf(":"))):""}</div>`:""}
   <div class="mini">Tomó ${esc(e.tomado)}${e.retirado?" · retiró "+esc(e.retirado):""}${e.entregado?" · entregó "+esc(e.entregado):""} · ${e.minutos} min en total${e.km_al_entregar!=null?" · marcó entregado a "+Math.round(e.km_al_entregar*1000)+" m del cliente":""}</div>
-  <div>Delivery $${Number(e.monto).toFixed(2)}${Number(e.descuento)>0?` · descuento <b>-$${Number(e.descuento).toFixed(2)}</b> (${esc(e.nota)})`:""}</div>
+  <div>Delivery cobrado $${Number(e.cobrado).toFixed(2)}${e.km!=null?" ("+km(e.km)+" km)":""} · repartidor <b>$${Number(e.gana_rep).toFixed(2)}</b> · tú $${Number(e.plataforma).toFixed(2)}${e.vieja?" <small>(tarifa anterior)</small>":""}${e.esperado!=null&&Number(e.cobrado)+0.001<Number(e.esperado)?` <span class="ojo">⚠️ el cliente pagó menos de la tarifa ($${Number(e.esperado).toFixed(2)})</span>`:""}${Number(e.descuento)>0?` · descuento <b>-$${Number(e.descuento).toFixed(2)}</b> (${esc(e.nota)})`:""}</div>
   <div class="fila"><a class="btn sec" target="_blank" href="seguimiento.html?n=${encodeURIComponent(e.negocio)}&id=${encodeURIComponent(e.pedido)}">🗺️ Ver seguimiento</a>
-  ${e.estado=="entregado"?`<button class="btn sec" data-d="${e.id}" data-m="${e.monto}">➖ Descuento</button>`:""}</div></div>`).join(""):'<div class="card mini">Sin entregas pendientes de pago.</div>';
+  ${e.estado=="entregado"?`<button class="btn sec" data-d="${e.id}" data-m="${e.gana_rep}">➖ Descuento</button>`:""}</div></div>`).join(""):'<div class="card mini">Sin entregas pendientes de pago.</div>';
  document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{if(b.dataset.a=="bloqueado"&&!confirm("¿Bloquear a este repartidor?"))return;acc({p_accion:b.dataset.a,p_id:+b.dataset.i});});
  document.querySelectorAll("[data-pag]").forEach(b=>b.onclick=()=>{if(confirm("¿Ya le pagaste $"+b.dataset.m+" a "+b.dataset.n+"? Sus entregas quedarán como pagadas."))acc({p_accion:"pagado",p_id:+b.dataset.pag});});
  document.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{const m=prompt("¿Cuánto descontar? (máximo $"+b.dataset.m+")","");if(m==null)return;const n=prompt("Motivo del descuento","")||"";acc({p_accion:"descuento",p_entrega:+b.dataset.d,p_monto:Number(String(m).replace(",","."))||0,p_nota:n});});
