@@ -437,18 +437,29 @@ function corteCaja(){ try{ const c=JSON.parse(localStorage.getItem(CORTE_K)||"nu
 const terminado=o=>/^(entregado|rechazado|cancelado|anulado)$/i.test(String(o.Estado||"").trim());
 function antesCorte(o,c){ return c&&terminado(o)&&Number(o.ID)>0&&Number(o.ID)<c.t; }
 function marcarCorte(){ if(ROL!="caja") return; const v=$("ventas"), m=String(v&&v.dataset.hoy||"0|0").split("|"); try{ localStorage.setItem(CORTE_K,JSON.stringify({t:Date.now(),dia:new Date().toDateString(),p:+m[0]||0,v:+m[1]||0})); }catch(e){} HOY_T=0; setTimeout(()=>{ try{ if(PIN) cargar(); }catch(e){} },300); }
-function verReporte(alCerrar){
+// Fecha de hoy en Caracas (ISO 8601, yyyy-mm-dd), la misma zona que usa el servidor (2026-12-27)
+function hoyVE(){ try{ return new Intl.DateTimeFormat("en-CA",{timeZone:"America/Caracas",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()); }catch(e){ return new Date(Date.now()-4*3600e3).toISOString().slice(0,10); } }
+// op.cierre = viene de «Cerrar caja» (sin selector de fecha); op.alListo(r) se llama UNA vez, solo cuando el reporte llegó bien y ya se ve.
+function verReporte(alCerrar, op){
+  op=op||{}; let FECHA=/^\d{4}-\d{2}-\d{2}$/.test(String(op.fecha||""))?op.fecha:hoyVE();
   const v=document.createElement("div"); v.className="alerta-cierre pos"; document.body.appendChild(v);
-  v.innerHTML=`<div class="rep"><p>Cargando reporte…</p></div>`;
-  Promise.all([api({accion:"cierre",rol:"caja",pin:PIN}),api({accion:"tickets",pin:PIN}).catch(()=>({tickets:[]}))]).then(([r,tk])=>{
-    if(!r.ok){ v.remove(); return alert(r.error=="PIN"?"PIN incorrecto":r.error); }
+  const fallo=msg=>{ if(!v.isConnected) return;
+    v.innerHTML=`<div class="rep"><p style="color:#c62828;font-weight:800">⚠️ No se pudo cargar el reporte${FECHA!=hoyVE()?" del "+esc(FECHA):""}: ${esc(msg)}</p>${op.alListo?"<p>La caja <b>sigue abierta</b>: no se cerró la sesión. Toca Reintentar.</p>":""}<div class="rep-bts"><button class="azul" data-re>🔄 Reintentar</button><button class="gris" data-x>Cancelar</button></div></div>`;
+    v.querySelector("[data-re]").onclick=pedir; v.querySelector("[data-x]").onclick=()=>v.remove(); };
+  const pedir=()=>{ const hoy=hoyVE(), esHoy=FECHA==hoy;
+    v.innerHTML=`<div class="rep"><p>Cargando reporte${esHoy?"":" del "+esc(FECHA)}…</p></div>`;
+    Promise.all([api({accion:"cierre",rol:"caja",pin:PIN,fecha:FECHA}),esHoy?api({accion:"tickets",pin:PIN}).catch(()=>({tickets:[]})):Promise.resolve({tickets:[]})]).then(([r,tk])=>{
+    if(!v.isConnected) return;
+    if(!r||!r.ok) return fallo(!r?"respuesta vacía":r.error=="PIN"?"PIN incorrecto":r.error=="SESION"?"la sesión no es válida; vuelve a entrar a la caja":(r.error||"error del sistema"));
+    if(!Array.isArray(r.motorizados)||!Array.isArray(r.faltantes)||!Array.isArray(r.sinMotorizado)) return fallo("el sistema respondió incompleto");
     const tks=((tk&&tk.tickets)||[]).map(o=>{ const pdf=String(o.PDF||"").split(" ")[0]; return `<tr><td><b>${esc(o.Ticket)} · Mesa ${esc(o.Mesa)}</b><br><small>${esc(o.Hora)} · ${esc(String(o.Detalle||"").replace(/ @ [^=]+=/g,"").replace(/\n/g," · "))}</small></td><td class="r">$${esc(o.Total)}<br><small>${esc(o.Pago||"")}</small></td><td class="r">${pdf?`<a target="_blank" rel="noopener" href="${esc(pdf)}">📄 PDF</a>`:"–"}</td></tr>`; }).join("");
     const B=bsCierre(r), info=window.LCBS?LCBS.infoDia(r.fecha):"";
     const motos=r.motorizados.map(m=>`<div class="rp-moto"><div class="rp-mh"><span class="rp-av">🛵</span><b>${esc(m.nombre)}</b><span class="rp-mt">$${Number(m.total).toFixed(2)}${BSPb(B.motos[m.nombre])}</span></div>
       <div class="rp-ms">${m.pedidos} pedido${m.pedidos==1?"":"s"}${m.enCamino?` · <span class="falta">${m.enCamino} en camino</span>`:""}</div>
       ${m.lista.map(x=>`<div class="rp-ped"><span class="rp-n">N.º ${esc(x.num)}</span><span class="rp-d">${esc(x.pedido||"")}<small>${x.entregado?"✅ entregó "+esc(x.entregado)+(x.cliente?" · "+esc(x.cliente):""):"🔴 en camino · tomó "+esc(x.tomado||"")}</small></span></div>`).join("")}</div>`).join("");
     const falt=r.faltantes.map(f=>`<tr><td>${esc(f.insumo)}</td><td class="r">${f.cantidad} ${esc(f.unidad)}</td><td class="r">${f.minimo}</td><td class="r falta">${f.falta} ${esc(f.unidad)}</td></tr>`).join("");
-    v.innerHTML=`<div class="rep rp"><div class="rp-top"><div class="rp-tt">📊 Cierre del día</div><div class="rp-sub">${esc(r.negocio)} · ${esc(r.fecha)} · ${esc(r.hora)}</div></div>
+    v.innerHTML=`<div class="rep rp"><div class="rp-top"><div class="rp-tt">📊 ${esHoy?"Cierre del día":"Cierre del "+esc(fechaCorta(r.fecha)||r.fecha)}</div><div class="rp-sub">${esc(r.negocio)} · ${esc(r.fecha)} · ${esHoy?esc(r.hora):"consultado "+esc(r.hora)}</div></div>
+      ${op.cierre?"":`<div class="rp-fecha" style="text-align:center;margin:8px 0"><label style="font-weight:800">📅 Día: <input type="date" data-fecha value="${esc(FECHA)}" max="${esc(hoy)}" style="font:inherit;padding:6px 8px;border-radius:8px;border:1px solid #bbb"></label>${esHoy?"":` <button type="button" data-hoy style="font:inherit;padding:6px 10px;border-radius:8px;border:0;background:#f5c542;color:#3a0a0a;font-weight:800">Hoy</button>`}</div>`}
       <div class="rp-kpis"><div class="rp-k"><b>${r.pedidos}</b><span>Pedidos</span></div><div class="rp-k rp-kv"><b>$${Number(r.ventas).toFixed(2)}</b>${BSPb(B.ventas)}<span>Ventas</span></div><div class="rp-k"><b>${r.entregados}</b><span>Entregados</span></div></div>
       ${info?`<div style="text-align:center"><span class="bs-info">💱 ${esc(info)}</span><br><small>Cada pedido va en Bs con la tasa del día en que se hizo.</small></div>`:""}
       ${r.rechazados?`<div class="rp-av2 falta">✕ ${r.rechazados} rechazado${r.rechazados==1?"":"s"}</div>`:""}
@@ -459,9 +470,13 @@ function verReporte(alCerrar){
       <div class="rep-bts"><a target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(textoReporte(r))}">🟢 Enviar por WhatsApp</a>
       <button class="azul" data-imp>🖨️ Imprimir / guardar PDF</button><button class="gris" data-x>${alCerrar?"Listo":"Cerrar"}</button></div></div>`;
     v.querySelector("[data-x]").onclick=()=>{ v.remove(); if(alCerrar) alCerrar(); };
-    v.querySelector("[data-imp]").onclick=()=>{ window.print(); marcarCorte(); };
-    const wa=v.querySelector(".rep-bts a"); if(wa) wa.addEventListener("click",()=>marcarCorte());
-  }).catch(()=>{ v.remove(); alert("Sin conexión"); });
+    v.querySelector("[data-imp]").onclick=()=>{ window.print(); if(esHoy) marcarCorte(); };
+    const wa=v.querySelector(".rep-bts a"); if(wa&&esHoy) wa.addEventListener("click",()=>marcarCorte());
+    const fi=v.querySelector("[data-fecha]"); if(fi) fi.onchange=()=>{ const f=String(fi.value||""); if(!/^\d{4}-\d{2}-\d{2}$/.test(f)) return; FECHA=f>hoy?hoy:f; pedir(); };
+    const bh=v.querySelector("[data-hoy]"); if(bh) bh.onclick=()=>{ FECHA=hoyVE(); pedir(); };
+    if(op.alListo){ const f=op.alListo; op.alListo=null; try{ f(r); }catch(e){} }
+  }).catch(()=>fallo("sin conexión con el sistema")); };
+  pedir();
 }
 // ===== Dirección escrita a partir del GPS del cliente (OpenStreetMap), guardada en este teléfono (David 2026-12-16) =====
 const DIRS=(()=>{ try{ return JSON.parse(localStorage.getItem("dirs_gps")||"{}"); }catch(e){ return {}; } })(), DIR_COLA=[]; let DIR_T=0;
@@ -709,11 +724,14 @@ function cerrarCaja(p){
   if(!confirm("¿Cerrar la caja? Verás el reporte del día con los motorizados y lo que falta comprar.")) return;
   api({accion:"lista",rol:ROL,pin:p}).then(r=>{
     if(!r.ok){ const m = r.error=="PIN" ? "PIN incorrecto" : r.error; pedirPin(m); return; }
-    PIN=p; verReporte(()=>{});
-    if(EQ) salirEq(); localStorage.removeItem("pin_"+ROL); PIN=""; $("pin").value="";
-    $("ventas").textContent=""; $("lista").innerHTML='<div class="vacio">Caja cerrada.</div>';
-    pedirPin("Caja cerrada · Hoy: "+r.pedidosHoy+" pedidos · $"+Number(r.ventasHoy).toFixed(2)+(window.LCBS?BSTb(LCBS.totalDia(r.ventasHoy,LCBS.hoy(),[])):""));
-    $("login-msg").style.color="#1e8449"; setTimeout(()=>{ $("login-msg").style.color=""; },8000);
+    PIN=p;
+    // 2026-12-27: antes se cerraba la sesión al mismo tiempo que se pedía el reporte (a veces el servidor
+    // borraba la sesión primero → «SESION» y el reporte no salía). Ahora se cierra solo cuando el reporte ya se ve.
+    verReporte(()=>{}, {cierre:true, alListo:()=>{
+      if(EQ) salirEq(); localStorage.removeItem("pin_"+ROL); PIN=""; $("pin").value="";
+      $("ventas").textContent=""; $("lista").innerHTML='<div class="vacio">Caja cerrada.</div>';
+      pedirPin("Caja cerrada · Hoy: "+r.pedidosHoy+" pedidos · $"+Number(r.ventasHoy).toFixed(2)+(window.LCBS?BSTb(LCBS.totalDia(r.ventasHoy,LCBS.hoy(),[])):""));
+      $("login-msg").style.color="#1e8449"; setTimeout(()=>{ $("login-msg").style.color=""; },8000); }});
   }).catch(()=>{ alert("Sin conexión"); });
 }
 if($("cerrar-caja")) $("cerrar-caja").onclick=()=>cerrarCaja($("pin").value.trim()||PIN);
@@ -789,7 +807,7 @@ function editarPedido(id){
       v.remove(); toast("✅ Pedido N.º "+(o.Num||"")+" actualizado"); cargar(); }).catch(()=>{ g("ed-ok").disabled=false; g("ed-ok").textContent="Guardar"; g("ed-err").textContent="Sin conexión, intenta de nuevo"; });
   };
 }
-})();
+// 2026-12-27: estos bloques estaban DESPUÉS del cierre del módulo y fallaban ($, PIN, cargar, CORTE_K son privados)
 /* Bolívares: al llegar la tasa BCV (o cambiar) se repinta la pantalla */
 if(window.LCBS) LCBS.alCambiar(()=>{ try{ if(PIN && $("login").style.display!="flex"){ ocupado=false; cargar(); } }catch(e){} });
 /* Botón Actualizar (2026-12-21): pide la lista al instante */
@@ -805,3 +823,4 @@ try{ if(!localStorage.getItem("lc_corte_reset1")){ localStorage.removeItem("lc_c
   b.style.cssText="margin:6px 0;padding:8px 16px;border:0;border-radius:20px;background:#f5c542;color:#3a0a0a;font:700 15px Poppins,sans-serif;display:none";
   b.onclick=()=>{ localStorage.removeItem(CORTE_K); b.style.display="none"; try{ ocupado=false; cargar(); }catch(e){} toast&&toast("Mostrando todos los pedidos del día"); };
   v.insertAdjacentElement("afterend",b); setInterval(()=>{ b.style.display=corteCaja()?"inline-block":"none"; },1000); })();
+})();
