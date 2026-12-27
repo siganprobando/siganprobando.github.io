@@ -739,23 +739,6 @@ else {
     setInterval(()=>{ if(PIN && $("login").style.display!="flex") cargar(); }, 3000);
   } else setInterval(()=>{ if(PIN && $("login").style.display!="flex") cargar(); }, 5000);
 }
-})();
-/* Bolívares: al llegar la tasa BCV (o cambiar) se repinta la pantalla */
-if(window.LCBS) LCBS.alCambiar(()=>{ try{ if(PIN && $("login").style.display!="flex"){ ocupado=false; cargar(); } }catch(e){} });
-/* Botón Actualizar (2026-12-21): pide la lista al instante */
-(function(){ const b=document.createElement("button"); b.id="btn-actualizar"; b.type="button"; b.textContent="🔄 Actualizar";
-  b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:50;padding:12px 22px;border:0;border-radius:30px;background:#f5c542;color:#3a0a0a;font:700 17px Poppins,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.4)";
-  b.onclick=()=>{ b.textContent="⏳ Actualizando…"; try{ ocupado=false; cargar(); }catch(e){} setTimeout(()=>{ b.textContent="🔄 Actualizar"; },1500); };
-  document.body.appendChild(b); })();
-/* Una sola vez (21-dic-2026): quitar el corte para que vuelvan N.º 10-12 al cierre */
-try{ if(!localStorage.getItem("lc_corte_reset1")){ localStorage.removeItem("lc_corte_caja"); localStorage.setItem("lc_corte_reset1","1"); } }catch(e){}
-/* Botón "Mostrar pedidos ocultos" (2026-12-21): deshace el corte de caja de este teléfono */
-(function(){ if(typeof ROL=="undefined"||ROL!="caja") return; const v=$("ventas"); if(!v) return;
-  const b=document.createElement("button"); b.type="button"; b.textContent="📋 Mostrar pedidos ocultos";
-  b.style.cssText="margin:6px 0;padding:8px 16px;border:0;border-radius:20px;background:#f5c542;color:#3a0a0a;font:700 15px Poppins,sans-serif;display:none";
-  b.onclick=()=>{ localStorage.removeItem(CORTE_K); b.style.display="none"; try{ ocupado=false; cargar(); }catch(e){} toast&&toast("Mostrando todos los pedidos del día"); };
-  v.insertAdjacentElement("afterend",b); setInterval(()=>{ b.style.display=corteCaja()?"inline-block":"none"; },1000); })();
-
 // ✏️ Caja edita los datos de un pedido (2026-12-23): nombre, teléfono, dirección y pago; platos y total solo si está «nuevo».
 function editarPedido(id){
   const o=(window.LCPED||{})[id]; if(!o) return;
@@ -806,3 +789,19 @@ function editarPedido(id){
       v.remove(); toast("✅ Pedido N.º "+(o.Num||"")+" actualizado"); cargar(); }).catch(()=>{ g("ed-ok").disabled=false; g("ed-ok").textContent="Guardar"; g("ed-err").textContent="Sin conexión, intenta de nuevo"; });
   };
 }
+})();
+/* Bolívares: al llegar la tasa BCV (o cambiar) se repinta la pantalla */
+if(window.LCBS) LCBS.alCambiar(()=>{ try{ if(PIN && $("login").style.display!="flex"){ ocupado=false; cargar(); } }catch(e){} });
+/* Botón Actualizar (2026-12-21): pide la lista al instante */
+(function(){ const b=document.createElement("button"); b.id="btn-actualizar"; b.type="button"; b.textContent="🔄 Actualizar";
+  b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:50;padding:12px 22px;border:0;border-radius:30px;background:#f5c542;color:#3a0a0a;font:700 17px Poppins,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.4)";
+  b.onclick=()=>{ b.textContent="⏳ Actualizando…"; try{ ocupado=false; cargar(); }catch(e){} setTimeout(()=>{ b.textContent="🔄 Actualizar"; },1500); };
+  document.body.appendChild(b); })();
+/* Una sola vez (21-dic-2026): quitar el corte para que vuelvan N.º 10-12 al cierre */
+try{ if(!localStorage.getItem("lc_corte_reset1")){ localStorage.removeItem("lc_corte_caja"); localStorage.setItem("lc_corte_reset1","1"); } }catch(e){}
+/* Botón "Mostrar pedidos ocultos" (2026-12-21): deshace el corte de caja de este teléfono */
+(function(){ if(typeof ROL=="undefined"||ROL!="caja") return; const v=$("ventas"); if(!v) return;
+  const b=document.createElement("button"); b.type="button"; b.textContent="📋 Mostrar pedidos ocultos";
+  b.style.cssText="margin:6px 0;padding:8px 16px;border:0;border-radius:20px;background:#f5c542;color:#3a0a0a;font:700 15px Poppins,sans-serif;display:none";
+  b.onclick=()=>{ localStorage.removeItem(CORTE_K); b.style.display="none"; try{ ocupado=false; cargar(); }catch(e){} toast&&toast("Mostrando todos los pedidos del día"); };
+  v.insertAdjacentElement("afterend",b); setInterval(()=>{ b.style.display=corteCaja()?"inline-block":"none"; },1000); })();
