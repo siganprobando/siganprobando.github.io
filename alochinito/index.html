@@ -848,13 +848,18 @@ function envioCalc(){ if(MESA||KIOSCO||RETIRO||!GPS||!window.LC||!LC.LOCAL) retu
 $("gps-btn").onclick=()=>{
   if(!navigator.geolocation){ aviso("Tu teléfono no permite ubicación"); return; }
   $("gps-ok").textContent="Buscando tu ubicación…";
-  navigator.geolocation.getCurrentPosition(p=>{
+  // 2026-12-28: alta precisión 8 s; si falla, ubicación aproximada (red/wifi) en vez de no marcar nada
+  const ok=p=>{
     GPS=p.coords.latitude.toFixed(6)+","+p.coords.longitude.toFixed(6);
     $("gps-ok").innerHTML="✅ Ubicación marcada (precisión ±"+Math.round(p.coords.accuracy)+" m)";
     $("gps-btn").textContent="📍 Volver a enviar mi ubicación"; $("gps-btn").classList.remove("pulsa");
     pintarCarro();
-  },e=>{ GPS=""; $("gps-ok").textContent= e.code==1 ? "⚠️ Toca «Permitir» cuando te pregunte por la ubicación. Si no aparece: Ajustes › Apps › Aló Chinito › Permisos › Ubicación" : "⚠️ Enciende la Ubicación (GPS) del teléfono desde la barra de arriba y toca de nuevo"; },
-  {enableHighAccuracy:true,timeout:20000,maximumAge:0});
+  };
+  const mal=e=>{ GPS=""; $("gps-ok").textContent= e.code==1 ? "⚠️ Toca «Permitir» cuando te pregunte por la ubicación. Si no aparece: Ajustes › Apps › Aló Chinito › Permisos › Ubicación" : "⚠️ Enciende la Ubicación (GPS) del teléfono desde la barra de arriba y toca de nuevo"; };
+  navigator.geolocation.getCurrentPosition(ok,e=>{
+    if(e.code==1){ mal(e); return; }
+    navigator.geolocation.getCurrentPosition(ok,mal,{enableHighAccuracy:false,timeout:15000,maximumAge:300000});
+  },{enableHighAccuracy:true,timeout:8000,maximumAge:60000});
 };
 // ===== Botón Atrás (en pantalla y el del teléfono) =====
 let CAPAS=0;
