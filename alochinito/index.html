@@ -934,9 +934,21 @@ function pintar(){
   if(!cats.includes(filtro)) filtro="Todos";
   document.getElementById("chips").innerHTML=cats.map(c=>`<button class="chip ${c==filtro?"on":""}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
   document.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{filtro=b.dataset.c;pintar()});
-  g.querySelectorAll("[data-ver]").forEach(c=>c.onclick=()=>{const k=c.dataset.ver;if(!(productos.find(p=>p.nombre==k)||{}).ok){aviso("Ese producto está agotado por ahora");return;}abrirFicha(k);});
+  g.querySelectorAll("[data-ver]").forEach(c=>c.onclick=()=>{const k=c.dataset.ver;if(!(productos.find(p=>p.nombre==k)||{}).ok){aviso("Ese producto está agotado por ahora");return;}pedirUbiAntes(()=>abrirFicha(k));});
 }
 // Ficha del producto: foto grande, cantidad y extras en un desplegable
+// 2026-12-29: al tocar el primer producto, ventana que pide marcar la ubicación; el GPS carga mientras sigue eligiendo
+let UBI_PEDIDA=false;
+function pedirUbiAntes(seguir){
+  if(UBI_PEDIDA||GPS||MESA||KIOSCO||RETIRO||(typeof negCerrado=="function"&&negCerrado())){ seguir(); return; }
+  UBI_PEDIDA=true;
+  const w=document.createElement("div"); w.id="ubi-antes";
+  w.style.cssText="position:fixed;inset:0;z-index:96;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:18px";
+  w.innerHTML='<div style="background:#fff;color:#3a2412;border-radius:22px;padding:22px;max-width:400px;width:100%;text-align:center;border:4px solid #7a0d0d"><div style="font-size:2.6rem">📍</div><div style="font-size:1.3rem;font-weight:800;margin:6px 0">Marca tu ubicación exacta aquí</div><div style="font-size:.95rem;margin-bottom:14px">La necesitamos para llevarte tu pedido. Mientras se carga, puedes seguir eligiendo tu comida.</div><button type="button" class="btn" id="ubi-si" style="width:100%;justify-content:center;font-size:1.1rem">📍 Marcar mi ubicación</button><button type="button" id="ubi-ret" style="margin-top:10px;background:none;border:0;color:#7a0d0d;text-decoration:underline;font-size:.9rem">🏪 Voy a recogerlo en el local</button></div>';
+  document.body.appendChild(w);
+  w.querySelector("#ubi-si").onclick=()=>{ w.remove(); try{ $("gps-btn").click(); }catch(e){} aviso("📍 Cargando tu ubicación… sigue eligiendo"); seguir(); };
+  w.querySelector("#ubi-ret").onclick=()=>{ w.remove(); seguir(); };
+}
 function abrirFicha(k){
   const p=productos.find(x=>x.nombre==k); if(!p) return;
   const EX=productos.filter(x=>x.ok&&esExtra(x)&&x.nombre!==p.nombre); let cant=1; const sel={};
