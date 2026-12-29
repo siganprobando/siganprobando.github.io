@@ -668,7 +668,7 @@ if(!MESA&&!KIOSCO&&!ES_CAJA){
   $("datos").classList.add("sin-modo");
   $("pago-box").insertAdjacentHTML("beforebegin",`<div id="ret-box" style="display:none"><div class="rt-i">🏪 <b>Pasas tú a buscarlo.</b> Sin delivery. Al enviar te damos tu <b>código para recoger</b> y te avisamos aquí cuando esté listo.</div>
    <div style="font-size:.9rem">💳 <b>Para recoger se paga antes:</b> elige Pago Móvil o Binance, paga y escribe la referencia.</div></div>`);
-  const ponModo=r=>{ RETIRO=r; MODO_OK=true; $("datos").classList.remove("sin-modo"); $("gps-btn").classList.toggle("pulsa",!r&&!GPS); if(!r&&!GPS) setTimeout(()=>{try{$("gps-btn").scrollIntoView({behavior:"smooth",block:"center"})}catch(e){}},150); $("modo-ent").querySelectorAll("button").forEach(b=>b.classList.toggle("on",(b.dataset.m=="1")==r));
+  const ponModo=r=>{ RETIRO=r; MODO_OK=true; if(!r&&!GPS&&typeof pedirUbiAntes=="function"){ UBI_PEDIDA=false; setTimeout(()=>pedirUbiAntes(()=>{}),50); } $("datos").classList.remove("sin-modo"); $("gps-btn").classList.toggle("pulsa",!r&&!GPS); if(!r&&!GPS) setTimeout(()=>{try{$("gps-btn").scrollIntoView({behavior:"smooth",block:"center"})}catch(e){}},150); $("modo-ent").querySelectorAll("button").forEach(b=>b.classList.toggle("on",(b.dataset.m=="1")==r));
     $("gps-btn").style.display=r?"none":""; $("gps-ok").style.display=r?"none":""; $("ret-box").style.display=r?"block":"none"; pintarPagos();
     try{localStorage.setItem("lc_modo_ent",r?"retiro":"delivery")}catch(e){} pintarCarro(); };
   $("modo-ent").querySelectorAll("button").forEach(b=>b.onclick=()=>ponModo(b.dataset.m=="1"));
