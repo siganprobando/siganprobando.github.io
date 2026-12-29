@@ -767,7 +767,7 @@ $("enviar").onclick=()=>{
     if(!GPS){ aviso("📍 Presiona «Enviar tu ubicación»: sin ella no se envía el pedido"); $("gps-btn").classList.add("pulsa"); try{$("gps-btn").scrollIntoView({behavior:"smooth",block:"center"})}catch(e){} return; }
     if(!ENV){ aviso("Espera un momento: estamos calculando el delivery"); pintarCarro(); return; }
     let ref=$("cli-ref").value.trim().replace(/·/g,"-");
-    if(MANUAL){ if(ref.length<8){ aviso("✍️ Escribe una referencia de tu dirección (calle, casa, color)"); $("cli-ref").focus(); return; } ref="MARCADO A MANO, llamar antes · "+ref; }
+    if(MANUAL){ if(ref.length<8){ aviso("✍️ Escribe una referencia de tu dirección (calle, casa, color)"); $("cli-ref").focus(); return; } ref="MARCADO A MANO, llamar antes - "+ref; }
     if(!PAGO){ aviso("Elige cómo vas a pagar"); return; }
     const pref=$("pago-ref").value.trim(), vu=$("pago-vuelto").value.trim();
     if(!refValida(pref)) return;
