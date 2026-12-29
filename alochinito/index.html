@@ -766,7 +766,8 @@ $("enviar").onclick=()=>{
     if(!nomApe(q.cliente)){ aviso("Escribe tu nombre y apellido (ej. María Pérez)"); $("cli-nombre").focus(); return; }
     if(!GPS){ aviso("📍 Presiona «Enviar tu ubicación»: sin ella no se envía el pedido"); $("gps-btn").classList.add("pulsa"); try{$("gps-btn").scrollIntoView({behavior:"smooth",block:"center"})}catch(e){} return; }
     if(!ENV){ aviso("Espera un momento: estamos calculando el delivery"); pintarCarro(); return; }
-    const ref=$("cli-ref").value.trim().replace(/·/g,"-");
+    let ref=$("cli-ref").value.trim().replace(/·/g,"-");
+    if(MANUAL){ if(ref.length<8){ aviso("✍️ Escribe una referencia de tu dirección (calle, casa, color)"); $("cli-ref").focus(); return; } ref="MARCADO A MANO, llamar antes · "+ref; }
     if(!PAGO){ aviso("Elige cómo vas a pagar"); return; }
     const pref=$("pago-ref").value.trim(), vu=$("pago-vuelto").value.trim();
     if(!refValida(pref)) return;
@@ -845,20 +846,49 @@ function envioCalc(){ if(MESA||KIOSCO||RETIRO||!GPS||!window.LC||!LC.LOCAL) retu
   // Km por calle real (ruta OSRM, 2026-12-22); mientras llega o si falla: línea recta ×1,3
   let km=2*R*Math.asin(Math.sqrt(h))*1.3; if(RUTA.gps===GPS&&RUTA.km>0) km=RUTA.km; else rutaCalle(a,b,GPS);
   const t=LC.KM_MOTO||0.25, tope=LC.TOPE_MOTO||3; return {km, monto:Math.min(tope,Math.max(t,Math.round(km*t*100)/100))}; }
+// ===== 🗺️ Marcar en el mapa (respaldo si el GPS falla, 2026-12-29). Centro en Mérida, nunca en el local.
+let MANUAL=false;
+function ofrecerMapa(){ const o=$("gps-ok"); if(o.querySelector(".mp-ofrece")) return;
+  o.insertAdjacentHTML("beforeend",'<br><button type="button" class="btn mp-ofrece" style="margin-top:6px">🗺️ Marcar mi punto en el mapa</button>');
+  o.querySelector(".mp-ofrece").onclick=abrirMapa; }
+function cargarLeaflet(){ return new Promise((res,rej)=>{ if(window.L&&L.map&&L.tileLayer) return res();
+  const c=document.createElement("link"); c.rel="stylesheet"; c.href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"; document.head.appendChild(c);
+  const j=document.createElement("script"); j.src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"; j.onload=res; j.onerror=rej; document.head.appendChild(j); }); }
+function abrirMapa(){
+  const w=document.createElement("div"); w.id="mp-capa";
+  w.style.cssText="position:fixed;inset:0;z-index:95;background:#fff;display:flex;flex-direction:column";
+  w.innerHTML='<div style="padding:10px 12px;font-weight:700;background:#7a0d0d;color:#fff">Mueve el mapa hasta que el 📍 quede en tu casa</div><div id="mp-m" style="flex:1;position:relative"></div><div style="font-size:2.2rem;position:absolute;left:50%;top:50%;transform:translate(-50%,-85%);z-index:500;pointer-events:none">📍</div><div style="padding:10px;display:flex;gap:8px"><button type="button" class="btn sec" id="mp-no" style="flex:1">Cancelar</button><button type="button" class="btn" id="mp-si" style="flex:2">✅ Este es mi punto</button></div>';
+  document.body.appendChild(w); $("mp-no").onclick=()=>w.remove();
+  cargarLeaflet().then(()=>{
+    const m=L.map("mp-m",{zoomControl:true}).setView([8.5897,-71.1561],14);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(m);
+    setTimeout(()=>m.invalidateSize(),200);
+    $("mp-si").onclick=()=>{ const c=m.getCenter();
+      if(window.LC&&LC.LOCAL){ const a=LC.LOCAL.split(",").map(Number); if(!isNaN(a[0])){ const R=6371,r=x=>x*Math.PI/180,dLa=r(c.lat-a[0]),dLo=r(c.lng-a[1]);
+        const h=Math.sin(dLa/2)**2+Math.cos(r(a[0]))*Math.cos(r(c.lat))*Math.sin(dLo/2)**2; if(2*R*Math.asin(Math.sqrt(h))>15){ aviso("Ese punto está fuera de la zona de delivery"); return; } } }
+      GPS=c.lat.toFixed(6)+","+c.lng.toFixed(6); MANUAL=true; w.remove();
+      const rf=$("cli-ref"); rf.type="text"; rf.className="campo"; rf.placeholder="✍️ Referencia obligatoria: calle, casa, color, punto cercano"; rf.focus();
+      $("gps-ok").innerHTML="✅ Punto marcado en el mapa. Escribe abajo una referencia para el motorizado.";
+      $("gps-btn").textContent="📍 Volver a intentar con GPS"; $("gps-btn").classList.remove("pulsa"); pintarCarro(); };
+  }).catch(()=>{ w.remove(); aviso("No se pudo abrir el mapa. Revisa tu conexión"); });
+}
 $("gps-btn").onclick=()=>{
   if(!navigator.geolocation){ aviso("Tu teléfono no permite ubicación"); return; }
   $("gps-ok").textContent="Buscando tu ubicación…";
   // 2026-12-28: alta precisión 8 s; si falla, ubicación aproximada (red/wifi) en vez de no marcar nada
-  const ok=p=>{
+  const ok=p=>{ MANUAL=false; $("cli-ref").type="hidden"; $("cli-ref").value="";
     GPS=p.coords.latitude.toFixed(6)+","+p.coords.longitude.toFixed(6);
     $("gps-ok").innerHTML="✅ Ubicación marcada (precisión ±"+Math.round(p.coords.accuracy)+" m)";
     $("gps-btn").textContent="📍 Volver a enviar mi ubicación"; $("gps-btn").classList.remove("pulsa");
     pintarCarro();
   };
   const mal=e=>{ GPS=""; $("gps-ok").textContent= e.code==1 ? "⚠️ Toca «Permitir» cuando te pregunte por la ubicación. Si no aparece: Ajustes › Apps › Aló Chinito › Permisos › Ubicación" : "⚠️ Enciende la Ubicación (GPS) del teléfono desde la barra de arriba y toca de nuevo"; };
+  // 2026-12-29: si Android aún está pidiendo el permiso, reintenta solo a los 3 s; si sigue fallando, ofrece marcar en el mapa
+  const malFinal=e=>{ mal(e); ofrecerMapa(); };
+  const baja=()=>navigator.geolocation.getCurrentPosition(ok,malFinal,{enableHighAccuracy:false,timeout:15000,maximumAge:300000});
   navigator.geolocation.getCurrentPosition(ok,e=>{
-    if(e.code==1){ mal(e); return; }
-    navigator.geolocation.getCurrentPosition(ok,mal,{enableHighAccuracy:false,timeout:15000,maximumAge:300000});
+    if(e.code==1){ $("gps-ok").textContent="Esperando el permiso de ubicación…"; setTimeout(()=>navigator.geolocation.getCurrentPosition(ok,malFinal,{enableHighAccuracy:false,timeout:15000,maximumAge:300000}),3000); return; }
+    baja();
   },{enableHighAccuracy:true,timeout:8000,maximumAge:60000});
 };
 // ===== Botón Atrás (en pantalla y el del teléfono) =====
