@@ -859,15 +859,44 @@ function ofrecerMapa(c){ GPS_ERR=c||2; const o=$("gps-ok");
 function cargarLeaflet(){ return new Promise((res,rej)=>{ if(window.L&&L.map&&L.tileLayer) return res();
   const c=document.createElement("link"); c.rel="stylesheet"; c.href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"; document.head.appendChild(c);
   const j=document.createElement("script"); j.src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"; j.onload=res; j.onerror=rej; document.head.appendChild(j); }); }
+// 2026-12-30: buscador en el mapa con Nominatim (OpenStreetMap). Solo busca al pulsar Buscar/Enter y como máximo 1 petición por segundo.
+let MP_ULT=0;
+function buscadorMapa(m){ const q=$("mp-bq"), lista=$("mp-br"), btn=$("mp-bb"); if(!q||!lista) return; let ocupado=false;
+  const msg=t=>{ lista.innerHTML=""; const d=document.createElement("div"); d.style.cssText="padding:10px 12px;color:#5a3b00;background:#fff3cd"; d.textContent=t; lista.appendChild(d); lista.style.display="block"; };
+  const buscar=()=>{ const t=q.value.trim(); if(t.length<3){ msg("Escribe al menos 3 letras"); return; } if(ocupado) return;
+    const espera=Math.max(0,1100-(Date.now()-MP_ULT)); ocupado=true; btn.disabled=true; btn.textContent="…";
+    setTimeout(()=>{ MP_ULT=Date.now(); let ac=null,to=null; try{ ac=new AbortController(); to=setTimeout(()=>ac.abort(),10000); }catch(e){}
+      const u="https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=es&countrycodes=ve&viewbox=-71.32,8.70,-71.05,8.48&bounded=0&q="+encodeURIComponent(t);
+      fetch(u,ac?{signal:ac.signal}:{}).then(r=>{ if(!r.ok) throw 0; return r.json(); }).then(a=>{
+        if(!Array.isArray(a)||!a.length){ msg("No lo encontré, mueve el pin a mano"); return; }
+        // Más cercanos al local primero (varias "Plaza Bolívar" en el estado)
+        let c0=[8.5897,-71.1561]; try{ if(window.LC&&LC.LOCAL){ const k=LC.LOCAL.split(",").map(Number); if(!isNaN(k[0])&&!isNaN(k[1])) c0=k; } }catch(e){}
+        const km=x=>{ const R=6371,r=v=>v*Math.PI/180,dLa=r(x.lat-c0[0]),dLo=r(x.lon-c0[1]); const h=Math.sin(dLa/2)**2+Math.cos(r(c0[0]))*Math.cos(r(+x.lat))*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(h)); };
+        a=a.slice(0,5).map(x=>(x._km=km(x),x)).sort((p1,p2)=>p1._km-p2._km);
+        lista.innerHTML=""; a.forEach(x=>{ const b=document.createElement("button"); b.type="button"; b.className="mp-res";
+          b.style.cssText="display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid #eee;background:#fff;color:#16161d;font-size:.9rem;line-height:1.3;cursor:pointer";
+          const pz=String(x.display_name||"").split(",").map(v=>v.trim()).filter(v=>v&&!/^(Venezuela|Estado Mérida)$/i.test(v));
+          b.textContent="📍 "+pz.slice(0,5).join(", ")+(x._km>15?" · fuera de la zona de delivery":"");
+          b.onclick=()=>{ const la=+x.lat, lo=+x.lon; if(isNaN(la)||isNaN(lo)) return; m.setView([la,lo],17); lista.style.display="none"; try{q.blur()}catch(e){}
+            aviso("📍 Ajusta el pin si hace falta y toca «Este es mi punto»"); };
+          lista.appendChild(b); }); lista.style.display="block";
+      }).catch(()=>msg("No se pudo buscar (sin conexión). Mueve el pin a mano"))
+      .then(()=>{ if(to) clearTimeout(to); ocupado=false; btn.disabled=false; btn.textContent="Buscar"; });
+    },espera); };
+  $("mp-bf").onsubmit=e=>{ e.preventDefault(); buscar(); return false; };
+  q.addEventListener("focus",()=>{ try{ setTimeout(()=>q.scrollIntoView({block:"start"}),300); }catch(e){} });
+  m.on("dragstart",()=>{ lista.style.display="none"; });
+  m.on("click",()=>{ lista.style.display="none"; }); }
 function abrirMapa(){
   const w=document.createElement("div"); w.id="mp-capa";
   w.style.cssText="position:fixed;inset:0;z-index:95;background:#fff;display:flex;flex-direction:column";
-  w.innerHTML='<div style="padding:10px 12px;font-weight:700;background:#7a0d0d;color:#fff">Mueve el mapa hasta que el 📍 quede en tu casa</div><div id="mp-m" style="flex:1;position:relative"></div><div style="font-size:2.2rem;position:absolute;left:50%;top:50%;transform:translate(-50%,-85%);z-index:500;pointer-events:none">📍</div><div style="padding:10px;display:flex;gap:8px"><button type="button" class="btn sec" id="mp-no" style="flex:1">Cancelar</button><button type="button" class="btn" id="mp-si" style="flex:2">✅ Este es mi punto</button></div>';
+  w.innerHTML='<div style="padding:10px 12px;font-weight:700;background:#7a0d0d;color:#fff">Mueve el mapa hasta que el 📍 quede en tu casa</div><div style="position:relative;padding:8px 10px;background:#fff;border-bottom:1px solid #ddd;z-index:1100"><form id="mp-bf" style="display:flex;gap:6px;margin:0" onsubmit="return false"><input id="mp-bq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Busca tu calle, sector o lugar" style="flex:1;min-width:0;padding:10px 12px;border:1px solid #bbb;border-radius:10px;font-size:16px;color:#16161d;background:#fff"><button type="submit" id="mp-bb" style="padding:0 14px;border:0;border-radius:10px;background:#7a0d0d;color:#fff;font-weight:700;font-size:.95rem">Buscar</button></form><div id="mp-br" style="display:none;position:absolute;left:10px;right:10px;top:100%;margin-top:4px;background:#fff;border:1px solid #ccc;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.25);max-height:45vh;overflow:auto;color:#16161d;font-size:.9rem"></div></div><div style="flex:1;position:relative"><div id="mp-m" style="position:absolute;inset:0"></div><div style="font-size:2.2rem;position:absolute;left:50%;top:50%;transform:translate(-50%,-85%);z-index:500;pointer-events:none">📍</div></div><div style="padding:10px;display:flex;gap:8px"><button type="button" class="btn sec" id="mp-no" style="flex:1">Cancelar</button><button type="button" class="btn" id="mp-si" style="flex:2">✅ Este es mi punto</button></div>';
   document.body.appendChild(w); $("mp-no").onclick=()=>w.remove();
   cargarLeaflet().then(()=>{
     const m=L.map("mp-m",{zoomControl:true}).setView([8.5897,-71.1561],14);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(m);
     setTimeout(()=>m.invalidateSize(),200);
+    buscadorMapa(m);
     $("mp-si").onclick=()=>{ const c=m.getCenter();
       if(window.LC&&LC.LOCAL){ const a=LC.LOCAL.split(",").map(Number); if(!isNaN(a[0])){ const R=6371,r=x=>x*Math.PI/180,dLa=r(c.lat-a[0]),dLo=r(c.lng-a[1]);
         const h=Math.sin(dLa/2)**2+Math.cos(r(a[0]))*Math.cos(r(c.lat))*Math.sin(dLo/2)**2; if(2*R*Math.asin(Math.sqrt(h))>15){ aviso("Ese punto está fuera de la zona de delivery"); return; } } }
