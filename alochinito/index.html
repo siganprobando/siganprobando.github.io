@@ -415,7 +415,7 @@ body.neg-cerrado .card .btn,body.neg-cerrado #fi-ok,body.neg-cerrado #enviar{bac
   <div id="carro-items"></div>
   <textarea id="nota" style="display:none"></textarea>
   <div class="tot" id="carro-tot"></div>
-  <div id="datos" style="display:none"><input id="cli-nombre" placeholder="Tu nombre y apellido" autocomplete="name" autocapitalize="words" class="campo"><input id="cli-tel" placeholder="Tu teléfono" inputmode="tel" class="campo"><div id="ubi-tit" style="font-size:.9rem;font-weight:700;margin:6px 0 4px">📍 Tu ubicación (obligatoria para el delivery):</div><button type="button" class="btn sec" id="gps-btn">📍 Usar mi GPS</button><div id="gps-ok" style="margin:6px 0 8px;font-size:.9rem"></div><button type="button" class="btn" id="mapa-btn" style="background:#2d6a2d;color:#fff">🗺️ Marcar mi punto en el mapa</button><input id="cli-ref" type="hidden"><div id="pago-box"><b class="pago-t">💳</b><div id="pago-oficial" style="margin:0 0 8px;padding:8px 10px;border-radius:10px;background:rgba(255,80,60,.18);border:1px solid rgba(255,120,100,.5);font-size:.88rem;line-height:1.35"></div><div id="pago-ops"></div><div id="pago-datos"></div><a id="pago-wa" class="btn wa-btn" target="_blank" rel="noopener" style="display:none">📲 Pedir datos de pago por WhatsApp</a><input id="pago-ref" class="campo" placeholder="N.º de referencia o ID de la transacción" inputmode="numeric" style="display:none"><input id="pago-vuelto" class="campo" placeholder="¿Con cuánto pagas? (ej: $20)" style="display:none"></div></div>
+  <div id="datos" style="display:none"><input id="cli-nombre" placeholder="Tu nombre y apellido" autocomplete="name" autocapitalize="words" class="campo"><input id="cli-tel" placeholder="Tu teléfono" inputmode="tel" class="campo"><div id="ubi-tit" style="font-size:.9rem;font-weight:700;margin:6px 0 4px">📍 Tu ubicación (obligatoria para el delivery):</div><button type="button" class="btn sec" id="gps-btn" style="display:none!important">📍 Usar mi GPS</button><div id="gps-ok" style="margin:6px 0 8px;font-size:.9rem"></div><button type="button" class="btn" id="mapa-btn" style="background:#2d6a2d;color:#fff">📍 Marcar mi ubicación</button><input id="cli-ref" type="hidden"><div id="pago-box"><b class="pago-t">💳</b><div id="pago-oficial" style="margin:0 0 8px;padding:8px 10px;border-radius:10px;background:rgba(255,80,60,.18);border:1px solid rgba(255,120,100,.5);font-size:.88rem;line-height:1.35"></div><div id="pago-ops"></div><div id="pago-datos"></div><a id="pago-wa" class="btn wa-btn" target="_blank" rel="noopener" style="display:none">📲 Pedir datos de pago por WhatsApp</a><input id="pago-ref" class="campo" placeholder="N.º de referencia o ID de la transacción" inputmode="numeric" style="display:none"><input id="pago-vuelto" class="campo" placeholder="¿Con cuánto pagas? (ej: $20)" style="display:none"></div></div>
   <button class="btn" id="enviar">✅ Enviar pedido</button>
   <div id="seguimiento" style="display:none"></div><div id="pago-pedido" style="display:none"></div>
   <div id="acum" style="display:none"></div>
@@ -654,7 +654,9 @@ if(!MESA&&!KIOSCO&&!ES_CAJA){
 #modo-ent button.on{background:var(--verde,#2a8);color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.2)}
 #modo-q{font-size:1.15rem;font-weight:900;text-align:center;margin:6px 0 4px}
 #datos.sin-modo>:not(#modo-q):not(#modo-ent){display:none!important}
-#gps-btn.pulsa{border:3px solid #ffd23f;animation:sgPunto 1.2s ease-in-out infinite}
+#gps-btn{display:none!important}
+#aviso{z-index:10090}
+#gps-btn.pulsa,#mapa-btn.pulsa{border:3px solid #ffd23f;animation:sgPunto 1.2s ease-in-out infinite}
 #ret-box{margin:6px 0 8px;padding:12px;border-radius:14px;background:rgba(255,255,255,.08);border:2px solid rgba(255,210,63,.6)}
 #ret-box .rt-i{font-size:.95rem;line-height:1.4;margin-bottom:10px}
 #ret-pago{display:flex;gap:8px}#ret-pago button{flex:1;padding:14px 8px;border-radius:14px;border:2px solid #ddd;background:#fff;color:#222;font:inherit;font-size:1.05rem;font-weight:800}
@@ -668,7 +670,7 @@ if(!MESA&&!KIOSCO&&!ES_CAJA){
   $("datos").classList.add("sin-modo");
   $("pago-box").insertAdjacentHTML("beforebegin",`<div id="ret-box" style="display:none"><div class="rt-i">🏪 <b>Pasas tú a buscarlo.</b> Sin delivery. Al enviar te damos tu <b>código para recoger</b> y te avisamos aquí cuando esté listo.</div>
    <div style="font-size:.9rem">💳 <b>Para recoger se paga antes:</b> elige Pago Móvil o Binance, paga y escribe la referencia.</div></div>`);
-  const ponModo=r=>{ RETIRO=r; MODO_OK=true; if(!r&&!GPS&&typeof pedirUbiAntes=="function"){ UBI_PEDIDA=false; setTimeout(()=>pedirUbiAntes(()=>{}),50); } $("datos").classList.remove("sin-modo"); $("gps-btn").classList.toggle("pulsa",!r&&!GPS); if(!r&&!GPS) setTimeout(()=>{try{$("gps-btn").scrollIntoView({behavior:"smooth",block:"center"})}catch(e){}},150); $("modo-ent").querySelectorAll("button").forEach(b=>b.classList.toggle("on",(b.dataset.m=="1")==r));
+  const ponModo=r=>{ RETIRO=r; MODO_OK=true; if(!r&&!GPS&&typeof pedirUbiAntes=="function"){ UBI_PEDIDA=false; setTimeout(()=>pedirUbiAntes(()=>{}),50); } $("datos").classList.remove("sin-modo"); $("mapa-btn").classList.toggle("pulsa",!r&&!GPS); if(!r&&!GPS) setTimeout(()=>{try{$("mapa-btn").scrollIntoView({behavior:"smooth",block:"center"})}catch(e){}},150); $("modo-ent").querySelectorAll("button").forEach(b=>b.classList.toggle("on",(b.dataset.m=="1")==r));
     $("gps-btn").style.display=r?"none":""; $("gps-ok").style.display=r?"none":""; $("mapa-btn").style.display=r?"none":""; $("ubi-tit").style.display=r?"none":""; $("ret-box").style.display=r?"block":"none"; pintarPagos();
     try{localStorage.setItem("lc_modo_ent",r?"retiro":"delivery")}catch(e){} pintarCarro(); };
   $("modo-ent").querySelectorAll("button").forEach(b=>b.onclick=()=>ponModo(b.dataset.m=="1"));
@@ -764,7 +766,7 @@ $("enviar").onclick=()=>{
     q.cliente=$("cli-nombre").value.trim(); q.tel=$("cli-tel").value.trim();
     if(!q.cliente||!q.tel){ aviso("Escribe tu nombre, apellido y teléfono"); return; }
     if(!nomApe(q.cliente)){ aviso("Escribe tu nombre y apellido (ej. María Pérez)"); $("cli-nombre").focus(); return; }
-    if(!GPS){ aviso("📍 Toca «Usar mi GPS» o «Marcar mi punto en el mapa»: sin ubicación no se envía el pedido"); $("gps-btn").classList.add("pulsa"); try{$("gps-btn").scrollIntoView({behavior:"smooth",block:"center"})}catch(e){} return; }
+    if(!GPS){ aviso("📍 Toca «Marcar mi ubicación»: sin ubicación no se envía el pedido"); $("mapa-btn").classList.add("pulsa"); try{$("mapa-btn").scrollIntoView({behavior:"smooth",block:"center"})}catch(e){} return; }
     if(!ENV){ aviso("Espera un momento: estamos calculando el delivery"); pintarCarro(); return; }
     let ref=$("cli-ref").value.trim().replace(/·/g,"-");
     if(MANUAL){ if(ref.length<8){ aviso("✍️ Escribe una referencia de tu dirección (calle, casa, color)"); $("cli-ref").focus(); return; } ref="MARCADO A MANO, llamar antes - "+ref; }
@@ -772,6 +774,7 @@ $("enviar").onclick=()=>{
     const pref=$("pago-ref").value.trim(), vu=$("pago-vuelto").value.trim();
     if(!refValida(pref)) return;
     q._pago=PAGO.nombre+(pref?" · Ref "+pref:"")+(vu?" · paga con "+vu:""); q._dir=GPS+(ref?" ("+ref+")":""); q._ref=ref; q._nota=nota;
+    if(CONF!==GPS){ confirmarCasa(); return; }   // 2026-12-30: sin «Sí, es aquí» no se envía
     q._env=ENV?ENV.monto.toFixed(2):""; q._km=ENV?ENV.km:0; q.nota=((ENV?"Delivery: $"+ENV.monto.toFixed(2)+" ("+ENV.km.toFixed(1)+" km) · ":"")+"Pago: "+q._pago+" · Dirección: "+q._dir+(nota?" · "+nota:"")).slice(0,290);
   }
   $("enviar").disabled=true; $("enviar").textContent="Enviando…";
@@ -847,7 +850,7 @@ function envioCalc(){ if(MESA||KIOSCO||RETIRO||!GPS||!window.LC||!LC.LOCAL) retu
   let km=2*R*Math.asin(Math.sqrt(h))*1.3; if(RUTA.gps===GPS&&RUTA.km>0) km=RUTA.km; else rutaCalle(a,b,GPS);
   const t=LC.KM_MOTO||0.25, tope=LC.TOPE_MOTO||3; return {km, monto:Math.min(tope,Math.max(t,Math.round(km*t*100)/100))}; }
 // ===== 🗺️ Marcar en el mapa (respaldo si el GPS falla, 2026-12-29). Centro en Mérida, nunca en el local.
-let MANUAL=false;
+let MANUAL=false, CONF="";   // CONF = punto que el cliente confirmó con «Sí, es aquí» (2026-12-30)
 // 2026-12-30: el mapa está visible desde el inicio (#mapa-btn); al fallar el GPS se explica según el código de error
 let GPS_ERR=0; const EN_APP=/AloChinitoApp/i.test(navigator.userAgent);
 function msgGps(c){ return c==1
@@ -855,7 +858,7 @@ function msgGps(c){ return c==1
   : "<b>⚠️ Tu ubicación está apagada:</b> baja la barra de arriba y toca <b>Ubicación</b>, luego toca <b>Reintentar</b>. O marca tu punto en el mapa."; }
 function ofrecerMapa(c){ GPS_ERR=c||2; const o=$("gps-ok");
   o.innerHTML='<div class="gps-err" style="padding:8px 10px;border-radius:10px;background:#fff3cd;color:#5a3b00;border:1px solid #e0b000;line-height:1.35">'+msgGps(GPS_ERR)+'<br><button type="button" class="btn gps-re" style="margin-top:8px">🔄 Reintentar</button></div>';
-  o.querySelector(".gps-re").onclick=()=>$("gps-btn").click(); }
+  o.querySelector(".gps-re").onclick=()=>ubicar(); }
 function cargarLeaflet(){ return new Promise((res,rej)=>{ if(window.L&&L.map&&L.tileLayer) return res();
   const c=document.createElement("link"); c.rel="stylesheet"; c.href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"; document.head.appendChild(c);
   const j=document.createElement("script"); j.src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"; j.onload=res; j.onerror=rej; document.head.appendChild(j); }); }
@@ -887,46 +890,80 @@ function buscadorMapa(m){ const q=$("mp-bq"), lista=$("mp-br"), btn=$("mp-bb"); 
   q.addEventListener("focus",()=>{ try{ setTimeout(()=>q.scrollIntoView({block:"start"}),300); }catch(e){} });
   m.on("dragstart",()=>{ lista.style.display="none"; });
   m.on("click",()=>{ lista.style.display="none"; }); }
-function abrirMapa(){
+// 2026-12-30: el GPS ya no decide el punto, solo CENTRA el mapa. abrirMapa(centro,avisoHtml,conGps):
+// con GPS el pin arranca en la posición GPS (zoom 17); sin GPS, en Mérida y el punto queda MARCADO A MANO (referencia ≥8).
+function abrirMapa(centro,avisoHtml,conGps){
+  { const v=document.getElementById("mp-capa"); if(v) v.remove(); }
+  const ok=Array.isArray(centro)&&!isNaN(centro[0])&&!isNaN(centro[1]);
   const w=document.createElement("div"); w.id="mp-capa";
-  w.style.cssText="position:fixed;inset:0;z-index:95;background:#fff;display:flex;flex-direction:column";
-  w.innerHTML='<div style="padding:10px 12px;font-weight:700;background:#7a0d0d;color:#fff">Mueve el mapa hasta que el 📍 quede en tu casa</div><div style="position:relative;padding:8px 10px;background:#fff;border-bottom:1px solid #ddd;z-index:1100"><form id="mp-bf" style="display:flex;gap:6px;margin:0" onsubmit="return false"><input id="mp-bq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Busca tu calle, sector o lugar" style="flex:1;min-width:0;padding:10px 12px;border:1px solid #bbb;border-radius:10px;font-size:16px;color:#16161d;background:#fff"><button type="submit" id="mp-bb" style="padding:0 14px;border:0;border-radius:10px;background:#7a0d0d;color:#fff;font-weight:700;font-size:.95rem">Buscar</button></form><div id="mp-br" style="display:none;position:absolute;left:10px;right:10px;top:100%;margin-top:4px;background:#fff;border:1px solid #ccc;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.25);max-height:45vh;overflow:auto;color:#16161d;font-size:.9rem"></div></div><div style="flex:1;position:relative"><div id="mp-m" style="position:absolute;inset:0"></div><div style="font-size:2.2rem;position:absolute;left:50%;top:50%;transform:translate(-50%,-85%);z-index:500;pointer-events:none">📍</div></div><div style="padding:10px;display:flex;gap:8px"><button type="button" class="btn sec" id="mp-no" style="flex:1">Cancelar</button><button type="button" class="btn" id="mp-si" style="flex:2">✅ Este es mi punto</button></div>';
+  w.style.cssText="position:fixed;inset:0;z-index:10070;background:#fff;display:flex;flex-direction:column";
+  w.innerHTML='<div style="padding:10px 12px;font-weight:700;background:#7a0d0d;color:#fff">📍 Mueve el pin a la puerta de tu casa</div>'+(avisoHtml?'<div id="mp-aviso" style="padding:8px 12px;background:#fff3cd;color:#5a3b00;border-bottom:1px solid #e0b000;font-size:.88rem;line-height:1.35">'+avisoHtml+'</div>':'')+'<div style="position:relative;padding:8px 10px;background:#fff;border-bottom:1px solid #ddd;z-index:1100"><form id="mp-bf" style="display:flex;gap:6px;margin:0" onsubmit="return false"><input id="mp-bq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Busca tu calle, sector o lugar" style="flex:1;min-width:0;padding:10px 12px;border:1px solid #bbb;border-radius:10px;font-size:16px;color:#16161d;background:#fff"><button type="submit" id="mp-bb" style="padding:0 14px;border:0;border-radius:10px;background:#7a0d0d;color:#fff;font-weight:700;font-size:.95rem">Buscar</button></form><div id="mp-br" style="display:none;position:absolute;left:10px;right:10px;top:100%;margin-top:4px;background:#fff;border:1px solid #ccc;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.25);max-height:45vh;overflow:auto;color:#16161d;font-size:.9rem"></div></div><div style="flex:1;position:relative"><div id="mp-m" style="position:absolute;inset:0"></div><div style="font-size:2.2rem;position:absolute;left:50%;top:50%;transform:translate(-50%,-85%);z-index:500;pointer-events:none">📍</div></div><div style="padding:10px;display:flex;gap:8px"><button type="button" class="btn sec" id="mp-no" style="flex:1">Cancelar</button><button type="button" class="btn" id="mp-si" style="flex:2">✅ Este es mi punto</button></div>';
   document.body.appendChild(w); $("mp-no").onclick=()=>w.remove();
   cargarLeaflet().then(()=>{
-    const m=L.map("mp-m",{zoomControl:true}).setView([8.5897,-71.1561],14);
+    const m=L.map("mp-m",{zoomControl:true}).setView(ok?centro:[8.5897,-71.1561],ok?17:14);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(m);
     setTimeout(()=>m.invalidateSize(),200);
     buscadorMapa(m);
     $("mp-si").onclick=()=>{ const c=m.getCenter();
       if(window.LC&&LC.LOCAL){ const a=LC.LOCAL.split(",").map(Number); if(!isNaN(a[0])){ const R=6371,r=x=>x*Math.PI/180,dLa=r(c.lat-a[0]),dLo=r(c.lng-a[1]);
         const h=Math.sin(dLa/2)**2+Math.cos(r(a[0]))*Math.cos(r(c.lat))*Math.sin(dLo/2)**2; if(2*R*Math.asin(Math.sqrt(h))>15){ aviso("Ese punto está fuera de la zona de delivery"); return; } } }
-      GPS=c.lat.toFixed(6)+","+c.lng.toFixed(6); MANUAL=true; w.remove();
-      const rf=$("cli-ref"); rf.type="text"; rf.className="campo"; rf.placeholder="✍️ Referencia obligatoria: calle, casa, color, punto cercano"; rf.focus();
-      $("gps-ok").innerHTML="✅ Punto marcado en el mapa. Escribe abajo una referencia para el motorizado.";
-      $("gps-btn").textContent="📍 Usar mi GPS"; $("gps-btn").classList.remove("pulsa"); pintarCarro(); };
+      GPS=c.lat.toFixed(6)+","+c.lng.toFixed(6); MANUAL=!conGps; CONF=""; w.remove();
+      const rf=$("cli-ref"); rf.type="text"; rf.className="campo";
+      if(MANUAL){ rf.placeholder="✍️ Referencia obligatoria: calle, casa, color, punto cercano"; rf.focus();
+        $("gps-ok").innerHTML="✅ Punto marcado en el mapa. Escribe abajo una referencia para el motorizado."; }
+      else { rf.placeholder="✍️ Referencia (opcional): calle, casa, color"; $("gps-ok").innerHTML="✅ Ubicación marcada en el mapa"; }
+      $("mapa-btn").classList.remove("pulsa"); pintarCarro(); };
   }).catch(()=>{ w.remove(); aviso("No se pudo abrir el mapa. Revisa tu conexión"); });
 }
-$("mapa-btn").onclick=()=>abrirMapa();
-$("gps-btn").onclick=()=>{
-  if(!navigator.geolocation){ aviso("Tu teléfono no permite ubicación: marca tu punto en el mapa"); ofrecerMapa(2); return; }
-  GPS_ERR=0;
-  $("gps-ok").textContent="Buscando tu ubicación…";
-  // 2026-12-28: alta precisión 8 s; si falla, ubicación aproximada (red/wifi) en vez de no marcar nada
-  const ok=p=>{ MANUAL=false; $("cli-ref").type="hidden"; $("cli-ref").value="";
-    GPS=p.coords.latitude.toFixed(6)+","+p.coords.longitude.toFixed(6);
-    $("gps-ok").innerHTML="✅ Ubicación marcada (precisión ±"+Math.round(p.coords.accuracy)+" m)";
-    $("gps-btn").textContent="📍 Volver a enviar mi ubicación"; $("gps-btn").classList.remove("pulsa");
-    pintarCarro();
-  };
-  const mal=e=>{ if(!MANUAL) GPS=""; };
-  // 2026-12-29: si Android aún está pidiendo el permiso, reintenta solo a los 3 s; si sigue fallando, ofrece marcar en el mapa
-  const malFinal=e=>{ mal(e); if(!GPS) ofrecerMapa(e&&e.code==1?1:2); else $("gps-ok").innerHTML="✅ Punto marcado en el mapa. Escribe abajo una referencia para el motorizado."; };
-  const baja=()=>navigator.geolocation.getCurrentPosition(ok,malFinal,{enableHighAccuracy:false,timeout:15000,maximumAge:300000});
-  navigator.geolocation.getCurrentPosition(ok,e=>{
-    if(e.code==1){ $("gps-ok").textContent="Esperando el permiso de ubicación…"; setTimeout(()=>navigator.geolocation.getCurrentPosition(ok,malFinal,{enableHighAccuracy:false,timeout:15000,maximumAge:300000}),3000); return; }
-    baja();
-  },{enableHighAccuracy:true,timeout:8000,maximumAge:60000});
-};
+// 2026-12-30: los dos botones (y el popup) piden GPS primero para CENTRAR el pin y SIEMPRE abren el mapa.
+// Alta precisión 10 s (maximumAge 0); si falla, baja precisión 8 s (maximumAge 0); si se niega/falla/tarda, mapa en Mérida.
+let UBICANDO=0;
+function ubicar(){
+  const tk=++UBICANDO, ubiSi=()=>document.getElementById("ubi-mapa");
+  const fin=()=>{ const u=ubiSi(); if(u){ u.disabled=false; u.textContent="📍 Marcar mi ubicación"; } };
+  const abrirCon=p=>{ if(tk!==UBICANDO) return; UBICANDO++; fin(); GPS_ERR=0;
+    $("gps-ok").textContent="📍 Mueve el pin a la puerta de tu casa y toca «Este es mi punto»";
+    abrirMapa([p.coords.latitude,p.coords.longitude],"",true); };
+  const abrirSin=c=>{ if(tk!==UBICANDO) return; UBICANDO++; fin(); ofrecerMapa(c);
+    abrirMapa(null,msgGps(GPS_ERR)+"<br>Busca tu calle o sector y mueve el pin a tu casa.",false); };
+  if(!navigator.geolocation) return abrirSin(2);
+  $("gps-ok").textContent="Buscando tu ubicación para centrar el mapa…";
+  { const u=ubiSi(); if(u){ u.disabled=true; u.textContent="⏳ Abriendo el mapa…"; } }
+  const tope=setTimeout(()=>abrirSin(3),20000);   // si tarda demasiado, mapa en Mérida
+  const okP=p=>{ clearTimeout(tope); abrirCon(p); }, malP=e=>{ clearTimeout(tope); abrirSin(e&&e.code==1?1:2); };
+  const baja=()=>navigator.geolocation.getCurrentPosition(okP,malP,{enableHighAccuracy:false,timeout:8000,maximumAge:0});
+  let reintento=false;
+  const alta=()=>navigator.geolocation.getCurrentPosition(okP,e=>{
+    // si Android aún está pidiendo el permiso, reintenta una vez a los 3 s
+    if(e&&e.code==1){ if(reintento) return malP(e); reintento=true; $("gps-ok").textContent="Esperando el permiso de ubicación…"; setTimeout(()=>{ if(tk===UBICANDO) alta(); },3000); return; }
+    if(tk===UBICANDO) baja();
+  },{enableHighAccuracy:true,timeout:10000,maximumAge:0});
+  alta();
+}
+$("mapa-btn").onclick=()=>ubicar();
+$("gps-btn").onclick=()=>ubicar();
+// 2026-12-30: «¿Es aquí tu casa?» obligatorio antes de enviar cualquier delivery
+function confirmarCasa(){
+  { const v=document.getElementById("cf-casa"); if(v) v.remove(); }
+  if(!GPS) return; const g=GPS, pt=g.split(",").map(Number), manual=MANUAL;
+  const w=document.createElement("div"); w.id="cf-casa";
+  w.style.cssText="position:fixed;inset:0;z-index:10080;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:14px";
+  w.innerHTML='<div style="background:#fff;color:#3a2412;border-radius:20px;padding:14px;max-width:420px;width:100%;text-align:center;border:4px solid #7a0d0d"><div style="font-size:1.3rem;font-weight:800;margin:2px 0 8px">📍 ¿Es aquí tu casa?</div><div style="position:relative;height:210px;border-radius:12px;overflow:hidden;background:#eee"><div id="cf-m" style="position:absolute;inset:0"></div></div><div id="cf-km" style="margin:10px 0;font-size:1rem;line-height:1.4"></div><div style="display:flex;gap:8px"><button type="button" class="btn" id="cf-no" style="flex:1;justify-content:center;background:#fff;color:#7a0d0d;border:2px solid #7a0d0d">✏️ No, corregir</button><button type="button" class="btn" id="cf-si" style="flex:1;justify-content:center">✅ Sí, es aquí</button></div></div>';
+  document.body.appendChild(w);
+  const pinta=()=>{ const e=envioCalc(), k=$("cf-km"); if(!k) return; if(!e){ k.textContent="Calculando el delivery…"; return; }
+    const real=RUTA.gps===g&&RUTA.km>0;
+    k.innerHTML="🛵 Distancia por calle: <b>"+(real?"":"≈ ")+e.km.toFixed(1)+" km</b><br>Costo de envío: <b>$"+e.monto.toFixed(2)+"</b>"+(bsDe(e.monto)?" <small>≈ "+bsDe(e.monto)+"</small>":"")+(real?"":"<br><small>Calculando la ruta por calle…</small>"); };
+  pinta(); const tm=setInterval(()=>{ if(!document.body.contains(w)) return clearInterval(tm); pinta(); },500);
+  cargarLeaflet().then(()=>{ if(!document.body.contains(w)) return;
+    const m=L.map("cf-m",{zoomControl:false,dragging:false,scrollWheelZoom:false,doubleClickZoom:false,touchZoom:false,boxZoom:false,keyboard:false}).setView(pt,16);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(m);
+    L.marker(pt).addTo(m); setTimeout(()=>m.invalidateSize(),200);
+  }).catch(()=>{ const c=$("cf-m"); if(c) c.innerHTML='<div style="padding:70px 10px;font-size:.9rem">📍 '+esc(g)+'<br>(sin conexión para mostrar el mapa)</div>'; });
+  $("cf-si").onclick=()=>{ if(GPS!==g) return; clearInterval(tm); w.remove(); CONF=g; try{ pintarCarro(); }catch(e){} $("enviar").click(); };
+  $("cf-no").onclick=()=>{ clearInterval(tm); w.remove(); abrirMapa(pt,"",!manual);
+    const vuelve=setInterval(()=>{ if(document.getElementById("mp-capa")) return; clearInterval(vuelve);
+      if(GPS&&GPS!==g) aviso(MANUAL&&$("cli-ref").value.trim().length<8?"✍️ Escribe una referencia y toca Enviar pedido otra vez":"📍 Punto corregido: toca Enviar pedido para confirmarlo"); },400); };
+}
 // ===== Botón Atrás (en pantalla y el del teléfono) =====
 let CAPAS=0;
 function capaAbre(){ CAPAS++; try{history.pushState({capa:CAPAS},"")}catch(e){} }
@@ -980,17 +1017,16 @@ function pedirUbiAntes(seguir){
   UBI_PEDIDA=true;
   const w=document.createElement("div"); w.id="ubi-antes";
   w.style.cssText="position:fixed;inset:0;z-index:96;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:18px";
-  w.innerHTML='<div style="background:#fff;color:#3a2412;border-radius:22px;padding:22px;max-width:400px;width:100%;text-align:center;border:4px solid #7a0d0d"><div style="font-size:2.6rem">📍</div><div style="font-size:1.3rem;font-weight:800;margin:6px 0">Marca tu ubicación exacta aquí</div><div style="font-size:.95rem;margin-bottom:14px">La necesitamos para llevarte tu pedido. Elige una opción:</div><button type="button" class="btn" id="ubi-si" style="width:100%;justify-content:center;font-size:1.1rem">📍 Usar mi GPS</button><div id="ubi-msg" style="font-size:.9rem;text-align:left;margin:8px 0 0"></div><button type="button" class="btn" id="ubi-mapa" style="width:100%;justify-content:center;font-size:1.1rem;margin-top:10px;background:#2d6a2d;color:#fff">🗺️ Marcar mi punto en el mapa</button><button type="button" id="ubi-ret" style="margin-top:10px;background:none;border:0;color:#7a0d0d;text-decoration:underline;font-size:.9rem">🏪 Voy a recogerlo en el local</button></div>';
+  w.innerHTML='<div style="background:#fff;color:#3a2412;border-radius:22px;padding:22px;max-width:400px;width:100%;text-align:center;border:4px solid #7a0d0d"><div style="font-size:2.6rem">📍</div><div style="font-size:1.3rem;font-weight:800;margin:6px 0">Marca tu ubicación exacta aquí</div><div style="font-size:.95rem;margin-bottom:14px">La necesitamos para llevarte tu pedido. Elige una opción:</div><div id="ubi-msg" style="font-size:.9rem;text-align:left;margin:8px 0 0"></div><button type="button" class="btn" id="ubi-mapa" style="width:100%;justify-content:center;font-size:1.1rem;margin-top:10px;background:#2d6a2d;color:#fff">📍 Marcar mi ubicación</button><button type="button" id="ubi-ret" style="margin-top:10px;background:none;border:0;color:#7a0d0d;text-decoration:underline;font-size:.9rem">🏪 Voy a recogerlo en el local</button></div>';
   document.body.appendChild(w);
   // Obligatoria (2026-12-29): no se cierra hasta tener ubicación (GPS o punto en el mapa)
-  const bs=w.querySelector("#ubi-si"), msg=w.querySelector("#ubi-msg");
-  const fallo=c=>{ bs.disabled=false; bs.textContent="🔄 Reintentar";
+  const msg=w.querySelector("#ubi-msg");
+  const fallo=c=>{
     msg.innerHTML='<div style="padding:8px 10px;border-radius:10px;background:#fff3cd;color:#5a3b00;border:1px solid #e0b000;line-height:1.35">'+msgGps(c)+'</div>'; };
-  w.querySelector("#ubi-mapa").onclick=()=>{ w.style.display="none"; abrirMapa(); const vuelve=setInterval(()=>{ if(!document.getElementById("mp-capa")){ clearInterval(vuelve); if(!GPS&&document.body.contains(w)) w.style.display="flex"; } },400); };
+  w.querySelector("#ubi-mapa").onclick=()=>{ msg.innerHTML=""; visto=0; ubicar(); };   // 2026-12-30: también intenta GPS para centrar el pin
   let visto=0; const mira=setInterval(()=>{ if(!document.body.contains(w)){ clearInterval(mira); return; }
       if(GPS){ clearInterval(mira); w.remove(); aviso("✅ Ubicación marcada"); seguir(); return; }
       if(GPS_ERR&&GPS_ERR!==visto){ visto=GPS_ERR; fallo(GPS_ERR); } },400);
-  bs.onclick=()=>{ bs.disabled=true; bs.textContent="⏳ Buscando tu ubicación…"; msg.innerHTML=""; visto=0; try{ $("gps-btn").click(); }catch(e){} };
   w.querySelector("#ubi-ret").onclick=()=>{ w.remove(); seguir(); };
 }
 function abrirFicha(k){
