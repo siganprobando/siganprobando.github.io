@@ -415,7 +415,7 @@ body.neg-cerrado .card .btn,body.neg-cerrado #fi-ok,body.neg-cerrado #enviar{bac
   <div id="carro-items"></div>
   <textarea id="nota" style="display:none"></textarea>
   <div class="tot" id="carro-tot"></div>
-  <div id="datos" style="display:none"><input id="cli-nombre" placeholder="Tu nombre y apellido" autocomplete="name" autocapitalize="words" class="campo"><input id="cli-tel" placeholder="Tu teléfono" inputmode="tel" class="campo"><button type="button" class="btn sec" id="gps-btn">📍 Presiona aquí para enviar tu ubicación<br><small>(obligatorio para el delivery)</small></button><div id="gps-ok" style="margin:6px 0 8px;font-size:.9rem"></div><input id="cli-ref" type="hidden"><div id="pago-box"><b class="pago-t">💳</b><div id="pago-oficial" style="margin:0 0 8px;padding:8px 10px;border-radius:10px;background:rgba(255,80,60,.18);border:1px solid rgba(255,120,100,.5);font-size:.88rem;line-height:1.35"></div><div id="pago-ops"></div><div id="pago-datos"></div><a id="pago-wa" class="btn wa-btn" target="_blank" rel="noopener" style="display:none">📲 Pedir datos de pago por WhatsApp</a><input id="pago-ref" class="campo" placeholder="N.º de referencia o ID de la transacción" inputmode="numeric" style="display:none"><input id="pago-vuelto" class="campo" placeholder="¿Con cuánto pagas? (ej: $20)" style="display:none"></div></div>
+  <div id="datos" style="display:none"><input id="cli-nombre" placeholder="Tu nombre y apellido" autocomplete="name" autocapitalize="words" class="campo"><input id="cli-tel" placeholder="Tu teléfono" inputmode="tel" class="campo"><div id="ubi-tit" style="font-size:.9rem;font-weight:700;margin:6px 0 4px">📍 Tu ubicación (obligatoria para el delivery):</div><button type="button" class="btn sec" id="gps-btn">📍 Usar mi GPS</button><div id="gps-ok" style="margin:6px 0 8px;font-size:.9rem"></div><button type="button" class="btn" id="mapa-btn" style="background:#2d6a2d;color:#fff">🗺️ Marcar mi punto en el mapa</button><input id="cli-ref" type="hidden"><div id="pago-box"><b class="pago-t">💳</b><div id="pago-oficial" style="margin:0 0 8px;padding:8px 10px;border-radius:10px;background:rgba(255,80,60,.18);border:1px solid rgba(255,120,100,.5);font-size:.88rem;line-height:1.35"></div><div id="pago-ops"></div><div id="pago-datos"></div><a id="pago-wa" class="btn wa-btn" target="_blank" rel="noopener" style="display:none">📲 Pedir datos de pago por WhatsApp</a><input id="pago-ref" class="campo" placeholder="N.º de referencia o ID de la transacción" inputmode="numeric" style="display:none"><input id="pago-vuelto" class="campo" placeholder="¿Con cuánto pagas? (ej: $20)" style="display:none"></div></div>
   <button class="btn" id="enviar">✅ Enviar pedido</button>
   <div id="seguimiento" style="display:none"></div><div id="pago-pedido" style="display:none"></div>
   <div id="acum" style="display:none"></div>
@@ -669,7 +669,7 @@ if(!MESA&&!KIOSCO&&!ES_CAJA){
   $("pago-box").insertAdjacentHTML("beforebegin",`<div id="ret-box" style="display:none"><div class="rt-i">🏪 <b>Pasas tú a buscarlo.</b> Sin delivery. Al enviar te damos tu <b>código para recoger</b> y te avisamos aquí cuando esté listo.</div>
    <div style="font-size:.9rem">💳 <b>Para recoger se paga antes:</b> elige Pago Móvil o Binance, paga y escribe la referencia.</div></div>`);
   const ponModo=r=>{ RETIRO=r; MODO_OK=true; if(!r&&!GPS&&typeof pedirUbiAntes=="function"){ UBI_PEDIDA=false; setTimeout(()=>pedirUbiAntes(()=>{}),50); } $("datos").classList.remove("sin-modo"); $("gps-btn").classList.toggle("pulsa",!r&&!GPS); if(!r&&!GPS) setTimeout(()=>{try{$("gps-btn").scrollIntoView({behavior:"smooth",block:"center"})}catch(e){}},150); $("modo-ent").querySelectorAll("button").forEach(b=>b.classList.toggle("on",(b.dataset.m=="1")==r));
-    $("gps-btn").style.display=r?"none":""; $("gps-ok").style.display=r?"none":""; $("ret-box").style.display=r?"block":"none"; pintarPagos();
+    $("gps-btn").style.display=r?"none":""; $("gps-ok").style.display=r?"none":""; $("mapa-btn").style.display=r?"none":""; $("ubi-tit").style.display=r?"none":""; $("ret-box").style.display=r?"block":"none"; pintarPagos();
     try{localStorage.setItem("lc_modo_ent",r?"retiro":"delivery")}catch(e){} pintarCarro(); };
   $("modo-ent").querySelectorAll("button").forEach(b=>b.onclick=()=>ponModo(b.dataset.m=="1"));
 }
@@ -764,7 +764,7 @@ $("enviar").onclick=()=>{
     q.cliente=$("cli-nombre").value.trim(); q.tel=$("cli-tel").value.trim();
     if(!q.cliente||!q.tel){ aviso("Escribe tu nombre, apellido y teléfono"); return; }
     if(!nomApe(q.cliente)){ aviso("Escribe tu nombre y apellido (ej. María Pérez)"); $("cli-nombre").focus(); return; }
-    if(!GPS){ aviso("📍 Presiona «Enviar tu ubicación»: sin ella no se envía el pedido"); $("gps-btn").classList.add("pulsa"); try{$("gps-btn").scrollIntoView({behavior:"smooth",block:"center"})}catch(e){} return; }
+    if(!GPS){ aviso("📍 Toca «Usar mi GPS» o «Marcar mi punto en el mapa»: sin ubicación no se envía el pedido"); $("gps-btn").classList.add("pulsa"); try{$("gps-btn").scrollIntoView({behavior:"smooth",block:"center"})}catch(e){} return; }
     if(!ENV){ aviso("Espera un momento: estamos calculando el delivery"); pintarCarro(); return; }
     let ref=$("cli-ref").value.trim().replace(/·/g,"-");
     if(MANUAL){ if(ref.length<8){ aviso("✍️ Escribe una referencia de tu dirección (calle, casa, color)"); $("cli-ref").focus(); return; } ref="MARCADO A MANO, llamar antes - "+ref; }
@@ -848,9 +848,14 @@ function envioCalc(){ if(MESA||KIOSCO||RETIRO||!GPS||!window.LC||!LC.LOCAL) retu
   const t=LC.KM_MOTO||0.25, tope=LC.TOPE_MOTO||3; return {km, monto:Math.min(tope,Math.max(t,Math.round(km*t*100)/100))}; }
 // ===== 🗺️ Marcar en el mapa (respaldo si el GPS falla, 2026-12-29). Centro en Mérida, nunca en el local.
 let MANUAL=false;
-function ofrecerMapa(){ const o=$("gps-ok"); if(o.querySelector(".mp-ofrece")) return;
-  o.insertAdjacentHTML("beforeend",'<br><button type="button" class="btn mp-ofrece" style="margin-top:6px">🗺️ Marcar mi punto en el mapa</button>');
-  o.querySelector(".mp-ofrece").onclick=abrirMapa; }
+// 2026-12-30: el mapa está visible desde el inicio (#mapa-btn); al fallar el GPS se explica según el código de error
+let GPS_ERR=0; const EN_APP=/AloChinitoApp/i.test(navigator.userAgent);
+function msgGps(c){ return c==1
+  ? "<b>⚠️ La ubicación no tiene permiso.</b><br>"+(EN_APP?"Abre Ajustes › Apps › Aló Chinito › Permisos › Ubicación › <b>Permitir</b>.":"Toca el candado 🔒 junto a la dirección de arriba › Permisos › Ubicación › <b>Permitir</b>.")+" Luego toca Reintentar, o marca tu punto en el mapa."
+  : "<b>⚠️ Tu ubicación está apagada:</b> baja la barra de arriba y toca <b>Ubicación</b>, luego toca <b>Reintentar</b>. O marca tu punto en el mapa."; }
+function ofrecerMapa(c){ GPS_ERR=c||2; const o=$("gps-ok");
+  o.innerHTML='<div class="gps-err" style="padding:8px 10px;border-radius:10px;background:#fff3cd;color:#5a3b00;border:1px solid #e0b000;line-height:1.35">'+msgGps(GPS_ERR)+'<br><button type="button" class="btn gps-re" style="margin-top:8px">🔄 Reintentar</button></div>';
+  o.querySelector(".gps-re").onclick=()=>$("gps-btn").click(); }
 function cargarLeaflet(){ return new Promise((res,rej)=>{ if(window.L&&L.map&&L.tileLayer) return res();
   const c=document.createElement("link"); c.rel="stylesheet"; c.href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"; document.head.appendChild(c);
   const j=document.createElement("script"); j.src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"; j.onload=res; j.onerror=rej; document.head.appendChild(j); }); }
@@ -869,11 +874,13 @@ function abrirMapa(){
       GPS=c.lat.toFixed(6)+","+c.lng.toFixed(6); MANUAL=true; w.remove();
       const rf=$("cli-ref"); rf.type="text"; rf.className="campo"; rf.placeholder="✍️ Referencia obligatoria: calle, casa, color, punto cercano"; rf.focus();
       $("gps-ok").innerHTML="✅ Punto marcado en el mapa. Escribe abajo una referencia para el motorizado.";
-      $("gps-btn").textContent="📍 Volver a intentar con GPS"; $("gps-btn").classList.remove("pulsa"); pintarCarro(); };
+      $("gps-btn").textContent="📍 Usar mi GPS"; $("gps-btn").classList.remove("pulsa"); pintarCarro(); };
   }).catch(()=>{ w.remove(); aviso("No se pudo abrir el mapa. Revisa tu conexión"); });
 }
+$("mapa-btn").onclick=()=>abrirMapa();
 $("gps-btn").onclick=()=>{
-  if(!navigator.geolocation){ aviso("Tu teléfono no permite ubicación"); return; }
+  if(!navigator.geolocation){ aviso("Tu teléfono no permite ubicación: marca tu punto en el mapa"); ofrecerMapa(2); return; }
+  GPS_ERR=0;
   $("gps-ok").textContent="Buscando tu ubicación…";
   // 2026-12-28: alta precisión 8 s; si falla, ubicación aproximada (red/wifi) en vez de no marcar nada
   const ok=p=>{ MANUAL=false; $("cli-ref").type="hidden"; $("cli-ref").value="";
@@ -882,9 +889,9 @@ $("gps-btn").onclick=()=>{
     $("gps-btn").textContent="📍 Volver a enviar mi ubicación"; $("gps-btn").classList.remove("pulsa");
     pintarCarro();
   };
-  const mal=e=>{ GPS=""; $("gps-ok").textContent= e.code==1 ? "⚠️ Toca «Permitir» cuando te pregunte por la ubicación. Si no aparece: Ajustes › Apps › Aló Chinito › Permisos › Ubicación" : "⚠️ Enciende la Ubicación (GPS) del teléfono desde la barra de arriba y toca de nuevo"; };
+  const mal=e=>{ if(!MANUAL) GPS=""; };
   // 2026-12-29: si Android aún está pidiendo el permiso, reintenta solo a los 3 s; si sigue fallando, ofrece marcar en el mapa
-  const malFinal=e=>{ mal(e); ofrecerMapa(); };
+  const malFinal=e=>{ mal(e); if(!GPS) ofrecerMapa(e&&e.code==1?1:2); else $("gps-ok").innerHTML="✅ Punto marcado en el mapa. Escribe abajo una referencia para el motorizado."; };
   const baja=()=>navigator.geolocation.getCurrentPosition(ok,malFinal,{enableHighAccuracy:false,timeout:15000,maximumAge:300000});
   navigator.geolocation.getCurrentPosition(ok,e=>{
     if(e.code==1){ $("gps-ok").textContent="Esperando el permiso de ubicación…"; setTimeout(()=>navigator.geolocation.getCurrentPosition(ok,malFinal,{enableHighAccuracy:false,timeout:15000,maximumAge:300000}),3000); return; }
@@ -944,19 +951,17 @@ function pedirUbiAntes(seguir){
   UBI_PEDIDA=true;
   const w=document.createElement("div"); w.id="ubi-antes";
   w.style.cssText="position:fixed;inset:0;z-index:96;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:18px";
-  w.innerHTML='<div style="background:#fff;color:#3a2412;border-radius:22px;padding:22px;max-width:400px;width:100%;text-align:center;border:4px solid #7a0d0d"><div style="font-size:2.6rem">📍</div><div style="font-size:1.3rem;font-weight:800;margin:6px 0">Marca tu ubicación exacta aquí</div><div style="font-size:.95rem;margin-bottom:14px">La necesitamos para llevarte tu pedido. Mientras se carga, puedes seguir eligiendo tu comida.</div><button type="button" class="btn" id="ubi-si" style="width:100%;justify-content:center;font-size:1.1rem">📍 Marcar mi ubicación</button><button type="button" id="ubi-ret" style="margin-top:10px;background:none;border:0;color:#7a0d0d;text-decoration:underline;font-size:.9rem">🏪 Voy a recogerlo en el local</button></div>';
+  w.innerHTML='<div style="background:#fff;color:#3a2412;border-radius:22px;padding:22px;max-width:400px;width:100%;text-align:center;border:4px solid #7a0d0d"><div style="font-size:2.6rem">📍</div><div style="font-size:1.3rem;font-weight:800;margin:6px 0">Marca tu ubicación exacta aquí</div><div style="font-size:.95rem;margin-bottom:14px">La necesitamos para llevarte tu pedido. Elige una opción:</div><button type="button" class="btn" id="ubi-si" style="width:100%;justify-content:center;font-size:1.1rem">📍 Usar mi GPS</button><div id="ubi-msg" style="font-size:.9rem;text-align:left;margin:8px 0 0"></div><button type="button" class="btn" id="ubi-mapa" style="width:100%;justify-content:center;font-size:1.1rem;margin-top:10px;background:#2d6a2d;color:#fff">🗺️ Marcar mi punto en el mapa</button><button type="button" id="ubi-ret" style="margin-top:10px;background:none;border:0;color:#7a0d0d;text-decoration:underline;font-size:.9rem">🏪 Voy a recogerlo en el local</button></div>';
   document.body.appendChild(w);
   // Obligatoria (2026-12-29): no se cierra hasta tener ubicación (GPS o punto en el mapa)
-  const bs=w.querySelector("#ubi-si"), caja=w.querySelector("div");
-  const fallo=()=>{ if(caja.querySelector("#ubi-mapa")) return; bs.disabled=false; bs.textContent="🔄 Intentar de nuevo";
-    bs.insertAdjacentHTML("afterend",'<div style="font-size:.88rem;margin:10px 0 6px;color:#7a0d0d">No pudimos leer tu GPS. Enciende la Ubicación o marca tu punto en el mapa:</div><button type="button" class="btn" id="ubi-mapa" style="width:100%;justify-content:center;background:#2d6a2d">🗺️ Marcar mi punto en el mapa</button>');
-    caja.querySelector("#ubi-mapa").onclick=()=>{ w.style.display="none"; abrirMapa(); const vuelve=setInterval(()=>{ if(!document.getElementById("mp-capa")){ clearInterval(vuelve); if(!GPS&&document.body.contains(w)) w.style.display="flex"; } },400); }; };
-  let mira=null;
-  bs.onclick=()=>{ bs.disabled=true; bs.textContent="⏳ Buscando tu ubicación…"; try{ $("gps-btn").click(); }catch(e){}
-    clearInterval(mira); mira=setInterval(()=>{
+  const bs=w.querySelector("#ubi-si"), msg=w.querySelector("#ubi-msg");
+  const fallo=c=>{ bs.disabled=false; bs.textContent="🔄 Reintentar";
+    msg.innerHTML='<div style="padding:8px 10px;border-radius:10px;background:#fff3cd;color:#5a3b00;border:1px solid #e0b000;line-height:1.35">'+msgGps(c)+'</div>'; };
+  w.querySelector("#ubi-mapa").onclick=()=>{ w.style.display="none"; abrirMapa(); const vuelve=setInterval(()=>{ if(!document.getElementById("mp-capa")){ clearInterval(vuelve); if(!GPS&&document.body.contains(w)) w.style.display="flex"; } },400); };
+  let visto=0; const mira=setInterval(()=>{ if(!document.body.contains(w)){ clearInterval(mira); return; }
       if(GPS){ clearInterval(mira); w.remove(); aviso("✅ Ubicación marcada"); seguir(); return; }
-      const o=$("gps-ok"); if(o && o.querySelector(".mp-ofrece")) fallo();
-    },400); };
+      if(GPS_ERR&&GPS_ERR!==visto){ visto=GPS_ERR; fallo(GPS_ERR); } },400);
+  bs.onclick=()=>{ bs.disabled=true; bs.textContent="⏳ Buscando tu ubicación…"; msg.innerHTML=""; visto=0; try{ $("gps-btn").click(); }catch(e){} };
   w.querySelector("#ubi-ret").onclick=()=>{ w.remove(); seguir(); };
 }
 function abrirFicha(k){
@@ -1072,7 +1077,7 @@ $("cj-vol").onclick=()=>{ if(Object.values(carro).some(x=>x>0)&&!confirm("¿Sali
 $("cli-nombre").placeholder="Nombre y apellido del cliente"; $("cli-tel").placeholder="Teléfono del cliente";
 $("datos").insertAdjacentHTML("afterbegin",`<div id="cj-modo"><button type="button" data-m="0" class="on">🛵 Delivery</button><button type="button" data-m="1">🏪 Recoge en el local</button></div>`);
 $("gps-btn").insertAdjacentHTML("beforebegin",`<div id="cj-env"><input id="cj-ubi" class="campo" placeholder="📍 Pega la ubicación de WhatsApp o escribe la dirección"><input id="cj-del" class="campo" inputmode="decimal" placeholder="🛵 Delivery $ (si no hay ubicación)" style="display:none"></div>`);
-$("gps-btn").style.display="none";
+$("gps-btn").style.display="none"; $("mapa-btn").style.display="none"; $("ubi-tit").style.display="none";
 if(PERSONAL){ RETIRA=true; $("cj-modo").style.display="none"; $("cj-env").style.display="none"; $("cli-nombre").placeholder="Nombre y apellido del trabajador"; $("cli-tel").placeholder="Teléfono (opcional)";
   $("datos").insertAdjacentHTML("afterbegin",`<div style="background:#fff4e5;border:2px solid #5a3a22;border-radius:12px;padding:10px;margin:8px 0;font-weight:700">👷 Comida del personal: sale aparte en el cierre y no suma a las ventas. Elige la forma de pago solo si el trabajador paga algo.</div>`); }
 const ubi=()=>{ const t=$("cj-ubi").value, mm=t.match(/(-?\d{1,2}\.\d{3,})\s*[, ]\s*(-?\d{1,3}\.\d{3,})/);
